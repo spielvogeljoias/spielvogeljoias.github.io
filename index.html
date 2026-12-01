@@ -9,6 +9,7 @@
 <link rel="stylesheet" href="tema.css">
 <link rel="stylesheet" href="estilo.css">
 <script src="tema.js"></script>
+<script src="acesso.js"></script>
 <style>
   main { max-width: 1560px; margin: 0 auto; padding: 30px 28px 64px; }
 
@@ -144,6 +145,7 @@
 
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 
@@ -575,12 +577,14 @@ function ativarArrastarScroll(board){
   });
 }
 
+svAcesso.liberado(() => {
 db.collection(COLLECTION).orderBy("createdAt", "asc").onSnapshot(snapshot => {
   currentCards = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
   renderBoard();
 }, err => {
   console.error("Erro ao carregar dados:", err);
   boardEl.innerHTML = '<p style="text-align:center;color:var(--danger);grid-column:1/-1;">Erro ao conectar com o banco de dados. Confira a configuração do Firebase no topo do código.</p>';
+});
 });
 
 ativarArrastarScroll(boardEl);

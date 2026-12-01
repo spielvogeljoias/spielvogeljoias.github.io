@@ -9,6 +9,7 @@
 <link rel="stylesheet" href="tema.css">
 <link rel="stylesheet" href="estilo.css">
 <script src="tema.js"></script>
+<script src="acesso.js"></script>
 <style>
   main { max-width: 820px; margin: 0 auto; padding: 30px 20px 72px; }
 
@@ -121,6 +122,7 @@
 
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 
 <script>
 const firebaseConfig = {
@@ -415,12 +417,14 @@ deleteBtn.addEventListener("click", async () => {
   closeModal();
 });
 
+svAcesso.liberado(() => {
 db.collection(COLLECTION).orderBy("ringModel", "asc").onSnapshot(snapshot => {
   currentEntries = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
   renderList();
 }, err => {
   console.error("Erro ao carregar dados:", err);
   listEl.innerHTML = '<p style="text-align:center;color:var(--danger);">Erro ao conectar com o banco de dados.</p>';
+});
 });
 </script>
 

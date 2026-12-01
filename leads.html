@@ -9,9 +9,11 @@
 <link rel="stylesheet" href="tema.css">
 <link rel="stylesheet" href="estilo.css">
 <script src="tema.js"></script>
+<script src="acesso.js"></script>
 
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
 
@@ -2643,8 +2645,10 @@ document.getElementById('modal-relatorio-fundo').addEventListener('click', (e) =
   if (alvo) aplicarFiltroRelatorio(alvo.dataset.filtro);
 });
 
-iniciarLeads();
-iniciarConfigFollowup();
+svAcesso.liberado(() => {
+  iniciarLeads();
+  iniciarConfigFollowup();
+});
 </script>
 </body>
 </html>
