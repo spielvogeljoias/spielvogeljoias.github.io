@@ -1,7 +1,7 @@
 /* CONFIGURAÇÕES DO SITE: troque aqui quando tiver os dados finais */
 window.SITE = {
-  // Endereço do questionário. Na prévia, abre o questionário publicado; no site final, use 'projeto/'.
-  projeto: 'https://claude.ai/artifact/JTeTX5QkjF6EReTX28RLw4',
+  // Endereço do questionário (fica dentro do site, na pasta projeto)
+  projeto: 'projeto/',
   // Número do WhatsApp do atelier, só números, com 55 e DDD (ex: '5549999999999').
   whatsapp: '5549988056715'
 };
@@ -13,7 +13,7 @@ window.SITE = {
   S.wa = texto => 'https://wa.me/' + S.whatsapp + '?text=' + encodeURIComponent(texto);
 
   // Botões "Iniciar meu projeto"
-  document.querySelectorAll('a.cta').forEach(a => { a.href = S.projeto; a.target = '_blank'; a.rel = 'noopener'; });
+  document.querySelectorAll('a.cta').forEach(a => { a.href = S.projeto; });
 
   // Links de WhatsApp com mensagem (data-wa="texto")
   document.querySelectorAll('a[data-wa]').forEach(a => { a.href = S.wa(a.dataset.wa); a.target = '_blank'; a.rel = 'noopener'; });
