@@ -724,26 +724,8 @@ function formatarReais(num){
   return (num || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 }
 
-const SEED_LEADS = [
-  { id:'seed-01', nome:'', telefone:'5551989059467', dataEntrada:'2026-09-12', etapa:'qualificacao', emPotencial:false, observacoes:'Mandei boas-vindas, não respondeu. Sem nome anotado ainda, ver pelo número.' },
-  { id:'seed-02', nome:'Alexia', telefone:'5547991292918', dataEntrada:'2026-09-14', etapa:'entendimento', emPotencial:false, observacoes:'Respondeu sobre o que queria, expliquei, e não respondeu mais.' },
-  { id:'seed-03', nome:'Gui', telefone:'5551998386810', dataEntrada:'2026-09-14', etapa:'qualificacao', emPotencial:false, observacoes:'Mandei boas-vindas e apresentação, não respondeu. Nome completo ainda não informado.' },
-  { id:'seed-04', nome:'Gabriele', telefone:'5549991723999', dataEntrada:'2026-09-14', etapa:'cotacao_enviada', emPotencial:false, observacoes:'PDF de proposta enviado, perguntei qual opção fazia mais sentido, sem resposta.' },
-  { id:'seed-05', nome:'Priscila Bernardo', telefone:'5548996887920', dataEntrada:'2026-09-14', etapa:'inspiracoes', emPotencial:false, observacoes:'Inspirações enviadas, aguardando retorno dela.' },
-  { id:'seed-06', nome:'Christian CS', telefone:'5547991560202', dataEntrada:'2026-09-14', etapa:'cotacao_enviada', emPotencial:false, observacoes:'REVISAR: estava marcado como "negociação", etapa que saiu do funil final. Coloquei em cotação enviada por ora.' },
-  { id:'seed-07', nome:'Jonathas', telefone:'5542999212798', dataEntrada:'2026-09-14', etapa:'cotacao_enviada', emPotencial:false, observacoes:'REVISAR: tinha dupla marcação "cotação enviada + negociação"; negociação saiu do funil final.' },
-  { id:'seed-08', nome:'Julius', telefone:'5547984611074', dataEntrada:'2026-09-14', etapa:'qualificacao', emPotencial:false, observacoes:'Mandei boas-vindas, não respondeu.' },
-  { id:'seed-09', nome:'Vicenzo', telefone:'5554996022690', dataEntrada:'2026-09-14', etapa:'qualificacao', emPotencial:false, observacoes:'Chegou à noite. Mandei boas-vindas, não respondeu.' },
-  { id:'seed-10', nome:'Felipe', telefone:'', dataEntrada:'2026-09-15', etapa:'qualificacao', emPotencial:false, observacoes:'Mandei boas-vindas, não respondeu. Falta telefone, adicionar manualmente.' },
-  { id:'seed-11', nome:'Matheus', telefone:'5546984159639', dataEntrada:'2026-09-15', etapa:'inspiracoes', emPotencial:false, observacoes:'Inspirações enviadas, aguardando retorno.' },
-  { id:'seed-12', nome:'Léo', telefone:'5541997742272', dataEntrada:'2026-09-14', etapa:'pedido_aberto', emPotencial:false, observacoes:'Pedido aprovado, ainda em análise pelo cliente.' },
-  { id:'seed-13', nome:'Júlia', telefone:'5519971102288', dataEntrada:'2026-09-14', etapa:'cotacao_enviada', emPotencial:false, observacoes:'Chegou à noite.' },
-  { id:'seed-14', nome:'Tainá Prudente', telefone:'5551996456561', dataEntrada:'2026-09-14', etapa:'entendimento', emPotencial:false, observacoes:'Chegou à noite.' },
-  { id:'seed-15', nome:'Murilo', telefone:'5543991356837', dataEntrada:'2026-09-15', etapa:'cotacao_enviada', emPotencial:false, observacoes:'REVISAR: tinha dupla marcação "aguardando aprovação + cotação enviada"; aguardando aprovação saiu do funil final.' },
-  { id:'seed-16', nome:'Jonathan', telefone:'5527997641068', dataEntrada:'2026-09-14', etapa:'inspiracoes', emPotencial:false, observacoes:'Chegou à noite. Inspirações enviadas, aguardando retorno.' },
-  { id:'seed-17', nome:'João', telefone:'5541995021741', dataEntrada:'2026-09-15', etapa:'cotacao_enviada', emPotencial:false, observacoes:'Chegou de manhã.' },
-  { id:'seed-18', nome:'Luiz', telefone:'5548991271868', dataEntrada:'2026-09-15', etapa:'qualificacao', emPotencial:false, observacoes:'' },
-];
+// A lista inicial de leads foi removida do código por segurança (os leads já estão salvos no banco).
+const SEED_LEADS = [];
 
 const firebaseConfig = {
   apiKey: "AIzaSyBY2aOX2FSTdjdOH9Nqyi4lAVkfsLws9ek",
