@@ -617,3 +617,73 @@ p,li,.lead,.serif{text-wrap:pretty;hyphens:manual}
   .prod .opt>:nth-last-child(2){margin-bottom:18px}
 }
 @media(min-width:861px){.prod .opt.gemopt>p{grid-row:2/4}}
+
+/* ===== Rodada 01/12: rodapé, cookies, proposta personalizada, presente ===== */
+
+/* Rodapé no estilo seções com título e linha */
+.fnew{display:grid;grid-template-columns:1.3fr 1fr 1fr 1fr;gap:clamp(28px,4vw,56px)}
+.fbrand p{max-width:22em}
+.fbrand .floc{margin-top:14px;color:#8A847D}
+.fsec h4{padding-bottom:12px;margin-bottom:14px;border-bottom:1px solid #5A5650}
+.fsec ul{list-style:none;margin:0;padding:0}
+.fsec li{line-height:2.1}
+.fic a{display:inline-flex;align-items:center;gap:10px}
+.fic svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.legal a:hover{color:#D9B796}
+@media(max-width:960px){.fnew{grid-template-columns:repeat(3,minmax(0,1fr))}.fbrand{grid-column:1/-1}}
+@media(max-width:560px){.fnew{grid-template-columns:minmax(0,1fr)}.fbrand{grid-column:auto}}
+
+/* Redes no menu lateral */
+.drawer .redes{display:flex;gap:6px;margin-top:6px}
+.drawer .redes a{width:44px;height:44px;display:grid;place-items:center;color:var(--soft)}
+.drawer .redes svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+
+/* Botão terracota */
+.btn.gold{background:var(--gold);border-color:var(--gold);color:#fff}
+@media(hover:hover){.btn.gold:hover{background:var(--ink);border-color:var(--ink)}}
+
+/* Proposta personalizada: botão na abertura do modelo e barra fixa no celular */
+.prod .pedir{margin-top:26px}
+.prod .pedir .btn{width:100%;max-width:420px}
+.pbar{display:none}
+@media(max-width:860px){
+  .prod .pedir{display:none}
+  .pbar{display:block;position:fixed;left:0;right:0;bottom:0;z-index:40;background:#fff;border-top:1px solid var(--line);padding:10px var(--pad) calc(10px + env(safe-area-inset-bottom))}
+  .pbar .btn{width:100%;min-height:50px}
+  body.tem-pbar{padding-bottom:76px}
+  body.cookie-aberto .pbar,body.modal-aberto .pbar{display:none}
+}
+
+/* Janela da proposta */
+.pmodal{position:fixed;inset:0;z-index:60;display:none;align-items:center;justify-content:center;padding:18px}
+.pmodal.on{display:flex}
+.pmodal .fundo{position:absolute;inset:0;background:rgba(22,21,20,.55)}
+.pmodal .caixa{position:relative;background:#fff;width:100%;max-width:480px;max-height:calc(100vh - 36px);overflow:auto;padding:clamp(26px,4vw,36px);text-align:left}
+.pmodal .fechar{position:absolute;top:8px;right:8px;width:44px;height:44px;display:grid;place-items:center;background:none;border:0;cursor:pointer;color:var(--ink)}
+.pmodal .fechar svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round}
+.pmodal h2{font-size:clamp(24px,3vw,30px);padding-right:36px}
+.pmodal .sub{font-size:15px;color:var(--soft);margin-top:8px}
+.pmodal .lista{display:grid;gap:10px;margin-top:22px}
+.pmodal .lista button{font:inherit;font-size:16px;color:var(--ink);background:#fff;border:1px solid var(--line);min-height:54px;padding:12px 18px;text-align:left;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:12px}
+.pmodal .lista button span{color:var(--gold)}
+@media(hover:hover){.pmodal .lista button:hover{border-color:var(--ink)}}
+.pmodal .lista button.gema{background:var(--bar);border-color:var(--bar);border-left:2px solid var(--gold)}
+.pmodal .ajuda{display:inline-block;margin-top:16px;font-size:14px;color:var(--soft);text-decoration:underline;text-underline-offset:3px;background:none;border:0;padding:6px 0;cursor:pointer;font-family:inherit}
+.presente{border:1px solid var(--gold);padding:20px 20px 18px;margin-top:20px;text-align:center}
+.presente .label{margin-bottom:8px}
+.presente .cod{display:inline-block;font:600 20px/1.2 "Source Sans 3",sans-serif;letter-spacing:.14em;color:var(--ink);border:1px dashed var(--gold);padding:10px 16px;margin:10px 0 12px;background:#FBF8F5}
+.presente p{font-size:15px;color:var(--txt);margin:0}
+.presente small{display:block;font-size:13px;color:var(--soft);margin-top:10px}
+.pmodal .enviar{width:100%;margin-top:20px}
+.pmodal .voltar{display:block;margin:12px auto 0;font:600 12px "Source Sans 3",sans-serif;letter-spacing:.16em;color:var(--soft);background:none;border:0;padding:10px;cursor:pointer}
+body.modal-aberto{overflow:hidden}
+
+/* Aviso de cookies */
+.cookies{position:fixed;left:0;right:0;bottom:0;z-index:50;background:#fff;border-top:1px solid var(--gold);box-shadow:0 -6px 24px rgba(0,0,0,.06);padding:18px var(--pad) calc(18px + env(safe-area-inset-bottom))}
+.cookies .in{max-width:1180px;margin:0 auto;display:flex;align-items:center;gap:24px}
+.cookies p{font-size:15px;color:var(--txt);margin:0;flex:1}
+.cookies p a{color:var(--gold);text-decoration:underline;text-underline-offset:3px}
+.cookies .bts{display:flex;gap:10px;flex:none}
+.cookies .btn{min-height:46px;padding:12px 24px;font-size:12px}
+@media(max-width:700px){.cookies .in{flex-direction:column;align-items:stretch;gap:14px}.cookies .bts .btn{flex:1}}
+.doc .lista-doc{margin:12px 0;padding-left:22px}

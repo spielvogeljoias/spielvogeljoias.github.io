@@ -115,7 +115,7 @@ window.MODELOS = [
     legenda: 'Ouro 18K amarelo, o anel que leva o nome da esposa do Tiago.',
     historia: 'O Lidi leva o nome da esposa do Tiago. É uma homenagem a ela, com o mesmo cuidado que ele quer ver em cada pedido de noivado.',
     ouro: '18K amarelo', dez: true,
-    homenagem: { foto: 'lidi.jpg', pos: '50% 18%', legenda: 'A Lidi e o Tiago.' },
+    homenagem: { foto: 'lidi.jpg', pos: '50% 28%', legenda: 'A Lidi, esposa do Tiago.' },
     original: {
       natural: ['Central de 10 pontos, em lapidação brilhante.', ''],
       moissanite: ['Central de 3 mm, em lapidação brilhante.', 'GRA'] } },

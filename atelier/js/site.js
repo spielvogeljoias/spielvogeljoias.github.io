@@ -104,3 +104,44 @@ window.SITE = {
   new MutationObserver(() => { cancelAnimationFrame(fila); fila = requestAnimationFrame(() => S.viuvas(document.body)); })
     .observe(document.body, { childList: true, subtree: true });
 }
+
+/* ===== Rodada 01/12: cupom de boas-vindas e aviso de cookies ===== */
+{
+  const S = window.SITE;
+
+  // Cupom de boas-vindas: um código único, criado na hora, que mostra de onde a pessoa veio (ex: BV-SECHS-7K3Q).
+  // Não fica guardado em lugar nenhum: quem confere se vale é o atendimento, na conversa do WhatsApp.
+  S.cupom = tag => {
+    const letras = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+    const n = new Uint32Array(4);
+    (window.crypto || window.msCrypto).getRandomValues(n);
+    return 'BV-' + tag + '-' + Array.from(n, x => letras[x % letras.length]).join('');
+  };
+  S.regraCupom = '10% no pagamento à vista da primeira joia';
+
+  // Aviso de cookies. A escolha fica guardada no navegador da pessoa.
+  // Hoje o site não usa cookies de medição. Quando entrarem o Pixel da Meta ou o Google Analytics,
+  // eles só podem ser ligados se SITE.cookies() === 'aceito' (ou depois do evento 'sv-cookies').
+  const CH = 'sv-cookies';
+  S.cookies = () => { try { return localStorage.getItem(CH); } catch (e) { return null; } };
+  const escolher = v => {
+    try { localStorage.setItem(CH, v); } catch (e) {}
+    document.body.classList.remove('cookie-aberto');
+    const el = document.querySelector('.cookies');
+    if (el) el.remove();
+    dispatchEvent(new CustomEvent('sv-cookies', { detail: v }));
+  };
+  if (!S.cookies()) {
+    const pasta = location.pathname.includes('/projeto/') ? '../' : '';
+    const el = document.createElement('div');
+    el.className = 'cookies';
+    el.setAttribute('role', 'dialog');
+    el.setAttribute('aria-label', 'Aviso de cookies');
+    el.innerHTML = `<div class="in">
+      <p>Usamos cookies para melhorar a sua experiência e entender como o site é usado. Você pode aceitar ou recusar. Saiba mais na nossa <a href="${pasta}privacidade.html">Política de privacidade</a>.</p>
+      <div class="bts"><button type="button" class="btn sm line" data-c="recusado">Recusar</button><button type="button" class="btn sm" data-c="aceito">Aceitar</button></div></div>`;
+    el.addEventListener('click', e => { const b = e.target.closest('[data-c]'); if (b) escolher(b.dataset.c); });
+    document.body.append(el);
+    document.body.classList.add('cookie-aberto');
+  }
+}

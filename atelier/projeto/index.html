@@ -72,6 +72,12 @@ textarea:focus,input:focus{outline:none;border-color:var(--ink)}
 .field label{display:block;font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--soft);margin:0 0 8px}
 .lgpd{font-size:13px;color:var(--soft);margin:16px 0 0}
 .err{color:var(--terra);font-size:14px;min-height:22px;margin:10px 0 0}
+.falta{font-size:13px;letter-spacing:.04em;color:var(--terra);margin:-20px 0 26px}
+.presente{border:1px solid var(--terra);padding:18px 18px 16px;margin:4px 0 20px}
+.presente .tt{display:block;font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--terra);font-weight:600}
+.presente .cod{display:inline-block;font-weight:600;font-size:19px;letter-spacing:.14em;border:1px dashed var(--terra);background:#FBF8F5;padding:9px 14px;margin:10px 0 10px}
+.presente p{font-size:15px;color:#45423F;margin:0}
+.presente small{display:block;font-size:13px;color:var(--soft);margin-top:8px}
 .test{font-size:13px;color:var(--soft);text-align:center;padding:0 16px 22px}
 @media(max-width:700px){.home .lbl,.opt-m{display:none}.home .arrow{font-size:30px;padding:0 10px}header{gap:4px;padding:0 6px;min-height:64px}.brand img{height:28px;width:auto}.bar{font-size:12px;letter-spacing:.06em}}
 @media(prefers-reduced-motion:no-preference){.card>*{animation:in .35s ease both}@keyframes in{from{opacity:0;transform:translateY(6px)}}}
@@ -118,6 +124,8 @@ const PROG = {nome:1,joia:2,ocasiao:3,prazo:4,inv:5,retorno:5,nao:5,texto:6,cont
 const esc = t => t.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const first = () => esc(s.nome.trim().split(/\s+/)[0] || '');
 
+const CUPOM = (() => { const L = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', n = new Uint32Array(4); crypto.getRandomValues(n); return 'BV-QUEST-' + Array.from(n, x => L[x % L.length]).join(''); })();
+const FALTA = {inv:3, retorno:2, texto:2};
 const s = {joia:'',ocasiao:'',prazo:'',inv:-1,texto:'',nome:'',whats:'',cidade:''};
 let step = 'intro';
 const hist = [];
@@ -151,7 +159,8 @@ const ring = () => {
 };
 const prog = () => {
   const n = PROG[step] || 0;
-  return `<div class="prog">${[1,2,3,4,5,6,7].map(i => `<i class="${i <= n ? 'on' : ''}"></i>`).join('')}</div>`;
+  return `<div class="prog">${[1,2,3,4,5,6,7].map(i => `<i class="${i <= n ? 'on' : ''}"></i>`).join('')}</div>` +
+    (FALTA[step] ? `<p class="falta">Faltam só ${FALTA[step]} perguntas para o seu presente de boas-vindas</p>` : '');
 };
 const back = () => `<button class="back" data-act="back">‹ VOLTAR</button>`;
 const opts = (list, key, cur) => `<div class="opts">${list.map((o, i) =>
@@ -195,6 +204,9 @@ const views = {
     <p class="note">Atendemos todo o Brasil, e a sua cidade nos ajuda a planejar a entrega da joia.</p>
     <div class="field"><label for="cidade">Cidade</label><input id="cidade" placeholder="Sua cidade"></div>
     <p class="err" id="err"></p>
+    <div class="presente"><span class="tt">Seu presente de boas-vindas</span><span class="cod">${CUPOM}</span>
+      <p>10% de desconto no pagamento à vista da sua primeira joia.</p>
+      <small>Válido para a primeira joia e um por cliente. O código vai junto com as suas respostas.</small></div>
     <a class="btn primary off" id="send" href="#" target="_blank" rel="noopener">Enviar para o atelier</a>${back()}`,
   fim: () => `<h2>Recebemos o seu <em>projeto</em></h2>
     <p class="note">Se o WhatsApp não abriu sozinho, toque abaixo para enviar as suas respostas.</p>
@@ -210,7 +222,9 @@ function msg() {
 *Prazo:* ${s.prazo}
 *Investimento:* ${LIST()[s.inv] ? LIST()[s.inv].l : ''}
 *O mais importante:* ${s.texto}
-*Cidade:* ${s.cidade}`;
+*Cidade:* ${s.cidade}
+
+*Presente de boas-vindas:* ${CUPOM} (10% no pagamento à vista da primeira joia)`;
 }
 function link() { return `https://wa.me/${NUM}?text=${encodeURIComponent(msg())}`; }
 const valid = () => s.cidade.trim().length > 1;
