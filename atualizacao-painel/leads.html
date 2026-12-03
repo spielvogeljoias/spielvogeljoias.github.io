@@ -1,0 +1,2637 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Leads — Spielvogel Joias</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="tema.css">
+<link rel="stylesheet" href="estilo.css">
+<script src="tema.js"></script>
+<script src="acesso.js"></script>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+
+<style>
+  :root {
+    --fase-descoberta: #c4a77d;
+    --fase-criacao: #b08fcb;
+    --fase-decisao: #e0916b;
+    --fase-aprovacao: #d4af5a;
+    --fase-formalizacao: #7fb39a;
+    --fase-cancelado: #c46a5e;
+    --fase-encerrado: #6fa8d8;
+    --fase-encerrado-q: #d17fa8;
+    --fase-finalizada: #4fae7c;
+    --fase-iniciar: #8a8275;
+  }
+  :root[data-theme="light"] {
+    --fase-descoberta: #a8864f;
+    --fase-aprovacao: #b58a2a;
+    --fase-formalizacao: #4f9477;
+    --fase-finalizada: #2f8f5f;
+    --fase-iniciar: #8a8f8b;
+  }
+
+  main { max-width: 1760px; margin: 0 auto; padding: 30px 28px 64px; }
+
+  .resumo { display: flex; gap: 36px; padding: 2px 0 22px; flex-wrap: wrap; }
+  .resumo .item { display: flex; flex-direction: column; gap: 2px; }
+  .resumo .item .valor { font-family: var(--font-display); font-size: 34px; line-height: 1; font-weight: 700; color: var(--text); }
+  .resumo .item .rotulo { font-size: 12.5px; color: var(--text-secondary); }
+
+  .toolbar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; gap: 12px; flex-wrap: wrap; }
+  .toolbar-dica { font-size: 13px; color: var(--text-secondary); }
+
+  .busca-linha { display: flex; align-items: center; gap: 8px; margin-bottom: 14px; max-width: 360px; }
+  .busca-icone { font-size: 14px; opacity: 0.7; }
+  .busca-linha .search-input {
+    width: 100%; background: var(--bg-elevated-2); border: 1px solid var(--border);
+    color: var(--text); padding: 10px 14px; border-radius: 12px; font-family: var(--font-body); font-size: 14px;
+  }
+  .busca-linha .search-input:focus { outline: none; border-color: var(--gold); }
+
+  #banner-firebase {
+    display: none; margin-bottom: 14px; padding: 10px 14px;
+    background: color-mix(in srgb, var(--gold) 12%, transparent); border: 1px solid var(--gold);
+    border-radius: 12px; font-size: 13px; color: var(--gold);
+  }
+
+  .board { display: flex; gap: 10px; overflow-x: auto; cursor: grab; }
+  .board.arrastando-board { cursor: grabbing; user-select: none; }
+
+  .coluna {
+    flex: 0 0 200px; display: flex; flex-direction: column;
+    background: var(--bg-elevated); border: 1px solid var(--border); border-radius: 16px;
+    overflow: hidden;
+  }
+  .coluna.coluna-encerrada-inicio { margin-left: 16px; }
+  .coluna.coluna-finalizadas { border-color: color-mix(in srgb, var(--fase-finalizada) 55%, transparent); }
+  .coluna.coluna-finalizadas .coluna-corpo { background: color-mix(in srgb, var(--fase-finalizada) 9%, transparent); }
+
+  .coluna-header { padding: 12px 13px 10px; display: flex; align-items: flex-start; justify-content: space-between; gap: 6px; border-top: 4px solid var(--cor, var(--border)); }
+  .coluna-header .nome-etapa { font-family: var(--font-display); font-size: 18px; font-weight: 700; line-height: 1.1; color: var(--text); }
+  .coluna-header .contagem {
+    font-size: 11px; font-weight: 700; color: var(--text-secondary);
+    background: var(--bg-elevated-2); border: 1px solid var(--border); padding: 1px 8px; border-radius: 999px; flex-shrink: 0;
+  }
+
+  .coluna-corpo { padding: 9px; display: flex; flex-direction: column; gap: 8px; min-height: 50px; }
+
+  .card { background: var(--bg-elevated-2); border: 1px solid var(--border); border-radius: 12px; padding: 10px 11px; cursor: pointer; }
+  .card:hover { border-color: var(--gold); }
+  .card .linha-topo { display: flex; align-items: center; gap: 5px; }
+  .card .ponto { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+  .card .nome { font-size: 13px; font-weight: 600; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text); }
+  .card .data { font-size: 11px; color: var(--text-muted); }
+  .card .linha-baixo { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 4px 8px; margin-top: 5px; }
+  .card .telefone-link { font-size: 11px; color: var(--gold); text-decoration: none; }
+  .card .telefone-link:hover { text-decoration: underline; }
+  .card .marcador { font-size: 10px; font-weight: 700; color: var(--on-gold); background: var(--gold); padding: 1px 6px; border-radius: 999px; }
+  .card .marcador-followup { font-size: 10px; font-weight: 700; color: #1b1712; padding: 1px 6px; border-radius: 999px; }
+  .card .marcadores { display: flex; gap: 4px; flex-wrap: wrap; }
+  .card .marcador, .card .marcador-followup { white-space: nowrap; }
+  .card .obs-preview {
+    font-size: 11px; color: var(--text-secondary); margin-top: 3px;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+  }
+
+  .vazio { font-size: 11.5px; color: var(--text-muted); text-align: center; padding: 14px 4px; }
+  .card .etapa-origem { font-size: 11px; color: var(--text-muted); margin-top: 3px; }
+  .card .chip-origem { font-size: 10.5px; color: var(--gold-soft); margin-top: 3px; }
+
+  .hidden { display: none !important; }
+
+  /* ---------- Filtro por período ---------- */
+  .filtro-periodo { display: flex; align-items: flex-end; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+  .filtro-campo { display: flex; flex-direction: column; gap: 3px; }
+  .filtro-campo label { font-size: 12px; color: var(--text-secondary); }
+  .filtro-campo input[type="date"] {
+    background: var(--bg-elevated-2); border: 1px solid var(--border); color: var(--text);
+    padding: 8px 11px; border-radius: 10px; font-family: var(--font-body); font-size: 13px;
+  }
+  .filtro-campo input[type="date"]:focus { outline: none; border-color: var(--gold); }
+  .rotulo-periodo { font-size: 12px; color: var(--text-muted); padding-bottom: 8px; }
+
+  /* ---------- Abas ---------- */
+  .abas { display: flex; gap: 6px; margin-bottom: 16px; border-bottom: 1px solid var(--border); }
+  .aba {
+    background: none; border: none; color: var(--text-secondary); font-family: var(--font-body);
+    font-size: 14px; font-weight: 600; padding: 9px 16px; cursor: pointer; border-bottom: 2px solid transparent;
+  }
+  .aba:hover { color: var(--text); }
+  .aba.ativa { color: var(--gold); border-bottom-color: var(--gold); }
+
+  /* ---------- Board de follow-up ---------- */
+  .coluna-followup { flex: 0 0 218px; }
+  .coluna.coluna-sem-qualificacao { margin-left: 16px; }
+  .nota-coluna {
+    margin: 0 9px 8px; padding: 7px 9px; font-size: 11.5px; line-height: 1.4;
+    color: var(--text-secondary); background: var(--bg-elevated-2);
+    border: 1px dashed var(--border); border-radius: 10px;
+  }
+  .followup-mensagem {
+    margin: 0 9px 8px; width: calc(100% - 18px); min-height: 54px; resize: vertical;
+    background: var(--bg-elevated-2); border: 1px solid var(--border); color: var(--text);
+    padding: 8px 10px; border-radius: 10px; font-family: var(--font-body); font-size: 12px; line-height: 1.45;
+  }
+  .followup-mensagem:focus { outline: none; border-color: var(--gold); }
+  .followup-mensagem::placeholder { color: var(--text-muted); }
+
+  .card .valor-estimado { font-size: 11.5px; font-weight: 700; color: var(--gold); margin-top: 3px; }
+
+  /* ---------- Aba "Em potencial" ---------- */
+  .secoes-potencial { display: flex; flex-direction: column; gap: 20px; }
+  .secao-titulo {
+    display: flex; align-items: center; gap: 8px; font-family: var(--font-display); font-size: 22px; font-weight: 700; color: var(--text);
+    margin-bottom: 9px;
+  }
+  .secao-titulo .contagem { font-family: var(--font-body); font-size: 12px; color: var(--text-muted); font-weight: 500; }
+  .secao-cards { display: flex; gap: 8px; flex-wrap: wrap; }
+  .secao-cards .card { width: 210px; }
+
+  /* ---------- Modal de relatório ---------- */
+  .modal-relatorio { max-width: 920px; }
+  .relatorio-periodo { font-size: 12px; color: var(--text-secondary); margin-bottom: 16px; }
+  .relatorio-grid { display: flex; gap: 20px; align-items: center; margin-bottom: 18px; flex-wrap: wrap; }
+  .relatorio-legenda { display: flex; flex-direction: column; gap: 5px; font-size: 12px; flex: 1; min-width: 170px; }
+  .legenda-item { display: flex; align-items: center; gap: 6px; }
+  .legenda-cor { width: 10px; height: 10px; border-radius: 2px; flex-shrink: 0; }
+  .relatorio-bloco { margin-bottom: 16px; }
+  .relatorio-bloco h3 { font-size: 20px; color: var(--text); margin: 0 0 8px; font-family: var(--font-display); font-weight: 700; }
+  .relatorio-linha { font-size: 12.5px; color: var(--text-secondary); margin-bottom: 5px; line-height: 1.5; }
+
+  /* ---------- Relatório interativo ---------- */
+  .kpis { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; margin-bottom: 22px; }
+  .kpi {
+    background: var(--bg-elevated-2); border: 1px solid var(--border); border-left: 5px solid var(--cor);
+    border-radius: 12px; padding: 11px 13px; cursor: pointer; text-align: left;
+    font-family: var(--font-body); color: var(--text);
+  }
+  .kpi:hover, .kpi.ativo-filtro { border-color: var(--gold); border-left-color: var(--cor); }
+  .kpi .kpi-valor { font-family: var(--font-display); font-size: 30px; font-weight: 700; line-height: 1; }
+  .kpi .kpi-sub { font-size: 12.5px; color: var(--text-secondary); margin-left: 7px; font-weight: 600; }
+  .kpi .kpi-rot { font-size: 11.5px; color: var(--text-secondary); margin-top: 5px; }
+
+  .ponto-leg { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; flex-shrink: 0; }
+  .relatorio-dica { font-size: 11.5px; color: var(--text-muted); margin-bottom: 6px; }
+  .relatorio-nota { font-size: 11.5px; color: var(--text-muted); line-height: 1.45; margin-top: 8px; }
+
+  .funil-linha { display: grid; grid-template-columns: 250px 1fr 230px; gap: 12px; align-items: center; margin-bottom: 4px; padding: 4px 6px; border-radius: 8px; font-size: 12.5px; color: var(--text-secondary); }
+  .funil-barra { height: 10px; background: var(--bg-elevated-2); border: 1px solid var(--border); border-radius: 999px; overflow: hidden; }
+  .funil-barra span { display: block; height: 100%; }
+  .funil-num { text-align: right; }
+  .clicavel { cursor: pointer; }
+  .clicavel:hover { background: color-mix(in srgb, var(--gold) 10%, transparent); }
+  .funil-linha.ativo-filtro, tr.ativo-filtro td { background: color-mix(in srgb, var(--gold) 16%, transparent); }
+
+  .barra-emp { display: flex; height: 16px; border-radius: 999px; overflow: hidden; background: var(--bg-elevated-2); border: 1px solid var(--border); min-width: 120px; }
+  .barra-emp .seg { font-size: 10px; font-weight: 700; color: #1b1712; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+  .barra-emp.barra-grande { height: 28px; margin: 4px 0 8px; }
+  .barra-emp.barra-grande .seg { font-size: 12.5px; }
+
+  .leg-linha { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0 10px; }
+  .leg-chip {
+    display: inline-flex; align-items: center; font-family: var(--font-body); font-size: 12px; color: var(--text-secondary);
+    background: var(--bg-elevated-2); border: 1px solid var(--border); border-radius: 999px; padding: 5px 12px; cursor: pointer;
+  }
+  .leg-chip:hover, .leg-chip.ativo-filtro { border-color: var(--gold); color: var(--text); }
+
+  .barras-h .linha-b { display: grid; grid-template-columns: 170px 1fr 36px; gap: 10px; align-items: center; font-size: 12.5px; color: var(--text-secondary); margin-bottom: 5px; }
+  .barras-h .trilho { height: 10px; background: var(--bg-elevated-2); border: 1px solid var(--border); border-radius: 999px; overflow: hidden; }
+  .barras-h .trilho span { display: block; height: 100%; }
+
+  .relatorio-bloco .tabela-wrap { max-height: none; }
+  .tabela-fu.tabela-grupos th { white-space: normal; line-height: 1.25; vertical-align: bottom; }
+  .tabela-fu.tabela-grupos th, .tabela-fu.tabela-grupos td { padding: 7px 8px; }
+  #relatorio-tabela-leads .tabela-wrap { max-height: 46vh; }
+  .pill-sit { display: inline-block; font-size: 10.5px; font-weight: 700; color: #1b1712; padding: 1px 9px; border-radius: 999px; white-space: nowrap; }
+  .filtro-info { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; font-size: 12.5px; color: var(--text-secondary); margin-bottom: 8px; }
+  .chk-linha { display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--text-secondary); margin: 4px 0 12px; }
+  .chk-linha input { width: auto; }
+
+  /* ---------- Modo teste ---------- */
+  #banner-teste {
+    display: none; margin-bottom: 14px; padding: 10px 14px;
+    background: color-mix(in srgb, #6fa8d8 14%, transparent); border: 1px solid #6fa8d8;
+    border-radius: 12px; font-size: 13px; color: var(--text);
+  }
+
+  /* ---------- Trilhas do follow-up ---------- */
+  .trilhas { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; align-items: center; }
+  .trilha-pill {
+    background: var(--bg-elevated); border: 1px solid var(--border); color: var(--text-secondary);
+    font-family: var(--font-body); font-size: 12.5px; font-weight: 600; padding: 7px 13px; border-radius: 999px;
+    cursor: pointer; display: inline-flex; align-items: center; gap: 7px;
+  }
+  .trilha-pill:hover { border-color: var(--gold-soft); color: var(--text); }
+  .trilha-pill.ativa { background: var(--gold); border-color: var(--gold); color: var(--on-gold); }
+  .trilha-pill .badge-pill {
+    font-size: 10.5px; font-weight: 700; background: var(--danger); color: #fff;
+    padding: 0 6px; border-radius: 999px; line-height: 17px;
+  }
+  .trilha-pill.ativa .badge-pill { background: var(--on-gold); color: var(--gold); }
+  .trilhas-dica { font-size: 11.5px; color: var(--text-muted); margin-left: 6px; }
+
+  .rotulo-msg { margin: 0 9px 4px; font-size: 11px; color: var(--text-muted); font-weight: 600; letter-spacing: 0.2px; }
+  .rotulo-msg .tag-msg { color: var(--gold-soft); font-weight: 500; }
+
+  /* ---------- Prazo e ações nos cards do follow-up ---------- */
+  .card .linha-fu { font-size: 11px; color: var(--text-secondary); margin-top: 4px; }
+  .chip-prazo { font-size: 10px; font-weight: 700; padding: 1px 7px; border-radius: 999px; color: #1b1712; }
+  .prazo-atrasado { background: #d9705f; }
+  .prazo-hoje { background: #e3b04b; }
+  .prazo-emdia { background: #7fb39a; }
+  .prazo-semdata { background: transparent; color: var(--text-muted); border: 1px dashed var(--text-muted); }
+  .card-acoes { display: flex; gap: 5px; margin-top: 7px; }
+  .card-acoes button {
+    flex: 1; font-family: var(--font-body); font-size: 11.5px; font-weight: 600; cursor: pointer;
+    background: transparent; border: 1px solid var(--border); color: var(--text-secondary);
+    padding: 5px 4px; border-radius: 8px;
+  }
+  .card-acoes button:hover { border-color: var(--gold); color: var(--gold); }
+  .card-acoes button.fiz { border-color: var(--gold-soft); color: var(--gold); }
+  .card-acoes button.fiz:hover { background: var(--gold); color: var(--on-gold); }
+  .tag-contexto { font-size: 10.5px; color: var(--gold-soft); margin-top: 3px; }
+
+  /* ---------- Linha do tempo no modal ---------- */
+  .timeline { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 10px; }
+  .timeline .linha-tl { display: flex; align-items: center; gap: 6px; }
+  .timeline .linha-tl span { font-size: 11.5px; color: var(--text-secondary); min-width: 34px; font-weight: 600; }
+  .timeline .linha-tl input[type="date"] { padding: 6px 7px; font-size: 12px; }
+  .timeline .linha-tl.inativa { opacity: 0.4; }
+  .timeline-nota { font-size: 11px; color: var(--text-muted); margin-top: 6px; line-height: 1.4; }
+
+  /* ---------- Relatório de follow-ups ---------- */
+  .modal-fu { max-width: 1040px; }
+  .tabela-wrap { overflow-x: auto; margin-bottom: 16px; border: 1px solid var(--border); border-radius: 12px; max-height: 46vh; overflow-y: auto; }
+  .tabela-fu { border-collapse: collapse; width: 100%; font-size: 12px; }
+  .tabela-fu th, .tabela-fu td { padding: 7px 9px; text-align: left; white-space: nowrap; border-bottom: 1px solid var(--border); }
+  .tabela-fu th { position: sticky; top: 0; background: var(--bg-elevated-2); color: var(--text); font-weight: 600; font-size: 11.5px; }
+  .tabela-fu td { color: var(--text-secondary); }
+  .tabela-fu td.nome-col { color: var(--text); font-weight: 600; }
+  .tabela-fu td.vazio-col { color: var(--text-muted); }
+  .resumo-fu { display: flex; gap: 22px; flex-wrap: wrap; margin: 12px 0 14px; }
+  .resumo-fu .item { display: flex; flex-direction: column; gap: 2px; }
+  .resumo-fu .item .valor { font-family: var(--font-display); font-size: 28px; line-height: 1; font-weight: 700; color: var(--text); }
+  .resumo-fu .item .rotulo { font-size: 11.5px; color: var(--text-secondary); }
+
+  @media (max-width: 600px) {
+    main { padding: 14px; }
+    .timeline { grid-template-columns: 1fr; }
+    .coluna { flex-basis: 178px; }
+    .kpis { grid-template-columns: repeat(2, 1fr); }
+    .funil-linha { grid-template-columns: 1fr; gap: 4px; }
+    .funil-num { text-align: left; }
+    .barras-h .linha-b { grid-template-columns: 110px 1fr 30px; }
+    .page-title { font-size: 32px; }
+    .resumo { gap: 18px 26px; }
+    .resumo .item .valor { font-size: 26px; }
+  }
+</style>
+</head>
+<body>
+
+<nav class="sv-nav">
+  <a class="sv-nav-brand" href="entrada.html"><img src="logo.png" alt="Spielvogel Joias"></a>
+  <div class="sv-nav-links">
+    <a href="index.html">Painel de Encomendas</a>
+    <a href="tabela-precos.html">Tabela de Preços</a>
+    <a href="leads.html" class="ativo">Leads</a>
+    <a href="simulador.html">Simulador</a>
+    <a href="proposta/">Propostas</a>
+  </div>
+</nav>
+<main>
+  <header class="page-head">
+    <p class="page-eyebrow">Spielvogel Joias</p>
+    <h1 class="page-title">Leads</h1>
+  </header>
+  <div class="resumo" id="resumo"></div>
+
+  <div class="filtro-periodo">
+    <div class="filtro-campo">
+      <label for="filtro-de">De</label>
+      <input type="date" id="filtro-de">
+    </div>
+    <div class="filtro-campo">
+      <label for="filtro-ate">Até</label>
+      <input type="date" id="filtro-ate">
+    </div>
+    <button class="btn-text" id="btn-limpar-filtro">Limpar filtro</button>
+    <span class="rotulo-periodo" id="rotulo-periodo">Mostrando: todos os períodos</span>
+  </div>
+
+  <div class="abas">
+    <button class="aba ativa" data-aba="funil" onclick="mudarAba('funil')">Funil de vendas</button>
+    <button class="aba" data-aba="followup" onclick="mudarAba('followup')">Follow-up</button>
+    <button class="aba" data-aba="potencial" onclick="mudarAba('potencial')">Em potencial</button>
+  </div>
+
+  <div class="busca-linha">
+    <span class="busca-icone">🔍</span>
+    <input type="text" id="campo-busca" class="search-input" placeholder="Buscar por nome ou telefone...">
+  </div>
+
+  <div class="toolbar">
+    <span class="toolbar-dica" id="toolbar-dica">Clique num card pra ver os detalhes, ou arraste entre as colunas pra mudar a etapa. Quem recebeu o follow-up de encerramento sai do funil e fica nas duas últimas colunas.</span>
+    <div style="display:flex; gap:8px;">
+      <button class="btn hidden" id="btn-relatorio-fu">📊 Relatório de follow-ups</button>
+      <button class="btn" id="btn-gerar-relatorio">📄 Gerar relatório</button>
+      <button class="btn btn-solid" onclick="abrirModalNovo()">+ Adicionar lead</button>
+    </div>
+  </div>
+
+  <div id="banner-firebase"></div>
+  <div id="banner-teste">MODO TESTE: esta página está usando uma cópia dos leads. O que você mexer aqui não altera o painel real.</div>
+
+  <div class="trilhas hidden" id="trilhas"></div>
+  <div class="board" id="board"></div>
+  <div class="board hidden" id="board-followup"></div>
+  <div class="secoes-potencial hidden" id="board-potencial"></div>
+</main>
+
+<div class="modal-overlay hidden" id="modal-fundo">
+  <div class="modal">
+    <button class="modal-fechar" onclick="fecharModal()">✕</button>
+    <h2 id="modal-titulo">Adicionar lead</h2>
+
+    <div class="field">
+      <label for="campo-nome">Nome do contato</label>
+      <input type="text" id="campo-nome" placeholder="Nome do contato">
+      <div class="erro-campo" id="erro-nome">Informe o nome do contato.</div>
+    </div>
+
+    <div class="field">
+      <label for="campo-telefone">Telefone (com DDD, opcional)</label>
+      <input type="text" id="campo-telefone" placeholder="+55 47 99999-9999">
+    </div>
+
+    <div class="field">
+      <label for="campo-data">Data de entrada</label>
+      <input type="date" id="campo-data">
+    </div>
+
+    <div class="field">
+      <label for="campo-origem">Anel / criativo de origem</label>
+      <select id="campo-origem"></select>
+    </div>
+
+    <div class="field">
+      <label for="campo-etapa">Etapa</label>
+      <select id="campo-etapa"></select>
+    </div>
+
+    <div class="field" id="linha-valor-estimado" style="display:none;">
+      <label for="campo-valor-estimado">Valor estimado (R$)</label>
+      <input type="text" id="campo-valor-estimado" placeholder="Ex: R$ 3.200,00">
+    </div>
+
+    <div class="field" style="display:flex; align-items:center; gap:8px;">
+      <input type="checkbox" id="campo-potencial" style="width:auto;">
+      <label for="campo-potencial" style="margin:0;">Marcar como "em potencial"</label>
+    </div>
+
+    <div class="field">
+      <label for="campo-followup">Tentativa de follow-up (quantas já foram feitas)</label>
+      <select id="campo-followup"></select>
+    </div>
+
+    <div class="field">
+      <label>Datas dos follow-ups</label>
+      <div class="timeline" id="timeline-followups"></div>
+      <div class="timeline-nota">A data de hoje entra sozinha quando você sobe o número do follow-up. Se esqueceu de marcar na hora, corrija a data aqui. Deixe em branco o que não foi feito.</div>
+    </div>
+
+    <div class="field">
+      <label for="campo-contexto">Contexto conhecido (troca a próxima mensagem)</label>
+      <select id="campo-contexto"></select>
+    </div>
+
+    <div class="field">
+      <label for="campo-retorno">Retorno combinado para (opcional)</label>
+      <input type="date" id="campo-retorno">
+    </div>
+
+    <div class="field">
+      <label for="campo-obs">Observações</label>
+      <textarea id="campo-obs" placeholder="O que já foi conversado, em que ponto ficou..."></textarea>
+    </div>
+
+    <div class="modal-actions">
+      <button class="btn-text btn-danger" id="btn-excluir" style="display:none;" onclick="excluirLeadAtual()">Excluir</button>
+      <button class="btn-text" id="btn-respondeu" style="display:none;" onclick="clienteRespondeu()">Cliente respondeu</button>
+      <div style="flex:1;"></div>
+      <button class="btn" onclick="fecharModal()">Cancelar</button>
+      <button class="btn btn-solid" onclick="salvarLeadAtual()">Salvar</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay hidden" id="modal-relatorio-fundo">
+  <div class="modal modal-relatorio">
+    <button class="modal-fechar" onclick="fecharRelatorio()">✕</button>
+    <h2>Relatório de leads</h2>
+    <div class="relatorio-periodo" id="relatorio-periodo"></div>
+
+    <div class="kpis" id="relatorio-kpis"></div>
+
+    <div class="relatorio-bloco">
+      <h3>Qualidade dos leads</h3>
+      <div id="relatorio-qualidade"></div>
+    </div>
+
+    <div class="relatorio-bloco">
+      <h3>Qualidade por anel / criativo de origem</h3>
+      <div class="relatorio-dica">Clique numa linha para ver só os leads daquele criativo na lista.</div>
+      <div id="relatorio-origens"></div>
+    </div>
+
+    <div class="relatorio-bloco">
+      <h3>Leads por semana de chegada</h3>
+      <div class="relatorio-dica">Clique numa semana para ver só os leads que chegaram nela.</div>
+      <div id="relatorio-semanas"></div>
+    </div>
+
+    <div class="relatorio-bloco">
+      <h3>Follow-ups realizados</h3>
+      <div id="relatorio-followups"></div>
+    </div>
+
+    <div class="relatorio-bloco">
+      <h3>Onde os leads estão hoje</h3>
+      <div class="relatorio-grid">
+        <canvas id="relatorio-pizza" width="200" height="200"></canvas>
+        <div class="relatorio-legenda" id="relatorio-legenda"></div>
+      </div>
+    </div>
+
+    <div class="relatorio-bloco">
+      <h3>Encerradas sem resposta</h3>
+      <div id="relatorio-encerrados"></div>
+    </div>
+
+    <div class="relatorio-bloco">
+      <h3>Onde os leads estão travando</h3>
+      <div id="relatorio-travados"></div>
+    </div>
+
+    <div class="relatorio-bloco">
+      <h3>Valor parado (R$)</h3>
+      <div id="relatorio-valores"></div>
+    </div>
+
+    <div class="relatorio-bloco">
+      <h3>Sugestões</h3>
+      <div id="relatorio-sugestoes"></div>
+    </div>
+
+    <div class="relatorio-bloco" id="relatorio-lista-topo">
+      <h3>Lista de leads: chegada e tentativas de follow-up</h3>
+      <div id="relatorio-filtro-info"></div>
+      <div id="relatorio-tabela-leads"></div>
+    </div>
+
+    <label class="chk-linha"><input type="checkbox" id="relatorio-incluir-interno" checked> Incluir no PDF onde os leads estão travando, valores em R$ e sugestões (uso interno, desmarque para o tráfego pago)</label>
+
+    <div class="modal-actions">
+      <div style="flex:1;"></div>
+      <button class="btn" onclick="fecharRelatorio()">Fechar</button>
+      <button class="btn btn-solid" onclick="baixarRelatorioPDF()">Baixar PDF</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay hidden" id="modal-fu-fundo">
+  <div class="modal modal-fu">
+    <button class="modal-fechar" onclick="fecharRelatorioFU()">✕</button>
+    <h2>Relatório de follow-ups</h2>
+    <div class="relatorio-periodo" id="fu-periodo"></div>
+
+    <div class="field" style="max-width:280px;">
+      <label for="fu-filtro-trilha">Trilha</label>
+      <select id="fu-filtro-trilha"></select>
+    </div>
+
+    <div class="resumo-fu" id="fu-resumo"></div>
+
+    <div class="tabela-wrap"><table class="tabela-fu" id="fu-tabela"></table></div>
+
+    <div class="relatorio-bloco">
+      <h3>Follow-ups feitos por dia (últimos 14 dias)</h3>
+      <div id="fu-por-dia"></div>
+    </div>
+
+    <div class="modal-actions">
+      <div style="flex:1;"></div>
+      <button class="btn" onclick="fecharRelatorioFU()">Fechar</button>
+      <button class="btn btn-solid" onclick="baixarCSVFollowups()">Baixar planilha (CSV)</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast-el"></div>
+
+<script>
+// ============================================================
+// ETAPAS DO FUNIL
+// ============================================================
+const STAGES = [
+  { id:'qualificacao',      nome:'Qualificação',                 fase:'descoberta' },
+  { id:'entendimento',      nome:'Entendimento do projeto',      fase:'descoberta' },
+  { id:'inspiracoes',       nome:'Inspirações enviadas',         fase:'criacao' },
+  { id:'desenho_3d',        nome:'Desenho 3D personalizado',     fase:'criacao' },
+  { id:'cotacao_enviada',   nome:'Cotação enviada',              fase:'decisao' },
+  { id:'venda_semi',        nome:'Venda semi-aprovada',          fase:'aprovacao' },
+  { id:'em_producao',       nome:'Fechado, em produção',         fase:'formalizacao' },
+  { id:'finalizadas',       nome:'Finalizadas (entregues)',      fase:'finalizada' },
+];
+// "Cancelado" não é mais coluna: o lead cancelado aparece na coluna Encerradas.
+// A etapa continua existindo como opção no formulário, pra você marcar um cancelamento do cliente.
+const STAGE_CANCELADO = { id:'cancelado', nome:'Cancelado pelo cliente', fase:'cancelado' };
+const TODAS_ETAPAS = [...STAGES, STAGE_CANCELADO];
+
+// Etapas antigas que saíram do funil. Na leitura, cada uma é tratada como a etapa nova correspondente.
+// O banco só é atualizado quando você mexe no lead (arrastar ou salvar).
+const ETAPAS_LEGADO = {
+  cotacao_dev: 'desenho_3d',
+  pedido_aberto: 'venda_semi',
+  venda_aprovada: 'venda_semi',
+  termo_enviado: 'venda_semi',
+  link_pagamento: 'venda_semi',
+  saiu_entrega: 'finalizadas',
+  fechado_contato: 'finalizadas',
+};
+
+// Follow-up vai de 1 a 7. O 7 é o follow-up de encerramento.
+const FOLLOWUP_MAX = 7;
+const FOLLOWUP_ENCERRAMENTO = 7;
+const CORES_FOLLOWUP = ['#e0916b','#b08fcb','#7fb39a','#d4af5a','#c46a5e','#c4a77d','#6fa8d8'];
+const COR_ENCERRADO_SEM_QUALIFICACAO = '#d17fa8';
+
+// Quantos dias esperar até a próxima tentativa. A chave é o número da tentativa que vem a seguir:
+// 1 = dias entre a entrada do lead e o FU1, 2 = dias entre o FU1 e o FU2, e assim por diante.
+// Quer mudar o ritmo? É só ajustar os números aqui.
+const INTERVALO_PARA = { 1: 1, 2: 2, 3: 3, 4: 5, 5: 7, 6: 10, 7: 14 };
+
+// Anel / criativo de onde o lead veio. Para incluir um novo, basta acrescentar o nome na lista.
+const ORIGENS = ['Ziel', 'Sechs', 'Marquise', 'Laub', 'Oval', 'Landing Page', 'Não identificado'];
+const ORIGEM_NAO_IDENTIFICADO = 'Não identificado';
+const ORIGEM_VAZIA = 'Sem origem registrada';
+// Etapas que indicam que o lead chegou a receber cotação (inclui quem avançou depois dela).
+const ETAPAS_CHEGARAM_COTACAO = ['cotacao_enviada', 'venda_semi', 'em_producao', 'finalizadas'];
+
+function corFollowup(n){ return CORES_FOLLOWUP[(n - 1) % CORES_FOLLOWUP.length]; }
+function nomeFollowup(n){ return n === FOLLOWUP_ENCERRAMENTO ? `Follow up ${n} (encerramento)` : `Follow up ${n}`; }
+function rotuloChipFollowup(n){ return Number(n) === FOLLOWUP_ENCERRAMENTO ? 'Encerramento' : `Follow-up ${n}`; }
+
+// Lead em follow-up de encerramento (ou cancelado pelo cliente) sai do funil e vai para uma das duas colunas finais.
+// Tudo é calculado direto dos dados, não existe campo extra pra marcar.
+// Lead que já fechou a venda (em produção ou finalizada) nunca é tratado como encerrado.
+const ETAPAS_VENDA_FECHADA = ['em_producao', 'finalizadas'];
+
+const COLUNA_ENCERRADAS = { id:'encerradas', nome:'Encerradas', fase:'encerrado' };
+const COLUNA_ENCERRADAS_QUALIFICACAO = { id:'encerradas_qualificacao', nome:'Encerradas sem resposta', fase:'encerrado-q' };
+const COLUNAS_FUNIL = [...STAGES, COLUNA_ENCERRADAS, COLUNA_ENCERRADAS_QUALIFICACAO];
+
+const NOTAS_COLUNAS_ENCERRADAS = {
+  [COLUNA_ENCERRADAS.id]: 'Cancelados pelo cliente e quem já recebeu o follow-up de encerramento. O card mostra em que etapa o lead parou. Arraste para uma etapa do funil para reabrir.',
+  [COLUNA_ENCERRADAS_QUALIFICACAO.id]: 'Chegaram ao follow-up 7 e nunca saíram da Qualificação, ou seja, nunca responderam. Base para conversar com o tráfego pago.',
+};
+
+function ehEncerrado(l){
+  if (l.etapa === 'cancelado') return true;
+  return Number(l.followUp) === FOLLOWUP_ENCERRAMENTO && !ETAPAS_VENDA_FECHADA.includes(l.etapa);
+}
+function ehEncerradoSemSairDaQualificacao(l){
+  return l.etapa === 'qualificacao' && Number(l.followUp) === FOLLOWUP_ENCERRAMENTO;
+}
+// Em qual coluna do funil o lead aparece (encerradas ficam fora das colunas de etapa).
+function colunaDoFunil(l){
+  if (!ehEncerrado(l)) return l.etapa;
+  return ehEncerradoSemSairDaQualificacao(l) ? COLUNA_ENCERRADAS_QUALIFICACAO.id : COLUNA_ENCERRADAS.id;
+}
+
+// ============================================================
+// TRILHAS DE FOLLOW-UP
+// Cada trilha é uma sequência de 7 mensagens, escolhida pela etapa em que o lead está.
+// "Retorno combinado" é uma trilha especial: vale para qualquer lead com data de retorno marcada.
+// Desenho 3D personalizado, Fechado em produção e Finalizadas não têm follow-up.
+// ============================================================
+const TRILHAS = [
+  { id:'qualificacao',    nome:'Qualificação',            etapas:['qualificacao'] },
+  { id:'entendimento',    nome:'Entendimento do projeto', etapas:['entendimento'] },
+  { id:'inspiracoes',     nome:'Inspirações enviadas',    etapas:['inspiracoes'] },
+  { id:'cotacao_enviada', nome:'Cotação enviada',         etapas:['cotacao_enviada'] },
+  { id:'venda_semi',      nome:'Venda semi-aprovada',     etapas:['venda_semi'] },
+  { id:'retorno',         nome:'Retorno combinado',       etapas:[] },
+];
+const ETAPAS_COM_FOLLOWUP = ['qualificacao', 'entendimento', 'inspiracoes', 'desenho_3d', 'cotacao_enviada', 'venda_semi'];
+
+function trilhaDoLead(l){
+  if (!ETAPAS_COM_FOLLOWUP.includes(l.etapa)) return null;
+  if (l.retornoCombinado) return 'retorno';
+  const t = TRILHAS.find(t => t.etapas.includes(l.etapa));
+  return t ? t.id : null;
+}
+
+// Mensagens padrão de cada trilha, vindas do roteiro. Você pode editar qualquer uma direto no quadro
+// (a edição fica salva no banco e vale no lugar da padrão). [nome] é trocado pelo primeiro nome do lead ao copiar.
+// Os outros colchetes, como [tempo] ou [data], ficam no texto para você completar antes de enviar.
+const MENSAGENS_PADRAO = {
+  qualificacao: [
+    { texto: 'Olá, [nome]! Aqui é a Lohana, do atelier Spielvogel. Sei que as nossas joias chamaram a sua atenção ☺️ Tentei falar com você nesses dias.\n\nGostaria de entender o que você procura para te ajudar nessa busca. Para qual ocasião seria essa joia?' },
+    { texto: 'Oi, [nome], tudo bem? Fiquei curiosa para saber o que despertou o seu interesse. Foi algum modelo em especial que você viu no anúncio?' },
+    { tag: 'áudio, até 20 segundos', texto: 'Oi, [nome], tudo bem? Aqui é a Lohana, do atelier Spielvogel. Vi que você se interessou pelas nossas joias e queria te ajudar a escolher a sua. Se quiser, me conta para qual ocasião seria, e eu te apresento alguns modelos.' },
+    { texto: 'Bom dia, [nome]! Espero que esteja tudo bem por aí. Tivemos contato esses dias pelo seu interesse nas nossas joias.\n\nTerei o maior prazer em te ajudar a escolher essa joia tão especial! Posso te apresentar alguns modelos?' },
+    { texto: 'Oi, [nome], tudo bem? Faz alguns dias que não conversamos, então estou retomando para saber se você ainda está em busca dessa joia.\n\nSe sim, posso te mostrar alguns modelos do nosso portfólio, criados pelo Tiago. Quer ver?' },
+    { texto: 'Bom dia, [nome]! Espero que esteja tudo bem. Tivemos contato há um tempo pelo seu interesse em uma das nossas joias.\n\nGostaria de saber se essa busca ainda segue em aberto, ou se você já encontrou o que procurava?\n\nSe ainda estiver à procura, terei o maior prazer em te ajudar a escolher essa joia tão especial!' },
+    { tag: 'encerramento', texto: 'Oi, [nome]! Vou encerrar por aqui o nosso contato para não te incomodar, mas as nossas portas continuam abertas.\n\nSe em algum momento você quiser retomar a busca por uma joia, é só me chamar que será um prazer te ajudar 🤍' },
+  ],
+  entendimento: [
+    { texto: 'Oi, [nome], tudo bem? Estou na expectativa de saber como você imagina essa joia.\n\nVocê já tem algum modelo ou estilo em mente, ou prefere que eu te apresente algumas opções?' },
+    { texto: 'Oi, [nome]! Faz alguns dias que não nos falamos, então estou retomando para saber as suas impressões.\n\n[Um pedido de namoro] é um momento muito especial, e eu queria muito te ajudar a escolher a joia certa. O que você achou do que conversamos até aqui?' },
+    { texto: 'Oi, [nome]! Tudo bem? Já faz alguns dias, então estou retomando para saber as suas impressões.\n\nAqui no atelier, o Tiago cria cada joia com muito cuidado e gosta de entender a história por trás dela, para desenhar algo que combine de verdade com a pessoa que vai receber a joia. Ficou com alguma dúvida sobre o nosso trabalho?' },
+    { texto: 'Oi! Faz tempo que não conversamos, então estou retomando para saber as suas impressões.\n\nVocê ainda está em busca dessa joia?\n\nSe sim, vamos retomar essa busca juntos? 😊' },
+    { texto: 'Oi, [nome]! Faz um tempo que não conversamos, então estou retomando para saber as suas impressões.\n\nVocê ainda está pensando nessa joia para [você / o pedido de namoro]?' },
+    { texto: 'Oi, [nome]! Faz [tempo] que não conversamos, então estou retomando para saber as suas impressões.\n\nÀs vezes o que pesa é o atendimento, algo que ficou pouco claro na conversa, o investimento em si, a confiança no processo de criação, o momento de decidir ou até ter encontrado outra opção.\n\nQual dessas coisas ainda está pesando para você?\n\nQuero entender para a gente avançar.' },
+    { tag: 'encerramento', texto: 'Oi, [nome]! Em respeito ao seu tempo, vou encerrar por aqui o nosso acompanhamento, mas as nossas portas continuam abertas.\n\nSe em algum momento você quiser retomar a busca pela sua joia, é só me chamar que seguimos de onde paramos 🤍' },
+  ],
+  inspiracoes: [
+    { texto: 'Oi, [nome], tudo bem? Se nenhuma das joias que te enviei for exatamente o que você procura, me conta que eu separo outras para você.\n\nQual delas mais chamou a sua atenção?' },
+    { texto: 'Oi, [nome]! Faz alguns dias que não conversamos, então estou retomando para saber as suas impressões.\n\nVocê chegou a olhar com calma os modelos que te enviei? Algum deles combina com o que você imagina?' },
+    { texto: 'Oi, [nome], tudo bem? Às vezes ver vários modelos de uma vez deixa a escolha mais difícil.\n\nSe quiser, me conta o estilo que você mais gosta, mais delicado, mais imponente ou mais clássico, que eu te mostro só o que combina com isso. Qual desses estilos mais te agrada?' },
+    { texto: 'Oi, [nome], tudo bem? Aqui no atelier, cada joia é criada do zero para cada cliente, então você pode escolher a pedra e a tonalidade do ouro.\n\nFicou com alguma dúvida sobre como funciona o nosso trabalho?' },
+    { texto: 'Oi, [nome]! Faz [tempo] que não conversamos, então estou retomando para saber as suas impressões.\n\nSe algum modelo chamou a sua atenção, conseguimos adaptar a joia ao seu investimento, inclusive em ouro 10k. Posso te mostrar como fica?' },
+    { texto: 'Oi, [nome], tudo bem? Faz [tempo] que não conversamos, então estou retomando para saber as suas impressões.\n\nÀs vezes o que pesa é não ter encontrado o modelo certo, o investimento em si, a dúvida entre as pedras, a segurança na compra ou o momento de decidir.\n\nQual dessas coisas ainda está pesando para você?\n\nQuero entender para a gente avançar.' },
+    { tag: 'encerramento', texto: 'Oi, [nome]! Em respeito ao seu tempo, vou encerrar por aqui o nosso acompanhamento, mas as nossas portas continuam abertas.\n\nSe em algum momento você quiser retomar a escolha da sua joia, é só me chamar que seguimos de onde paramos 🤍' },
+  ],
+  cotacao_enviada: [
+    { tag: '1 a 2 dias depois da cotação', texto: 'Oi, [nome], tudo bem? Estou na expectativa de saber o que você achou da cotação.\n\nTem algo na cotação que você gostaria de ajustar?' },
+    { texto: 'Bom dia, [nome], como está?\n\nA proposta ficou dentro do que você esperava? Se preferir, a gente ajusta alguma coisa, escolhendo outra linha ou outro modelo.\n\nTem algo na cotação que você gostaria de ajustar?' },
+    { texto: 'Oi, [nome], tudo bem? Faz [tempo] que não conversamos, então estou retomando para saber as suas impressões.\n\nÀs vezes o que pesa é o atendimento, algo que ficou pouco claro na conversa, o investimento em si, a forma de pagamento ou o prazo.\n\nQual dessas coisas ainda está pesando para você?\n\nQuero entender para a gente avançar.' },
+    { texto: 'Oi, [nome], tudo bem? Fiquei pensando que talvez eu tenha deixado alguma coisa pouco clara na nossa conversa.\n\nPensando em hoje, o que ainda faltaria você analisar para avançarmos com a sua joia?' },
+    { texto: 'Oi, [nome], tudo bem? Faz [tempo] que não conversamos, então estou retomando para saber as suas impressões.\n\nÀs vezes o que pesa é o investimento em si, a segurança na compra, a confiança no processo ou o momento de decidir.\n\nQual dessas coisas ainda está pesando para você?\n\nQuero entender para a gente avançar.' },
+    { texto: 'Oi, [nome], tudo bem? Estou retomando contato para saber as suas impressões sobre a proposta. Já faz um tempo, então imagino que alguma coisa possa ter mudado, e está tudo bem se for isso.\n\nPode me contar com sinceridade, vai me ajudar a te atender melhor. O que mudou desde que a gente conversou, o seu interesse na joia ou o momento?' },
+    { tag: 'último contato, com prazo', texto: 'Olá, [nome]! Em respeito ao seu tempo e também ao da nossa produção, preciso concluir o acompanhamento da sua joia, já que não tivemos retorno. Cada joia do atelier é desenvolvida sob medida, e a nossa agenda é organizada com cuidado.\n\nSe ainda fizer sentido para você, aguardo o seu retorno até o final do dia de hoje. Sem retorno até lá, o seu atendimento será encerrado e o seu espaço na agenda será liberado.' },
+  ],
+  venda_semi: [
+    { texto: 'Oi, [nome], tudo bem? Se os dados do termo estiverem corretos, é só fazer a assinatura digital. Conseguiu conferir?' },
+    { texto: 'Oi, [nome]! O prazo de 30 dias da sua joia começa a contar na assinatura do termo. Para enviarmos até o dia [data], o ideal é assinarmos até [data]. Consegue assinar hoje?' },
+    { texto: 'Oi, [nome], tudo bem? O termo já está assinado dos dois lados, e agora falta só o pagamento para iniciarmos a produção da sua joia. O [link de pagamento / Pix] continua disponível. Conseguiu realizar o pagamento?' },
+    { texto: 'Oi, [nome]! Se ainda houver alguma insegurança com o pagamento, podemos fazer uma chamada de vídeo para você conhecer o atelier antes de pagar, ou combinar o pagamento em duas partes. Qual dessas opções fica melhor para você?' },
+    { texto: 'Oi, [nome], tudo bem? Faz [tempo] que não conversamos, então estou retomando para saber as suas impressões.\n\nA sua joia está pronta para iniciar a produção assim que o pagamento for confirmado. Tem algo que eu possa ajustar para você avançar?' },
+    { texto: '[nome], quero ser transparente com você: assim que o pagamento é confirmado, o Tiago adquire o ouro e a pedra da sua joia. Enquanto isso não acontece, não conseguimos garantir a disponibilidade da pedra nem o prazo combinado.\n\nPodemos conversar sobre o melhor caminho para você?' },
+    { tag: 'encerramento', texto: 'Oi, [nome]! Em respeito ao seu tempo e ao da nossa produção, vou encerrar o seu pedido por aqui.\n\nSe em algum momento você quiser retomar, é só me chamar que seguimos de onde paramos, com todo o prazer 🤍' },
+  ],
+  retorno: [
+    { tag: 'no dia combinado', texto: 'Boa tarde, [nome]. Tudo bem?\n\nComo combinamos, estou voltando para saber as suas impressões sobre as opções que lhe enviei. Alguma delas chamou mais a sua atenção?' },
+    { texto: 'Oi, [nome], tudo bem? Sei que você pediu um tempo para analisar com calma, então fiquei na espera.\n\nSe surgiu alguma dúvida nesse meio tempo, me conta que eu te ajudo. Já conseguiu avançar na sua análise?' },
+    { texto: 'Oi, [nome]! Faz [tempo] que não conversamos, então estou retomando para saber as suas impressões.\n\nA sua proposta continua guardada. Quando você imagina que consegue decidir?' },
+    { texto: 'Oi, [nome], tudo bem? Cada joia do atelier é feita do zero para cada cliente, então conseguimos ajustar a pedra, a tonalidade do ouro e o investimento.\n\nTem algum ajuste que você gostaria de fazer na sua proposta?' },
+    { texto: 'Oi, [nome], tudo bem? Fiquei pensando que talvez eu tenha deixado alguma coisa pouco clara na nossa conversa.\n\nPensando em hoje, o que ainda faltaria você analisar para avançarmos com a sua joia?' },
+    { texto: 'Oi, [nome], tudo bem? Faz [tempo] que não conversamos, então estou retomando para saber as suas impressões.\n\nJá faz um tempo, então imagino que alguma coisa possa ter mudado. O que mudou desde que a gente conversou, o seu interesse na joia ou o momento?' },
+    { tag: 'encerramento', texto: 'Oi, [nome]! Vou deixar a nossa conversa registrada por aqui, sem pressa nenhuma.\n\nQuando você se sentir à vontade para retomar, é só me chamar que seguimos de onde paramos, com todo o prazer 🤍' },
+  ],
+};
+
+// Mensagens para quando você já sabe o contexto do cliente. A escolhida troca a mensagem da vez
+// (o contexto é limpo sozinho depois que você marca o follow-up como feito).
+const CONTEXTOS = [
+  { id:'familia', nome:'Está alinhando com a família', texto: 'Oi, [nome], tudo bem? Conseguiu conversar com [pessoa]? Sem pressa, só queria saber como estão as coisas.' },
+  { id:'viagem', nome:'Estava viajando', texto: 'Oi, [nome], tudo bem? Como foi a viagem? Quando fizer sentido, retomamos a sua joia de onde paramos.' },
+  { id:'pausa', nome:'Pediu pausa por outras demandas', texto: 'Imagina, [nome], fica tranquilo e pode dar toda a atenção às suas demandas. Escolher [uma joia] pede cabeça tranquila mesmo, então sem pressa nenhuma.\n\nTudo o que conversamos fica registrado por aqui. Quando se sentir à vontade para retomar, é só me chamar que seguimos de onde paramos, com todo o prazer! Te desejo uma ótima semana e muita calma com tudo por aí ☺️' },
+  { id:'pagamento', nome:'Pagamento agendado, antes da data', texto: 'Oi, [nome], tudo bem? Como estão as coisas por aí? 🤗\n\nAinda não é o dia que combinamos, mas quis te chamar mesmo assim, para dizer que te chamo novamente no dia [data].' },
+  { id:'impede', nome:'Perguntar o que está impedindo de avançar', texto: 'Oi, [nome], tudo bem? Geralmente, quando ficamos sem retorno, há um ponto pesando. Me conta o que está nos impedindo de avançar, para a gente ajustar e dar continuidade ao seu projeto.\n\nO que ainda está pesando para você?' },
+  { id:'ouro10k', nome:'Oferecer o ouro 10k', texto: 'Oi, [nome], tudo bem? Se o valor for o que está pesando, podemos trabalhar com o ouro 10k, com moissanite, em que o investimento fica bem mais acessível. Posso te apresentar as opções?' },
+  { id:'pedra', nome:'Pedra ainda não comprada (disponibilidade e valores)', texto: '[nome], quero falar com você com toda a transparência sobre o momento em que estamos com o seu projeto. Sei que essa é uma decisão importante, envolve [diamantes], uma joia pensada especialmente para você, e decisões assim realmente pedem tempo. Isso nunca foi um problema aqui.\n\nSó preciso ser honesta sobre um ponto: trabalhamos com pedras únicas, e a pedra que você escolheu ainda não está conosco. Ela é adquirida junto ao fornecedor a partir da confirmação do modelo. Enquanto aguardamos a sua decisão, ela continua disponível no mercado para outras pessoas, e não temos como garantir que ainda estará lá quando a resposta vier. Por isso, também não consigo mais assegurar os valores e as especificações que conversamos, já que dependem diretamente dessa disponibilidade.\n\nNão estou dizendo isso para apressar você, e muito menos para sinalizar que estamos deixando o projeto de lado. Pelo contrário, queremos muito fazer essa joia para você. Só considero justo que você tenha esse cenário real diante de si, para decidir com todas as informações que temos.\n\nComo você prefere seguir, [nome]?' },
+  { id:'audio_cotacao', nome:'Áudio da cotação (até 20 segundos)', texto: 'Oi, [nome], tudo bem? Aqui é a Lohana, do atelier Spielvogel. Estou retomando para saber as suas impressões sobre a cotação. Tem algo nela que você gostaria de ajustar? Fico por aqui.' },
+  { id:'depois_prazo', nome:'Depois do prazo, sem retorno', texto: 'Tudo bem, [nome]. Encerramos o acompanhamento por aqui, mas as nossas portas continuam abertas. Se em algum momento você quiser retomar, será um prazer criar a sua joia com você 🤍' },
+];
+
+function parseReais(str){
+  if (!str) return 0;
+  const limpo = String(str).replace(/[^\d,.-]/g, '');
+  const normalizado = limpo.replace(/\.(?=\d{3}(,|$))/g, '').replace(',', '.');
+  const val = parseFloat(normalizado);
+  return isNaN(val) ? 0 : val;
+}
+function formatarReais(num){
+  return (num || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+}
+
+// A lista inicial de leads foi removida do código por segurança (os leads já estão salvos no banco).
+const SEED_LEADS = [];
+
+const firebaseConfig = {
+  apiKey: "AIzaSyBY2aOX2FSTdjdOH9Nqyi4lAVkfsLws9ek",
+  authDomain: "spielvogel-painel.firebaseapp.com",
+  projectId: "spielvogel-painel",
+  storageBucket: "spielvogel-painel.firebasestorage.app",
+  messagingSenderId: "368754911719",
+  appId: "1:368754911719:web:c452ad8cca48410de33542"
+};
+firebase.initializeApp(firebaseConfig);
+const db = firebase.firestore();
+// Modo teste: abra leads.html?teste=1 e a página trabalha numa cópia dos leads
+// (coleções leads_crm_teste e leads_config_teste), sem tocar no painel real.
+const MODO_TESTE = new URLSearchParams(location.search).has('teste');
+const COLLECTION_REAL = "leads_crm";
+const COLLECTION = MODO_TESTE ? "leads_crm_teste" : COLLECTION_REAL;
+const COLLECTION_CONFIG = MODO_TESTE ? "leads_config_teste" : "leads_config";
+const DOC_MENSAGENS = "followup_mensagens_v2";
+
+let trilhaAtiva = 'qualificacao';
+let leads = [];
+let idLeadAberto = null;
+let termoBusca = '';
+let abaAtiva = 'funil';
+let filtroDe = '';
+let filtroAte = '';
+let configFollowup = { mensagens: {} };
+let ultimoRelatorio = null;
+
+// ============================================================
+// DATAS (sempre no horário local do computador, nunca em UTC)
+// ============================================================
+function doisDigitos(n){ return String(n).padStart(2, '0'); }
+function hojeISO(){
+  const d = new Date();
+  return `${d.getFullYear()}-${doisDigitos(d.getMonth() + 1)}-${doisDigitos(d.getDate())}`;
+}
+function horaAgora(){
+  const d = new Date();
+  return `${doisDigitos(d.getHours())}:${doisDigitos(d.getMinutes())}`;
+}
+// Quantos dias de a até b (positivo quando b é depois de a).
+function diasEntre(a, b){
+  const [ya, ma, da] = a.split('-').map(Number);
+  const [yb, mb, db] = b.split('-').map(Number);
+  return Math.round((Date.UTC(yb, mb - 1, db) - Date.UTC(ya, ma - 1, da)) / 86400000);
+}
+function somarDias(iso, n){
+  const [y, m, d] = iso.split('-').map(Number);
+  return new Date(Date.UTC(y, m - 1, d + n)).toISOString().slice(0, 10);
+}
+
+// ============================================================
+// LEITURA E NORMALIZAÇÃO DOS LEADS
+// ============================================================
+const NUMEROS_EXTENSO = { um:1, uma:1, dois:2, duas:2, tres:3, 'três':3, quatro:4, cinco:5, seis:6, sete:7 };
+
+// Leads antigos guardam a data do follow-up só no texto das observações, tipo
+// "FOLLOW UP UM - 11/09/2026". Aproveito isso para começar o histórico deles.
+function extrairFollowUpsDasObs(obs){
+  const achados = [];
+  if (!obs) return achados;
+  const re = /follow[\s-]*up\s*(\d|um|uma|dois|duas|tr[eê]s|quatro|cinco|seis|sete)\s*[-–:]?\s*(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?/gi;
+  let m;
+  while ((m = re.exec(obs)) !== null) {
+    const bruto = m[1].toLowerCase();
+    const n = /^\d$/.test(bruto) ? Number(bruto) : NUMEROS_EXTENSO[bruto];
+    if (!n || n > FOLLOWUP_MAX) continue;
+    let ano = m[4] ? Number(m[4]) : new Date().getFullYear();
+    if (ano < 100) ano += 2000;
+    const iso = `${ano}-${doisDigitos(m[3])}-${doisDigitos(m[2])}`;
+    if (!achados.some(a => a.n === n)) achados.push({ n, data: iso, hora: '', origem: 'obs' });
+  }
+  return achados.sort((a, b) => a.n - b.n);
+}
+
+// Traduz etapas antigas para as novas e garante os campos novos. Não escreve nada no banco.
+function normalizarLead(bruto){
+  const lead = { ...bruto };
+  const etapaAntiga = lead.etapa;
+  if (ETAPAS_LEGADO[lead.etapa]) lead.etapa = ETAPAS_LEGADO[lead.etapa];
+  // Quem estava em "venda aprovada" com follow-up 7 sobrando não é um lead encerrado.
+  if (etapaAntiga === 'venda_aprovada' && Number(lead.followUp) === FOLLOWUP_ENCERRAMENTO) lead.followUp = 0;
+  lead.followUp = Number(lead.followUp) || 0;
+  if (!Array.isArray(lead.followUps)) {
+    lead.followUps = lead.followUp > 0
+      ? extrairFollowUpsDasObs(lead.observacoes).filter(e => e.n <= lead.followUp)
+      : [];
+  }
+  if (!lead.contexto) lead.contexto = '';
+  if (!lead.retornoCombinado) lead.retornoCombinado = '';
+  return lead;
+}
+
+function leadsFiltrados(){
+  const base = leadsNoPeriodo(leads);
+  if (!termoBusca) return base;
+  const termo = termoBusca.trim().toLowerCase();
+  const termoDigits = termo.replace(/\D/g, '');
+  return base.filter(l => {
+    const nomeMatch = (l.nome || '').toLowerCase().includes(termo);
+    const telMatch = termoDigits && (l.telefone || '').includes(termoDigits);
+    return nomeMatch || telMatch;
+  });
+}
+
+function haFiltroAtivo(){
+  return !!(termoBusca || filtroDe || filtroAte);
+}
+
+function copiarRealParaTeste(){
+  db.collection(COLLECTION_REAL).get().then(snap => {
+    const docs = snap.docs;
+    const lotes = [];
+    for (let i = 0; i < docs.length; i += 400) {
+      const lote = db.batch();
+      docs.slice(i, i + 400).forEach(d => lote.set(db.collection(COLLECTION).doc(d.id), d.data()));
+      lotes.push(lote.commit());
+    }
+    return Promise.all(lotes);
+  }).then(() => mostrarToast('Cópia de teste criada'))
+    .catch(err => alert('Não consegui criar a cópia de teste: ' + err.message));
+}
+
+function iniciarLeads(){
+  if (MODO_TESTE) document.getElementById('banner-teste').style.display = 'block';
+  db.collection(COLLECTION).get().then(snap => {
+    if (snap.empty) {
+      if (MODO_TESTE) {
+        copiarRealParaTeste();
+      } else {
+        const lote = db.batch();
+        SEED_LEADS.forEach(l => lote.set(db.collection(COLLECTION).doc(l.id), l));
+        lote.commit().catch(err => alert('Não consegui criar os leads iniciais no banco: ' + err.message));
+      }
+    } else {
+      // Migração de segurança: etapas muito antigas ("termo_enviado" e "link_pagamento") foram para a Venda semi-aprovada.
+      const orfaos = snap.docs.filter(d => ['termo_enviado', 'link_pagamento'].includes(d.data().etapa));
+      if (orfaos.length > 0) {
+        const lote = db.batch();
+        orfaos.forEach(d => lote.update(d.ref, { etapa: 'venda_semi' }));
+        lote.commit().catch(err => alert('Não consegui migrar leads de etapas antigas: ' + err.message));
+      }
+
+      // Migração de segurança: o follow-up vai de 1 a 7 (o 7 é o encerramento).
+      // Quem estava nas tentativas 8, 9 ou 10 vai para o 7, pra não sumir do board.
+      const followUpAlto = snap.docs.filter(d => Number(d.data().followUp) > FOLLOWUP_MAX);
+      if (followUpAlto.length > 0) {
+        const loteFollow = db.batch();
+        followUpAlto.forEach(d => loteFollow.update(d.ref, { followUp: FOLLOWUP_ENCERRAMENTO }));
+        loteFollow.commit().catch(err => alert('Não consegui migrar os follow-ups antigos: ' + err.message));
+      }
+    }
+  }).catch(err => alert('Não consegui ler os leads do banco: ' + err.message));
+  db.collection(COLLECTION).onSnapshot(snap => {
+    leads = snap.docs.map(d => normalizarLead(d.data()));
+    renderizarTudo();
+  }, err => alert('Perdi a conexão com o banco de dados: ' + err.message));
+}
+
+function persistirLead(lead){
+  // O JSON garante que nenhum campo "undefined" chegue ao banco (o Firestore recusa).
+  const limpo = JSON.parse(JSON.stringify(lead));
+  db.collection(COLLECTION).doc(lead.id).set(limpo)
+    .catch(err => alert('Não consegui salvar esse lead: ' + err.message));
+}
+function persistirExclusao(id){
+  db.collection(COLLECTION).doc(id).delete()
+    .catch(err => alert('Não consegui excluir esse lead: ' + err.message));
+}
+
+// ============================================================
+// FOLLOW-UPS: DATAS, PRAZOS E PRIORIDADE
+// ============================================================
+function entradaFU(lead, n){
+  return (lead.followUps || []).find(e => e.n === n) || null;
+}
+
+// Marca o follow-up n como feito agora. A data é a de hoje, tirada do relógio no momento do clique.
+// Entradas de números maiores ou iguais a n são refeitas; as anteriores continuam como estavam.
+function marcarFollowUp(lead, n, dataISO){
+  const data = dataISO || hojeISO();
+  lead.followUps = (lead.followUps || []).filter(e => e.n < n);
+  lead.followUps.push({ n, data, hora: data === hojeISO() ? horaAgora() : '', origem: 'auto' });
+  lead.followUp = n;
+  lead.contexto = '';
+}
+
+// Volta o contador para n (ou 0) sem criar data nova, descartando o que vinha depois.
+function voltarFollowUp(lead, n){
+  lead.followUps = (lead.followUps || []).filter(e => e.n <= n);
+  lead.followUp = n;
+}
+
+// Guarda o histórico atual numa lista de arquivo e zera o contador (mudou de etapa, ou o cliente respondeu).
+function arquivarFollowUps(lead, motivo){
+  if ((lead.followUps || []).length > 0) {
+    lead.followUpsArquivo = [
+      ...(lead.followUpsArquivo || []),
+      { etapa: lead.etapa, motivo, arquivadoEm: hojeISO(), itens: lead.followUps },
+    ];
+  }
+  lead.followUps = [];
+  lead.followUp = 0;
+  lead.contexto = '';
+}
+
+// Muda a etapa do lead. Como cada etapa tem sua trilha de mensagens, o contador recomeça do zero.
+function trocarEtapa(lead, novaEtapa){
+  if (lead.etapa === novaEtapa) return false;
+  const tinhaFollowUp = lead.followUp > 0;
+  arquivarFollowUps(lead, 'mudou de etapa');
+  lead.etapa = novaEtapa;
+  return tinhaFollowUp;
+}
+
+function ultimaDataContato(lead){
+  const fu = Number(lead.followUp) || 0;
+  if (fu > 0) {
+    const datas = (lead.followUps || []).filter(e => e.data && e.n <= fu).map(e => e.data).sort();
+    return datas.length ? datas[datas.length - 1] : null;
+  }
+  return lead.dataEntrada || null;
+}
+
+// Em que pé está o prazo do próximo follow-up deste lead.
+// tipo: 'atrasado' | 'hoje' | 'emdia' | 'semdata' (tem follow-up mas sem data) | 'fim' (já no encerramento)
+function situacaoPrazo(lead){
+  const fu = Number(lead.followUp) || 0;
+  if (fu >= FOLLOWUP_MAX) return { tipo: 'fim' };
+  const ultima = ultimaDataContato(lead);
+  if (!ultima) return { tipo: 'semdata' };
+  let vence = somarDias(ultima, INTERVALO_PARA[fu + 1]);
+  if (lead.retornoCombinado && lead.retornoCombinado > ultima) vence = lead.retornoCombinado;
+  const hoje = hojeISO();
+  const atraso = diasEntre(vence, hoje);
+  return {
+    tipo: atraso > 0 ? 'atrasado' : atraso === 0 ? 'hoje' : 'emdia',
+    atraso, vence, ultima, diasSem: diasEntre(ultima, hoje),
+  };
+}
+
+// Mais atrasado primeiro. Quem tem follow-up marcado mas sem data fica no fim (não dá pra medir).
+function ordenarPorPrioridade(lista){
+  const peso = l => {
+    const s = situacaoPrazo(l);
+    return s.tipo === 'semdata' || s.tipo === 'fim' ? -1e9 : s.atraso;
+  };
+  return [...lista].sort((a, b) => {
+    const diff = peso(b) - peso(a);
+    if (diff !== 0) return diff;
+    return (ultimaDataContato(a) || '9999').localeCompare(ultimaDataContato(b) || '9999');
+  });
+}
+
+// ============================================================
+// MENSAGENS DO FOLLOW-UP
+// ============================================================
+function iniciarConfigFollowup(){
+  db.collection(COLLECTION_CONFIG).doc(DOC_MENSAGENS).onSnapshot(doc => {
+    configFollowup.mensagens = doc.exists ? doc.data() : {};
+    if (abaAtiva === 'followup') renderizarBoardFollowup();
+  }, err => alert('Não consegui carregar as mensagens de follow-up: ' + err.message));
+}
+
+function salvarMensagemFollowup(chave, texto){
+  db.collection(COLLECTION_CONFIG).doc(DOC_MENSAGENS)
+    .set({ [chave]: texto }, { merge: true })
+    .then(() => mostrarToast('Mensagem salva'))
+    .catch(err => alert('Não consegui salvar essa mensagem: ' + err.message));
+}
+
+function padraoDaMensagem(trilha, n){
+  const lista = MENSAGENS_PADRAO[trilha];
+  return lista && lista[n - 1] ? lista[n - 1] : null;
+}
+function textoMensagem(trilha, n){
+  const salvo = configFollowup.mensagens && configFollowup.mensagens[`${trilha}__${n}`];
+  if (salvo && salvo.trim()) return salvo;
+  const padrao = padraoDaMensagem(trilha, n);
+  return padrao ? padrao.texto : '';
+}
+function textoContexto(id){
+  const salvo = configFollowup.mensagens && configFollowup.mensagens[`ctx__${id}`];
+  if (salvo && salvo.trim()) return salvo;
+  const c = CONTEXTOS.find(c => c.id === id);
+  return c ? c.texto : '';
+}
+
+// Coloca o primeiro nome do lead no lugar de [nome]. Sem nome, a mensagem sai sem ele.
+function preencherNome(texto, lead){
+  const primeiro = (lead.nome || '').trim().split(/\s+/)[0] || '';
+  if (primeiro) return texto.replace(/\[nome\]/g, primeiro);
+  return texto
+    .replace(/^\[nome\],\s*/gm, '')
+    .replace(/,?\s*\[nome\]/g, '');
+}
+
+// A mensagem que este lead deve receber agora: a do contexto (se houver) ou a próxima da trilha.
+function proximaMensagemDoLead(lead){
+  const fu = Number(lead.followUp) || 0;
+  if (lead.contexto) return preencherNome(textoContexto(lead.contexto), lead);
+  const trilha = trilhaDoLead(lead);
+  if (!trilha || fu >= FOLLOWUP_MAX) return '';
+  return preencherNome(textoMensagem(trilha, fu + 1), lead);
+}
+
+function copiarTexto(texto){
+  if (navigator.clipboard && window.isSecureContext) return navigator.clipboard.writeText(texto);
+  return new Promise((resolve, reject) => {
+    const area = document.createElement('textarea');
+    area.value = texto;
+    area.style.position = 'fixed';
+    area.style.opacity = '0';
+    document.body.appendChild(area);
+    area.select();
+    try { document.execCommand('copy') ? resolve() : reject(new Error('copy')); }
+    catch (e) { reject(e); }
+    document.body.removeChild(area);
+  });
+}
+
+function formatarTelefone(digits){
+  if (!digits) return '';
+  const semPais = digits.startsWith('55') ? digits.slice(2) : digits;
+  const ddd = semPais.slice(0,2);
+  const resto = semPais.slice(2);
+  if (resto.length === 9) return `+55 ${ddd} ${resto.slice(0,5)}-${resto.slice(5)}`;
+  return `+55 ${ddd} ${resto}`;
+}
+function linkWhatsapp(digits){
+  if (!digits) return null;
+  return `https://wa.me/${digits.replace(/\D/g,'')}`;
+}
+function formatarData(iso){
+  if (!iso) return '';
+  const [ano, mes, dia] = iso.split('-');
+  return `${dia}/${mes}`;
+}
+function idNovo(){ return 'lead-' + Date.now() + '-' + Math.floor(Math.random()*1000); }
+
+function leadsNoPeriodo(lista){
+  if (!filtroDe && !filtroAte) return lista;
+  return lista.filter(l => {
+    if (!l.dataEntrada) return false;
+    if (filtroDe && l.dataEntrada < filtroDe) return false;
+    if (filtroAte && l.dataEntrada > filtroAte) return false;
+    return true;
+  });
+}
+
+function renderizarTudo(){
+  renderizarResumo();
+  renderizarBoard();
+  renderizarBoardFollowup();
+  renderizarBoardPotencial();
+}
+
+function esc(s){
+  return String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[c]));
+}
+
+function renderizarResumo(){
+  const base = leadsNoPeriodo(leads);
+  const naoAtivas = ['em_producao', 'finalizadas', COLUNA_ENCERRADAS.id, COLUNA_ENCERRADAS_QUALIFICACAO.id];
+  const ativos = base.filter(l => !naoAtivas.includes(colunaDoFunil(l))).length;
+  const emProducao = base.filter(l => colunaDoFunil(l) === 'em_producao').length;
+  const finalizadas = base.filter(l => colunaDoFunil(l) === 'finalizadas').length;
+  const encerradas = base.filter(ehEncerrado).length;
+  const encerradasSemResposta = base.filter(ehEncerradoSemSairDaQualificacao).length;
+  const valorProspectado = base
+    .filter(l => ['cotacao_enviada', 'venda_semi'].includes(colunaDoFunil(l)))
+    .reduce((soma, l) => soma + parseReais(l.valorEstimado), 0);
+  document.getElementById('resumo').innerHTML = `
+    <div class="item"><span class="valor">${base.length}</span><span class="rotulo">Total de leads</span></div>
+    <div class="item"><span class="valor">${ativos}</span><span class="rotulo">Em andamento</span></div>
+    <div class="item"><span class="valor">${emProducao}</span><span class="rotulo">Em produção</span></div>
+    <div class="item"><span class="valor" style="color:var(--fase-finalizada);">${finalizadas}</span><span class="rotulo">Finalizadas</span></div>
+    <div class="item"><span class="valor">${encerradas}</span><span class="rotulo">Encerradas</span></div>
+    <div class="item"><span class="valor">${encerradasSemResposta}</span><span class="rotulo">Encerradas sem resposta</span></div>
+    <div class="item"><span class="valor">${formatarReais(valorProspectado)}</span><span class="rotulo">Valor prospectado</span></div>
+  `;
+}
+
+function atualizarRotuloFiltro(){
+  const el = document.getElementById('rotulo-periodo');
+  if (!filtroDe && !filtroAte) { el.textContent = 'Mostrando: todos os períodos'; return; }
+  const de = filtroDe ? formatarData(filtroDe) : '...';
+  const ate = filtroAte ? formatarData(filtroAte) : '...';
+  el.textContent = `Mostrando: ${de} até ${ate}`;
+}
+
+function renderizarBoard(){
+  const board = document.getElementById('board');
+  board.innerHTML = '';
+  const listaAtual = leadsFiltrados();
+  COLUNAS_FUNIL.forEach(etapa => {
+    const leadsDaEtapa = listaAtual.filter(l => colunaDoFunil(l) === etapa.id);
+    const coluna = document.createElement('div');
+    coluna.className = 'coluna'
+      + (etapa.id === COLUNA_ENCERRADAS.id ? ' coluna-encerrada-inicio' : '')
+      + (etapa.id === 'finalizadas' ? ' coluna-finalizadas' : '');
+
+    const header = document.createElement('div');
+    header.className = 'coluna-header';
+    header.style.setProperty('--cor', `var(--fase-${etapa.fase})`);
+    header.innerHTML = `<span class="nome-etapa">${etapa.nome}</span><span class="contagem">${leadsDaEtapa.length}</span>`;
+    coluna.appendChild(header);
+
+    const corpo = document.createElement('div');
+    corpo.className = 'coluna-corpo';
+    corpo.dataset.etapa = etapa.id;
+    if (NOTAS_COLUNAS_ENCERRADAS[etapa.id]) {
+      const nota = document.createElement('div');
+      nota.className = 'nota-coluna';
+      nota.textContent = NOTAS_COLUNAS_ENCERRADAS[etapa.id];
+      coluna.appendChild(nota);
+    }
+    corpo.addEventListener('dragover', e => e.preventDefault());
+    corpo.addEventListener('drop', e => {
+      e.preventDefault();
+      const id = e.dataTransfer.getData('text/plain');
+      const lead = leads.find(l => l.id === id);
+      if (lead) moverLeadParaColuna(lead, etapa.id);
+    });
+
+    if (leadsDaEtapa.length === 0) {
+      corpo.innerHTML = `<div class="vazio">${haFiltroAtivo() ? 'Nada encontrado com esse filtro' : 'Sem leads aqui'}</div>`;
+    } else {
+      leadsDaEtapa.forEach(lead => {
+        if (etapa.id === COLUNA_ENCERRADAS.id) {
+          // Nesta coluna o ponto do card e a linha "Parou em" mostram a etapa real do lead.
+          const etapaReal = TODAS_ETAPAS.find(e => e.id === lead.etapa) || STAGES[0];
+          corpo.appendChild(criarCard(lead, etapaReal, { mostrarEtapa: true }));
+        } else if (etapa.id === COLUNA_ENCERRADAS_QUALIFICACAO.id) {
+          corpo.appendChild(criarCard(lead, STAGES[0]));
+        } else {
+          corpo.appendChild(criarCard(lead, etapa));
+        }
+      });
+    }
+    coluna.appendChild(corpo);
+    board.appendChild(coluna);
+  });
+}
+
+// Soltar um card numa coluna do funil.
+// - Coluna de etapa: muda a etapa. O contador de follow-up recomeça (cada etapa tem sua trilha de mensagens).
+// - Encerradas: marca o follow-up de encerramento e mantém a etapa onde o lead parou.
+// - Encerradas sem resposta: só aceita quem ainda está na Qualificação,
+//   pra essa contagem continuar confiável como base de cobrança do tráfego pago.
+function moverLeadParaColuna(lead, colunaId){
+  if (colunaDoFunil(lead) === colunaId) return;
+
+  const destinoEncerrada = colunaId === COLUNA_ENCERRADAS.id || colunaId === COLUNA_ENCERRADAS_QUALIFICACAO.id;
+  if (destinoEncerrada) {
+    if (ETAPAS_VENDA_FECHADA.includes(lead.etapa)) {
+      mostrarToast('Esse lead já tem venda fechada, não entra em encerradas');
+      return;
+    }
+    if (colunaId === COLUNA_ENCERRADAS_QUALIFICACAO.id && lead.etapa !== 'qualificacao') {
+      mostrarToast('Esse lead já saiu da qualificação');
+      return;
+    }
+    if (lead.etapa === 'cancelado') {
+      mostrarToast('Esse lead foi cancelado pelo cliente. Reabra em uma etapa antes de encerrar de outro jeito');
+      return;
+    }
+    marcarFollowUp(lead, FOLLOWUP_ENCERRAMENTO);
+    persistirLead(lead);
+    mostrarToast('Lead encerrado');
+    return;
+  }
+
+  const estavaEncerrado = ehEncerrado(lead);
+  const zerouFollowUp = trocarEtapa(lead, colunaId);
+  persistirLead(lead);
+  if (estavaEncerrado) mostrarToast('Lead reaberto no funil');
+  else if (zerouFollowUp) mostrarToast('Etapa mudou: o contador de follow-up recomeçou');
+}
+
+function mudarAba(nome){
+  abaAtiva = nome;
+  document.querySelectorAll('.aba').forEach(b => b.classList.toggle('ativa', b.dataset.aba === nome));
+  document.getElementById('board').classList.toggle('hidden', nome !== 'funil');
+  document.getElementById('board-followup').classList.toggle('hidden', nome !== 'followup');
+  document.getElementById('trilhas').classList.toggle('hidden', nome !== 'followup');
+  document.getElementById('btn-relatorio-fu').classList.toggle('hidden', nome !== 'followup');
+  document.getElementById('board-potencial').classList.toggle('hidden', nome !== 'potencial');
+
+  const dica = document.getElementById('toolbar-dica');
+  if (nome === 'funil') dica.textContent = 'Clique num card pra ver os detalhes, ou arraste entre as colunas pra mudar a etapa. Quem recebeu o follow-up de encerramento sai do funil e fica nas duas últimas colunas.';
+  else if (nome === 'followup') dica.textContent = 'Escolha a trilha. Em cada coluna, o mais atrasado fica no topo. "Copiar" leva a próxima mensagem, e "Fiz hoje" registra o follow-up com a data de hoje.';
+  else dica.textContent = 'Leads marcados como "em potencial", agrupados pela etapa em que estão hoje no funil.';
+
+  if (nome === 'followup') renderizarBoardFollowup();
+  if (nome === 'potencial') renderizarBoardPotencial();
+}
+
+function leadsDaTrilha(lista, trilhaId){
+  return lista.filter(l => trilhaDoLead(l) === trilhaId);
+}
+
+function renderizarTrilhas(listaAtual){
+  const el = document.getElementById('trilhas');
+  el.innerHTML = '';
+  TRILHAS.forEach(t => {
+    const doTrilha = leadsDaTrilha(listaAtual, t.id);
+    const pendentes = doTrilha.filter(l => {
+      const s = situacaoPrazo(l);
+      return s.tipo === 'atrasado' || s.tipo === 'hoje';
+    }).length;
+    const btn = document.createElement('button');
+    btn.className = 'trilha-pill' + (t.id === trilhaAtiva ? ' ativa' : '');
+    btn.innerHTML = `${t.nome}${pendentes ? `<span class="badge-pill" title="Para fazer hoje ou atrasados">${pendentes}</span>` : ''}`;
+    btn.addEventListener('click', () => { trilhaAtiva = t.id; renderizarBoardFollowup(); });
+    el.appendChild(btn);
+  });
+  const dica = document.createElement('span');
+  dica.className = 'trilhas-dica';
+  dica.textContent = 'O número vermelho mostra quantos estão atrasados ou vencem hoje.';
+  el.appendChild(dica);
+}
+
+function acaoFizHoje(lead){
+  const proximo = (Number(lead.followUp) || 0) + 1;
+  if (proximo > FOLLOWUP_MAX) return;
+  marcarFollowUp(lead, proximo);
+  persistirLead(lead);
+  mostrarToast(proximo === FOLLOWUP_ENCERRAMENTO
+    ? 'Encerramento registrado. O lead sai do funil.'
+    : `Follow-up ${proximo} registrado em ${formatarData(hojeISO())}`);
+}
+
+function acaoCopiar(lead){
+  const texto = proximaMensagemDoLead(lead);
+  if (!texto) { mostrarToast('Sem mensagem para este lead'); return; }
+  copiarTexto(texto).then(() => mostrarToast('Mensagem copiada'))
+    .catch(() => mostrarToast('Não consegui copiar, selecione o texto à mão'));
+}
+
+function renderizarBoardFollowup(){
+  const board = document.getElementById('board-followup');
+  board.innerHTML = '';
+  const listaAtual = leadsFiltrados();
+  renderizarTrilhas(listaAtual);
+
+  const trilha = TRILHAS.find(t => t.id === trilhaAtiva) || TRILHAS[0];
+  const doTrilha = leadsDaTrilha(listaAtual, trilha.id);
+
+  for (let n = 0; n <= FOLLOWUP_MAX; n++) {
+    const leadsDoNivel = doTrilha.filter(l => (Number(l.followUp) || 0) === n);
+    const coluna = document.createElement('div');
+    coluna.className = 'coluna coluna-followup';
+
+    const header = document.createElement('div');
+    header.className = 'coluna-header';
+    header.style.setProperty('--cor', n === 0 ? 'var(--fase-iniciar)' : corFollowup(n));
+    header.innerHTML = `<span class="nome-etapa">${n === 0 ? 'A iniciar (sem follow-up)' : nomeFollowup(n)}</span><span class="contagem">${leadsDoNivel.length}</span>`;
+    coluna.appendChild(header);
+
+    if (n < FOLLOWUP_MAX) {
+      const proxima = n + 1;
+      const padrao = padraoDaMensagem(trilha.id, proxima);
+      const rotulo = document.createElement('div');
+      rotulo.className = 'rotulo-msg';
+      rotulo.innerHTML = `Próxima mensagem: FU${proxima}${padrao && padrao.tag ? ` <span class="tag-msg">(${padrao.tag})</span>` : ''}`;
+      coluna.appendChild(rotulo);
+
+      const mensagemBox = document.createElement('textarea');
+      mensagemBox.className = 'followup-mensagem';
+      mensagemBox.placeholder = `Mensagem da tentativa ${proxima}...`;
+      mensagemBox.value = textoMensagem(trilha.id, proxima);
+      mensagemBox.rows = 6;
+      mensagemBox.addEventListener('change', () => salvarMensagemFollowup(`${trilha.id}__${proxima}`, mensagemBox.value));
+      coluna.appendChild(mensagemBox);
+    } else {
+      const nota = document.createElement('div');
+      nota.className = 'nota-coluna';
+      nota.textContent = 'Já receberam o encerramento. Saem do funil e ficam nas colunas Encerradas.';
+      coluna.appendChild(nota);
+    }
+
+    const corpo = document.createElement('div');
+    corpo.className = 'coluna-corpo';
+    corpo.dataset.followup = n;
+    corpo.addEventListener('dragover', e => e.preventDefault());
+    corpo.addEventListener('drop', e => {
+      e.preventDefault();
+      const id = e.dataTransfer.getData('text/plain');
+      const lead = leads.find(l => l.id === id);
+      if (!lead) return;
+      const atual = Number(lead.followUp) || 0;
+      if (atual === n) return;
+      if (n > atual) {
+        marcarFollowUp(lead, n);
+        mostrarToast(n === FOLLOWUP_ENCERRAMENTO ? 'Encerramento registrado' : `Follow-up ${n} registrado em ${formatarData(hojeISO())}`);
+      } else if (n === 0) {
+        arquivarFollowUps(lead, 'voltou para o início');
+        mostrarToast('Contador zerado');
+      } else {
+        voltarFollowUp(lead, n);
+        mostrarToast(`Voltou para o follow-up ${n}`);
+      }
+      persistirLead(lead);
+    });
+
+    if (leadsDoNivel.length === 0) {
+      corpo.innerHTML = `<div class="vazio">${haFiltroAtivo() ? 'Nada encontrado com esse filtro' : 'Sem leads aqui'}</div>`;
+    } else {
+      const ordenados = n === FOLLOWUP_MAX
+        ? [...leadsDoNivel].sort((a, b) => (ultimaDataContato(b) || '').localeCompare(ultimaDataContato(a) || ''))
+        : ordenarPorPrioridade(leadsDoNivel);
+      ordenados.forEach(lead => {
+        const etapa = TODAS_ETAPAS.find(e => e.id === lead.etapa) || STAGES[0];
+        corpo.appendChild(criarCard(lead, etapa, { modo: 'followup' }));
+      });
+    }
+    coluna.appendChild(corpo);
+    board.appendChild(coluna);
+  }
+}
+
+function renderizarBoardPotencial(){
+  const container = document.getElementById('board-potencial');
+  container.innerHTML = '';
+  const listaAtual = leadsFiltrados().filter(l => l.emPotencial);
+
+  if (listaAtual.length === 0) {
+    container.innerHTML = `<div class="vazio">${haFiltroAtivo() ? 'Nada encontrado com esse filtro' : 'Nenhum lead marcado como "em potencial" no momento.'}</div>`;
+    return;
+  }
+
+  COLUNAS_FUNIL.forEach(etapa => {
+    const leadsDaEtapa = listaAtual.filter(l => colunaDoFunil(l) === etapa.id);
+    if (leadsDaEtapa.length === 0) return;
+    const secao = document.createElement('div');
+    secao.className = 'secao-potencial';
+    secao.innerHTML = `<div class="secao-titulo"><span class="ponto" style="background:var(--fase-${etapa.fase});"></span>${etapa.nome} <span class="contagem">${leadsDaEtapa.length}</span></div>`;
+    const linha = document.createElement('div');
+    linha.className = 'secao-cards';
+    leadsDaEtapa.forEach(lead => linha.appendChild(criarCard(lead, etapa)));
+    secao.appendChild(linha);
+    container.appendChild(secao);
+  });
+}
+
+function textoPrazo(s){
+  if (s.tipo === 'atrasado') return `atrasado ${s.atraso}d`;
+  if (s.tipo === 'hoje') return 'fazer hoje';
+  if (s.tipo === 'emdia') return `em ${-s.atraso}d`;
+  return '';
+}
+
+function criarCard(lead, etapa, opcoes = {}){
+  const { mostrarEtapa = false, modo = 'funil' } = opcoes;
+  const card = document.createElement('div');
+  card.className = 'card';
+  card.draggable = true;
+  card.addEventListener('dragstart', e => e.dataTransfer.setData('text/plain', lead.id));
+  card.addEventListener('click', () => abrirModalEdicao(lead.id));
+
+  const nomeExibido = lead.nome && lead.nome.trim() ? lead.nome : formatarTelefone(lead.telefone) || 'Sem nome';
+  const link = linkWhatsapp(lead.telefone);
+  const fu = Number(lead.followUp) || 0;
+  const s = situacaoPrazo(lead);
+
+  let rotuloFollowup = '';
+  if (fu) {
+    const ultima = ultimaDataContato(lead);
+    const sufixo = modo === 'funil' && ultima ? ` · há ${diasEntre(ultima, hojeISO())}d` : '';
+    rotuloFollowup = `<span class="marcador-followup" style="background:${corFollowup(fu)};">${rotuloChipFollowup(fu)}${sufixo}</span>`;
+  }
+
+  let linhaFU = '';
+  let chipPrazo = '';
+  if (modo === 'followup') {
+    const ultima = ultimaDataContato(lead);
+    if (fu === 0) {
+      linhaFU = `<div class="linha-fu">Entrou em ${formatarData(lead.dataEntrada) || '?'}${ultima ? ` · há ${diasEntre(ultima, hojeISO())}d` : ''}</div>`;
+    } else if (ultima) {
+      linhaFU = `<div class="linha-fu">FU${fu} em ${formatarData(ultima)} · há ${diasEntre(ultima, hojeISO())}d</div>`;
+    } else if (fu < FOLLOWUP_MAX) {
+      linhaFU = `<div class="linha-fu">FU${fu} sem data registrada</div>`;
+    }
+    if (s.tipo === 'semdata') chipPrazo = '<span class="chip-prazo prazo-semdata">sem data</span>';
+    else if (s.tipo !== 'fim') chipPrazo = `<span class="chip-prazo prazo-${s.tipo}">${textoPrazo(s)}</span>`;
+  }
+
+  const contextoNome = lead.contexto ? (CONTEXTOS.find(c => c.id === lead.contexto) || {}).nome : '';
+  const tags = [];
+  if (contextoNome) tags.push(`Contexto: ${contextoNome}`);
+  if (lead.retornoCombinado) tags.push(`Retorno combinado: ${formatarData(lead.retornoCombinado)}`);
+
+  let acoes = '';
+  if (modo === 'followup' && fu < FOLLOWUP_MAX) {
+    acoes = `<div class="card-acoes">
+      <button type="button" data-acao="copiar">Copiar msg</button>
+      <button type="button" class="fiz" data-acao="fiz">${fu + 1 === FOLLOWUP_ENCERRAMENTO ? 'Encerrei' : 'Fiz hoje'}</button>
+    </div>`;
+  }
+
+  card.innerHTML = `
+    <div class="linha-topo">
+      <span class="ponto" style="background:var(--fase-${etapa.fase});"></span>
+      <span class="nome">${esc(nomeExibido)}</span>
+      <span class="data">${formatarData(lead.dataEntrada)}</span>
+    </div>
+    ${mostrarEtapa ? `<div class="etapa-origem">${etapa.id === 'cancelado' ? 'Cancelado pelo cliente' : 'Parou em: ' + etapa.nome}</div>` : ''}
+    ${lead.observacoes ? `<div class="obs-preview">${esc(lead.observacoes)}</div>` : ''}
+    ${lead.valorEstimado ? `<div class="valor-estimado">${esc(lead.valorEstimado)}</div>` : ''}
+    ${lead.origem ? `<div class="chip-origem">Origem: ${esc(lead.origem)}</div>` : ''}
+    ${modo === 'followup' ? linhaFU : ''}
+    ${modo === 'followup' ? tags.map(t => `<div class="tag-contexto">${esc(t)}</div>`).join('') : ''}
+    <div class="linha-baixo">
+      ${link ? `<a class="telefone-link" href="${link}" target="_blank" rel="noopener" onclick="event.stopPropagation();">WhatsApp</a>` : '<span></span>'}
+      <span class="marcadores">
+        ${lead.emPotencial ? '<span class="marcador">Em potencial</span>' : ''}
+        ${modo === 'followup' ? chipPrazo : rotuloFollowup}
+      </span>
+    </div>
+    ${acoes}
+  `;
+
+  const btnCopiar = card.querySelector('[data-acao="copiar"]');
+  if (btnCopiar) btnCopiar.addEventListener('click', e => { e.stopPropagation(); acaoCopiar(lead); });
+  const btnFiz = card.querySelector('[data-acao="fiz"]');
+  if (btnFiz) btnFiz.addEventListener('click', e => { e.stopPropagation(); acaoFizHoje(lead); });
+  return card;
+}
+
+function preencherSelectEtapas(){
+  document.getElementById('campo-etapa').innerHTML = TODAS_ETAPAS.map(e => `<option value="${e.id}">${e.nome}</option>`).join('');
+}
+
+function preencherSelectOrigem(){
+  const opcoes = ['<option value="">Selecione...</option>'];
+  ORIGENS.forEach(o => opcoes.push(`<option value="${o}">${o}</option>`));
+  document.getElementById('campo-origem').innerHTML = opcoes.join('');
+}
+
+function preencherSelectFollowup(){
+  const opcoes = ['<option value="0">Nenhuma</option>'];
+  for (let i = 1; i <= FOLLOWUP_MAX; i++) {
+    const rotulo = i === FOLLOWUP_ENCERRAMENTO ? `Follow-up ${i} (encerramento)` : `Follow-up ${i}`;
+    opcoes.push(`<option value="${i}">${rotulo}</option>`);
+  }
+  document.getElementById('campo-followup').innerHTML = opcoes.join('');
+}
+
+function ativarArrastarScroll(board){
+  let pressionado = false, arrastando = false, arrastandoCard = false;
+  let inicioX = 0, scrollInicial = 0;
+
+  document.addEventListener('dragstart', () => { arrastandoCard = true; });
+  document.addEventListener('dragend', () => { arrastandoCard = false; });
+
+  board.addEventListener('mousedown', (e) => {
+    if (e.target.closest('.card, button, a, input, select, textarea')) return;
+    pressionado = true;
+    inicioX = e.pageX;
+    scrollInicial = board.scrollLeft;
+  });
+  window.addEventListener('mousemove', (e) => {
+    if (!pressionado || arrastandoCard) return;
+    if (!arrastando) {
+      if (Math.abs(e.pageX - inicioX) < 5) return; // só ativa depois de um movimento de verdade
+      arrastando = true;
+      board.classList.add('arrastando-board');
+    }
+    e.preventDefault();
+    board.scrollLeft = scrollInicial - (e.pageX - inicioX);
+  });
+  window.addEventListener('mouseup', () => {
+    pressionado = false;
+    arrastando = false;
+    board.classList.remove('arrastando-board');
+  });
+}
+
+function atualizarVisibilidadeValorEstimado(){
+  const etapa = document.getElementById('campo-etapa').value;
+  const mostrar = etapa === 'cotacao_enviada' || etapa === 'venda_semi';
+  document.getElementById('linha-valor-estimado').style.display = mostrar ? 'block' : 'none';
+}
+
+function preencherSelectContexto(){
+  const opcoes = ['<option value="">Nenhum</option>'];
+  CONTEXTOS.forEach(c => opcoes.push(`<option value="${c.id}">${c.nome}</option>`));
+  document.getElementById('campo-contexto').innerHTML = opcoes.join('');
+}
+
+// Linhas de data da linha do tempo (FU1 a FU7) dentro do formulário.
+function montarTimeline(followUps, numeroAtual){
+  const el = document.getElementById('timeline-followups');
+  el.innerHTML = '';
+  for (let k = 1; k <= FOLLOWUP_MAX; k++) {
+    const e = (followUps || []).find(x => x.n === k);
+    const linha = document.createElement('div');
+    linha.className = 'linha-tl' + (k > numeroAtual ? ' inativa' : '');
+    linha.dataset.n = k;
+    linha.innerHTML = `<span>${k === FOLLOWUP_ENCERRAMENTO ? 'FU7' : 'FU' + k}</span><input type="date" value="${e ? e.data : ''}">`;
+    const input = linha.querySelector('input');
+    input.dataset.dataOriginal = e ? e.data : '';
+    input.dataset.hora = e ? (e.hora || '') : '';
+    input.dataset.origem = e ? (e.origem || 'manual') : '';
+    el.appendChild(linha);
+  }
+}
+
+// Quando o número do follow-up muda no formulário, a data de hoje entra sozinha na linha correspondente.
+function aoMudarFollowupNoModal(){
+  const n = Number(document.getElementById('campo-followup').value) || 0;
+  document.querySelectorAll('#timeline-followups .linha-tl').forEach(linha => {
+    const k = Number(linha.dataset.n);
+    linha.classList.toggle('inativa', k > n);
+    const input = linha.querySelector('input');
+    if (k === n && n > 0 && !input.value) input.value = hojeISO();
+  });
+}
+
+function abrirModalNovo(){
+  idLeadAberto = null;
+  document.getElementById('modal-titulo').textContent = 'Adicionar lead';
+  document.getElementById('campo-nome').value = '';
+  document.getElementById('campo-telefone').value = '';
+  document.getElementById('campo-data').value = hojeISO();
+  document.getElementById('campo-etapa').value = 'qualificacao';
+  document.getElementById('campo-origem').value = '';
+  document.getElementById('campo-valor-estimado').value = '';
+  document.getElementById('campo-potencial').checked = false;
+  document.getElementById('campo-followup').value = '0';
+  document.getElementById('campo-contexto').value = '';
+  document.getElementById('campo-retorno').value = '';
+  document.getElementById('campo-obs').value = '';
+  document.getElementById('erro-nome').style.display = 'none';
+  document.getElementById('btn-excluir').style.display = 'none';
+  document.getElementById('btn-respondeu').style.display = 'none';
+  montarTimeline([], 0);
+  atualizarVisibilidadeValorEstimado();
+  document.getElementById('modal-fundo').classList.remove('hidden');
+}
+
+function abrirModalEdicao(id){
+  const lead = leads.find(l => l.id === id);
+  if (!lead) return;
+  idLeadAberto = id;
+  document.getElementById('modal-titulo').textContent = lead.nome || 'Editar lead';
+  document.getElementById('campo-nome').value = lead.nome || '';
+  document.getElementById('campo-telefone').value = lead.telefone ? formatarTelefone(lead.telefone) : '';
+  document.getElementById('campo-data').value = lead.dataEntrada || '';
+  document.getElementById('campo-etapa').value = lead.etapa;
+  document.getElementById('campo-origem').value = lead.origem || '';
+  document.getElementById('campo-valor-estimado').value = lead.valorEstimado || '';
+  document.getElementById('campo-potencial').checked = !!lead.emPotencial;
+  document.getElementById('campo-followup').value = String(lead.followUp || 0);
+  document.getElementById('campo-contexto').value = lead.contexto || '';
+  document.getElementById('campo-retorno').value = lead.retornoCombinado || '';
+  document.getElementById('campo-obs').value = lead.observacoes || '';
+  document.getElementById('erro-nome').style.display = 'none';
+  document.getElementById('btn-excluir').style.display = 'inline-block';
+  document.getElementById('btn-respondeu').style.display = (lead.followUp > 0 && lead.etapa !== 'cancelado') ? 'inline-block' : 'none';
+  montarTimeline(lead.followUps, Number(lead.followUp) || 0);
+  atualizarVisibilidadeValorEstimado();
+  document.getElementById('modal-fundo').classList.remove('hidden');
+}
+
+function fecharModal(){ document.getElementById('modal-fundo').classList.add('hidden'); }
+
+function mostrarToast(msg){
+  const t = document.getElementById('toast-el');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2200);
+}
+
+function salvarLeadAtual(){
+  const nome = document.getElementById('campo-nome').value.trim();
+  if (!nome) { document.getElementById('erro-nome').style.display = 'block'; return; }
+  const telefoneDigits = document.getElementById('campo-telefone').value.trim().replace(/\D/g,'');
+
+  // Parte do lead que já existe, para não perder os campos que o formulário não mostra (histórico, arquivo).
+  const base = idLeadAberto ? leads.find(l => l.id === idLeadAberto) : null;
+  const lead = base
+    ? { ...base }
+    : { id: idNovo(), followUp: 0, followUps: [], contexto: '', retornoCombinado: '' };
+
+  lead.nome = nome;
+  lead.telefone = telefoneDigits;
+  lead.dataEntrada = document.getElementById('campo-data').value;
+  lead.origem = document.getElementById('campo-origem').value;
+  lead.valorEstimado = document.getElementById('campo-valor-estimado').value.trim();
+  lead.emPotencial = document.getElementById('campo-potencial').checked;
+  lead.observacoes = document.getElementById('campo-obs').value.trim();
+  lead.retornoCombinado = document.getElementById('campo-retorno').value || '';
+
+  const novaEtapa = document.getElementById('campo-etapa').value;
+  const contextoEscolhido = document.getElementById('campo-contexto').value;
+  let avisoZerou = false;
+
+  if (base && base.etapa !== novaEtapa) {
+    // Mudou de etapa: o histórico vai para o arquivo e o contador recomeça.
+    avisoZerou = trocarEtapa(lead, novaEtapa);
+    lead.contexto = '';
+  } else {
+    lead.etapa = novaEtapa;
+    const n = Number(document.getElementById('campo-followup').value) || 0;
+    const anterior = base ? (Number(base.followUp) || 0) : 0;
+    const entradas = [];
+    document.querySelectorAll('#timeline-followups .linha-tl').forEach(linha => {
+      const k = Number(linha.dataset.n);
+      const input = linha.querySelector('input');
+      if (k > n || !input.value) return;
+      const igualAoOriginal = input.value === input.dataset.dataOriginal;
+      entradas.push({
+        n: k,
+        data: input.value,
+        hora: igualAoOriginal ? input.dataset.hora : '',
+        origem: igualAoOriginal && input.dataset.origem ? input.dataset.origem : 'manual',
+      });
+    });
+    if (n > 0 && !entradas.some(e => e.n === n)) {
+      entradas.push({ n, data: hojeISO(), hora: horaAgora(), origem: 'auto' });
+    }
+    lead.followUp = n;
+    lead.followUps = entradas.sort((a, b) => a.n - b.n);
+    lead.contexto = (n > anterior && contextoEscolhido === ((base && base.contexto) || '')) ? '' : contextoEscolhido;
+  }
+
+  persistirLead(lead);
+  mostrarToast(avisoZerou ? 'Lead atualizado. Etapa nova, follow-up recomeçou do zero' : (idLeadAberto ? 'Lead atualizado' : 'Lead adicionado'));
+  fecharModal();
+}
+
+// O cliente respondeu: guarda o histórico no arquivo e zera o contador.
+function clienteRespondeu(){
+  if (!idLeadAberto) return;
+  const base = leads.find(l => l.id === idLeadAberto);
+  if (!base) return;
+  if (!confirm('Marcar que o cliente respondeu? O contador de follow-up volta para zero e o histórico fica guardado.')) return;
+  const lead = { ...base };
+  arquivarFollowUps(lead, 'cliente respondeu');
+  lead.ultimaResposta = hojeISO();
+  persistirLead(lead);
+  mostrarToast('Contador zerado. Histórico guardado');
+  fecharModal();
+}
+
+function excluirLeadAtual(){
+  if (!idLeadAberto) return;
+  if (!confirm('Excluir este lead? Essa ação não pode ser desfeita.')) return;
+  persistirExclusao(idLeadAberto);
+  mostrarToast('Lead excluído');
+  fecharModal();
+}
+
+// ============================================================
+// RELATÓRIO DE LEADS
+// Pensado para ser mostrado ao tráfego pago: foco na qualidade dos leads.
+// Na tela é interativo: clicar num número, barra ou linha filtra a lista de leads lá embaixo.
+// ============================================================
+
+// Até onde o lead chegou no funil. Desenho 3D conta como "inspirações" (etapa opcional).
+// Cancelado conta só como "respondeu", porque não dá para saber até onde ele chegou.
+const RANK_ETAPA = { qualificacao: 0, entendimento: 1, inspiracoes: 2, desenho_3d: 2, cotacao_enviada: 3, venda_semi: 4, em_producao: 5, finalizadas: 5, cancelado: 1 };
+const DEGRAUS_FUNIL = [
+  { nome: 'Leads recebidos',                      min: 0, cor: '#8a8275' },
+  { nome: 'Responderam (saíram da Qualificação)', min: 1, cor: '#6fa8d8' },
+  { nome: 'Conversa se desenvolveu (inspirações)', min: 2, cor: '#b08fcb' },
+  { nome: 'Chegaram à cotação',                   min: 3, cor: '#e0916b' },
+  { nome: 'Chegaram à venda semi-aprovada',       min: 4, cor: '#c4a77d' },
+  { nome: 'Fecharam (produção ou entregue)',      min: 5, cor: '#4fae7c' },
+];
+
+// Os quatro grupos de "até onde a conversa foi". Mesmas cores em toda parte (tela e PDF).
+// Qualificação = nunca respondeu. Entendimento do projeto = respondeu só uma vez.
+// Juntos, são os leads em que a conversa não se desenvolveu.
+const GRUPOS = [
+  { id: 'sem_resposta', nome: 'Nunca responderam (Qualificação)',                  curto: 'Nunca responderam',       cor: '#c46a5e' },
+  { id: 'uma_resposta', nome: 'Responderam só uma vez (Entendimento do projeto)',  curto: 'Responderam só uma vez',  cor: '#e3b04b' },
+  { id: 'desenvolveu',  nome: 'Conversa se desenvolveu (inspirações em diante)',   curto: 'Conversa se desenvolveu', cor: '#4fae7c' },
+  { id: 'cancelado',    nome: 'Cancelado pelo cliente',                            curto: 'Cancelado',               cor: '#8a8275' },
+];
+const NOTA_QUALIDADE = 'Como ler: "nunca responderam" são os leads que seguem na etapa Qualificação. "Responderam só uma vez" são os que estão em Entendimento do projeto. Somados, são os leads em que a conversa não se desenvolveu. "Conversa se desenvolveu" são os que chegaram a receber inspirações ou foram além.';
+
+let filtroRelatorio = 'todos';
+
+function respondeu(l){ return l.etapa !== 'qualificacao'; }
+function rankDoLead(l){ return RANK_ETAPA[l.etapa] || 0; }
+function grupoDoLead(l){
+  if (l.etapa === 'cancelado') return 'cancelado';
+  if (l.etapa === 'qualificacao') return 'sem_resposta';
+  if (l.etapa === 'entendimento') return 'uma_resposta';
+  return 'desenvolveu';
+}
+function contarGrupos(lista){
+  const g = { sem_resposta: 0, uma_resposta: 0, desenvolveu: 0, cancelado: 0 };
+  lista.forEach(l => { g[grupoDoLead(l)]++; });
+  return g;
+}
+function porcento(a, b){ return b ? Math.round(a / b * 100) : 0; }
+function pl(n, singular, plural){ return n === 1 ? singular : plural; }
+function mediaBR(n){ return n.toFixed(1).replace('.', ','); }
+function formatarDataCurta(iso){
+  if (!iso) return '';
+  const [a, m, d] = iso.split('-');
+  return `${d}/${m}/${a.slice(2)}`;
+}
+// Segunda-feira da semana em que cai a data.
+function inicioSemana(iso){
+  const [y, m, d] = iso.split('-').map(Number);
+  const dow = new Date(Date.UTC(y, m - 1, d)).getUTCDay();
+  return somarDias(iso, -((dow + 6) % 7));
+}
+
+// Todas as tentativas de follow-up que o lead já recebeu, incluindo as de ciclos anteriores
+// (quando ele mudou de etapa ou respondeu, o histórico vai para followUpsArquivo).
+// "slots" guarda a data de cada tentativa pela posição: 1 = primeira tentativa de todas, 2 = segunda, e assim por diante.
+function historicoTentativas(l){
+  const slots = {};
+  let base = 0;
+  (l.followUpsArquivo || []).forEach(a => {
+    const itens = a.itens || [];
+    const topo = itens.reduce((m, e) => Math.max(m, Number(e.n) || 0), 0);
+    itens.forEach(e => { if (e.data) slots[base + Number(e.n)] = e.data; });
+    base += topo;
+  });
+  const atual = Number(l.followUp) || 0;
+  (l.followUps || []).forEach(e => { if (e.n <= atual && e.data) slots[base + Number(e.n)] = e.data; });
+  return { total: base + atual, slots };
+}
+
+// Em que pé o lead está, do ponto de vista da qualidade (texto e cor da etiqueta).
+function situacaoDoLead(l){
+  if (ETAPAS_VENDA_FECHADA.includes(l.etapa)) return { id: 'venda', texto: 'Venda fechada', cor: '#3d9d6b' };
+  if (ehEncerradoSemSairDaQualificacao(l)) return { id: 'sem_resposta', texto: 'Sem resposta, encerrado', cor: '#c46a5e' };
+  if (l.etapa === 'qualificacao') return { id: 'tentando', texto: (Number(l.followUp) || 0) > 0 ? 'Sem resposta, em follow-up' : 'Aguardando 1ª resposta', cor: '#d98f84' };
+  if (l.etapa === 'entendimento') return { id: 'uma_resposta', texto: ehEncerrado(l) ? 'Respondeu só uma vez, encerrado' : 'Respondeu só uma vez', cor: '#e3b04b' };
+  if (ehEncerrado(l)) return { id: 'encerrado', texto: l.etapa === 'cancelado' ? 'Cancelado pelo cliente' : 'Encerrado após conversa', cor: '#8a8275' };
+  return { id: 'ativo', texto: 'Conversa em andamento', cor: '#8cc8a8' };
+}
+
+function calcularRelatorio(){
+  const base = leadsNoPeriodo(leads);
+  const totalLeads = base.length;
+  const total = totalLeads || 1;
+
+  // Onde os leads estão hoje
+  const porEtapa = COLUNAS_FUNIL.map(etapa => ({
+    etapa,
+    qtd: base.filter(l => colunaDoFunil(l) === etapa.id).length
+  }));
+
+  const hojeData = new Date();
+  hojeData.setHours(0, 0, 0, 0);
+  const travados = porEtapa
+    .filter(p => p.qtd > 0 && p.etapa.id !== 'finalizadas' && p.etapa.id !== COLUNA_ENCERRADAS.id && p.etapa.id !== COLUNA_ENCERRADAS_QUALIFICACAO.id)
+    .map(p => {
+      const leadsDaEtapa = base.filter(l => colunaDoFunil(l) === p.etapa.id);
+      const maisAntigo = leadsDaEtapa.reduce((antigo, l) => {
+        if (!l.dataEntrada) return antigo;
+        return (!antigo || l.dataEntrada < antigo) ? l.dataEntrada : antigo;
+      }, null);
+      const diasParado = maisAntigo ? Math.floor((hojeData - new Date(maisAntigo + 'T00:00:00')) / 86400000) : null;
+      return { ...p, diasParado };
+    })
+    .sort((a, b) => b.qtd - a.qtd)
+    .slice(0, 5);
+
+  // Valores
+  const valorCotacao = base.filter(l => colunaDoFunil(l) === 'cotacao_enviada').reduce((s, l) => s + parseReais(l.valorEstimado), 0);
+  const valorPedido = base.filter(l => colunaDoFunil(l) === 'venda_semi').reduce((s, l) => s + parseReais(l.valorEstimado), 0);
+  const valorEsfriado = base.filter(l => colunaDoFunil(l) === 'cotacao_enviada' && Number(l.followUp) > 0).reduce((s, l) => s + parseReais(l.valorEstimado), 0);
+  const valorEncerrado = base.filter(l => ehEncerrado(l) && (l.etapa === 'cotacao_enviada' || l.etapa === 'venda_semi')).reduce((s, l) => s + parseReais(l.valorEstimado), 0);
+
+  // Encerrados
+  const encerradosTotal = base.filter(ehEncerrado).length;
+  const encerradosSemQualificacao = base.filter(ehEncerradoSemSairDaQualificacao).length;
+  const pctSemQualificacao = porcento(encerradosSemQualificacao, totalLeads);
+
+  // Qualidade: funil acumulado e grupos "até onde a conversa foi"
+  const degraus = DEGRAUS_FUNIL.map(d => ({ nome: d.nome, min: d.min, cor: d.cor, qtd: base.filter(l => rankDoLead(l) >= d.min).length }));
+  degraus.forEach((d, i) => {
+    d.pctTotal = porcento(d.qtd, totalLeads);
+    d.pctAnterior = i === 0 ? 100 : porcento(d.qtd, degraus[i - 1].qtd);
+  });
+  const gTotal = contarGrupos(base);
+  const grupos = GRUPOS.map(g => ({ ...g, qtd: gTotal[g.id], pct: porcento(gTotal[g.id], totalLeads) }));
+  const responderam = degraus[1].qtd;
+  const naoDesenvolveu = gTotal.sem_resposta + gTotal.uma_resposta;
+  const qualidade = {
+    degraus, grupos, gTotal,
+    responderam, pctResponderam: porcento(responderam, totalLeads),
+    sem: gTotal.sem_resposta, uma: gTotal.uma_resposta, desenvolveu: gTotal.desenvolveu, cancelados: gTotal.cancelado,
+    naoDesenvolveu, pctNaoDesenvolveu: porcento(naoDesenvolveu, totalLeads),
+    semEncerrados: encerradosSemQualificacao,
+    aindaTentando: gTotal.sem_resposta - encerradosSemQualificacao,
+  };
+
+  const kpis = [
+    { rot: 'Leads recebidos',              val: totalLeads,        sub: '',                                         cor: '#8a8275', f: 'todos' },
+    { rot: 'Responderam',                  val: responderam,       sub: `${qualidade.pctResponderam}%`,             cor: '#6fa8d8', f: 'rank:1' },
+    { rot: 'Conversa não se desenvolveu',  val: naoDesenvolveu,    sub: `${qualidade.pctNaoDesenvolveu}%`,          cor: '#c46a5e', f: 'grupo:parou' },
+    { rot: 'Chegaram à cotação',           val: degraus[3].qtd,    sub: `${degraus[3].pctTotal}%`,                  cor: '#e0916b', f: 'rank:3' },
+    { rot: 'Vendas fechadas',              val: degraus[5].qtd,    sub: `${degraus[5].pctTotal}%`,                  cor: '#4fae7c', f: 'rank:5' },
+  ];
+
+  // Por anel / criativo de origem
+  const mapaOrigem = {};
+  base.forEach(l => {
+    const nome = l.origem || ORIGEM_VAZIA;
+    const o = mapaOrigem[nome] || (mapaOrigem[nome] = { nome, qtd: 0, g: { sem_resposta: 0, uma_resposta: 0, desenvolveu: 0, cancelado: 0 }, cotacao: 0, vendas: 0 });
+    o.qtd++;
+    o.g[grupoDoLead(l)]++;
+    if (ETAPAS_CHEGARAM_COTACAO.includes(l.etapa)) o.cotacao++;
+    if (ETAPAS_VENDA_FECHADA.includes(l.etapa)) o.vendas++;
+  });
+  const porOrigem = Object.values(mapaOrigem).sort((a, b) => b.qtd - a.qtd);
+
+  // Por semana de chegada (semana começa na segunda)
+  const mapaSem = {};
+  let semData = 0;
+  base.forEach(l => {
+    if (!l.dataEntrada) { semData++; return; }
+    const ini = inicioSemana(l.dataEntrada);
+    const s = mapaSem[ini] || (mapaSem[ini] = { ini, qtd: 0, g: { sem_resposta: 0, uma_resposta: 0, desenvolveu: 0, cancelado: 0 }, cot: 0 });
+    s.qtd++;
+    s.g[grupoDoLead(l)]++;
+    if (rankDoLead(l) >= 3) s.cot++;
+  });
+  const semanas = [];
+  const chavesSem = Object.keys(mapaSem).sort();
+  if (chavesSem.length) {
+    for (let s = chavesSem[0]; s <= chavesSem[chavesSem.length - 1]; s = somarDias(s, 7)) {
+      semanas.push(mapaSem[s] || { ini: s, qtd: 0, g: { sem_resposta: 0, uma_resposta: 0, desenvolveu: 0, cancelado: 0 }, cot: 0 });
+    }
+  }
+  const mediaSemana = semanas.length ? (totalLeads - semData) / semanas.length : 0;
+
+  // Follow-ups realizados
+  let totalTent = 0, comTent = 0, somaLat = 0, nLat = 0;
+  const distTent = {};
+  const respondeuApos = {};
+  base.forEach(l => {
+    const h = historicoTentativas(l);
+    if (h.total > 0) {
+      totalTent += h.total;
+      comTent++;
+      const chave = h.total >= 7 ? '7' : String(h.total);
+      distTent[chave] = (distTent[chave] || 0) + 1;
+      const datas = Object.values(h.slots).sort();
+      if (datas.length && l.dataEntrada) {
+        const dd = diasEntre(l.dataEntrada, datas[0]);
+        if (dd >= 0) { somaLat += dd; nLat++; }
+      }
+    }
+    // Resposta depois de follow-up: o lead clicou em "Cliente respondeu", ou saiu da Qualificação depois de receber tentativas.
+    (l.followUpsArquivo || []).forEach(a => {
+      const topo = (a.itens || []).reduce((m, e) => Math.max(m, Number(e.n) || 0), 0);
+      const saiuDaQualificacao = a.etapa === 'qualificacao' && a.motivo === 'mudou de etapa' && l.etapa !== 'qualificacao' && l.etapa !== 'cancelado';
+      if (topo > 0 && (a.motivo === 'cliente respondeu' || saiuDaQualificacao)) {
+        respondeuApos[topo] = (respondeuApos[topo] || 0) + 1;
+      }
+    });
+  });
+  const followups = {
+    comTentativa: comTent,
+    totalTentativas: totalTent,
+    media: comTent ? totalTent / comTent : 0,
+    latenciaMedia: nLat ? somaLat / nLat : null,
+    nLat,
+    distribuicao: ['1', '2', '3', '4', '5', '6', '7'].map(k => ({
+      rot: k === '1' ? '1 tentativa' : k === '7' ? '7 ou mais' : `${k} tentativas`,
+      qtd: distTent[k] || 0,
+    })),
+    respondeuApos: Object.keys(respondeuApos).map(Number).sort((a, b) => a - b).map(n => ({ n, rot: `Responderam após a tentativa ${n}`, qtd: respondeuApos[n] })),
+  };
+
+  // Lista de leads: chegada, tentativas e datas de cada follow-up
+  const linhasLeads = [...base]
+    .sort((a, b) => (a.dataEntrada || '9999').localeCompare(b.dataEntrada || '9999') || (a.nome || '').localeCompare(b.nome || ''))
+    .map(l => {
+      const h = historicoTentativas(l);
+      const nomeLimpo = (l.nome && l.nome.trim()) || '';
+      return {
+        nome: nomeLimpo || 'Sem nome',
+        nomeTela: nomeLimpo || formatarTelefone(l.telefone) || 'Sem nome',
+        chegada: l.dataEntrada || '',
+        origem: l.origem || '',
+        origemNome: l.origem || ORIGEM_VAZIA,
+        semana: l.dataEntrada ? inicioSemana(l.dataEntrada) : '',
+        etapa: (TODAS_ETAPAS.find(e => e.id === l.etapa) || { nome: l.etapa }).nome,
+        grupo: grupoDoLead(l),
+        rank: rankDoLead(l),
+        total: h.total,
+        datas: Array.from({ length: FOLLOWUP_MAX }, (_, i) => h.slots[i + 1] || ''),
+        situacao: situacaoDoLead(l),
+      };
+    });
+
+  // Sugestões
+  const sugestoes = [];
+  const maiorTravado = travados[0];
+  if (maiorTravado && maiorTravado.qtd >= 3) sugestoes.push(`"${maiorTravado.etapa.nome}" concentra o maior número de leads parados, vale priorizar esse grupo.`);
+  if (valorEsfriado > 0) sugestoes.push(`${formatarReais(valorEsfriado)} em cotações já entraram em follow-up sem fechar, esse é o valor mais urgente de retomar.`);
+  if (valorPedido > 0) sugestoes.push(`${formatarReais(valorPedido)} em vendas semi-aprovadas ainda não fechadas, considere confirmar esses com prioridade.`);
+  const semOrigem = mapaOrigem[ORIGEM_VAZIA] ? mapaOrigem[ORIGEM_VAZIA].qtd : 0;
+  if (semOrigem > 0 && semOrigem < totalLeads) sugestoes.push(`${semOrigem} lead${semOrigem > 1 ? 's' : ''} sem origem registrada, preencher o anel de origem deixa a leitura por criativo mais confiável.`);
+  if (naoDesenvolveu > 0) sugestoes.push(`A conversa não se desenvolveu em ${naoDesenvolveu} de ${totalLeads} leads (${qualidade.pctNaoDesenvolveu}%): ${qualidade.sem} ${pl(qualidade.sem, 'nunca respondeu', 'nunca responderam')} e ${qualidade.uma} ${pl(qualidade.uma, 'respondeu', 'responderam')} só uma vez. Esse é o principal ponto de qualidade para levar ao tráfego pago.`);
+  const origensComDado = porOrigem.filter(o => o.nome !== ORIGEM_VAZIA && o.nome !== ORIGEM_NAO_IDENTIFICADO && o.qtd >= 3);
+  if (origensComDado.length >= 2) {
+    const melhorCot = [...origensComDado].sort((a, b) => (b.cotacao / b.qtd) - (a.cotacao / a.qtd))[0];
+    sugestoes.push(`"${melhorCot.nome}" tem a melhor taxa de chegada à cotação (${porcento(melhorCot.cotacao, melhorCot.qtd)}%) entre os criativos com 3 leads ou mais.`);
+    const porDesenv = [...origensComDado].sort((a, b) => (b.g.desenvolveu / b.qtd) - (a.g.desenvolveu / a.qtd));
+    const melhorD = porDesenv[0], piorD = porDesenv[porDesenv.length - 1];
+    if (porcento(melhorD.g.desenvolveu, melhorD.qtd) !== porcento(piorD.g.desenvolveu, piorD.qtd)) {
+      sugestoes.push(`Conversas desenvolvidas por criativo: "${melhorD.nome}" tem a maior taxa (${porcento(melhorD.g.desenvolveu, melhorD.qtd)}%) e "${piorD.nome}" a menor (${porcento(piorD.g.desenvolveu, piorD.qtd)}%), entre os criativos com 3 leads ou mais.`);
+    }
+  }
+  if (sugestoes.length === 0) sugestoes.push('Sem pontos de atenção fora do comum nesse período.');
+
+  return {
+    total, totalLeads, porEtapa, travados, origens: porOrigem, semanas, mediaSemana, semData,
+    qualidade, kpis, followups, linhasLeads, sugestoes,
+    valorCotacao, valorPedido, valorEsfriado, valorEncerrado,
+    encerradosTotal, encerradosSemQualificacao, pctSemQualificacao,
+  };
+}
+
+function linhasQualidade(r){
+  const q = r.qualidade;
+  const out = [
+    `Taxa de resposta: ${q.responderam} de ${r.totalLeads} leads responderam (${q.pctResponderam}%).`,
+    `Conversa não se desenvolveu: ${q.naoDesenvolveu} de ${r.totalLeads} leads (${q.pctNaoDesenvolveu}%), sendo ${q.sem} ${pl(q.sem, 'que nunca respondeu', 'que nunca responderam')} (Qualificação) e ${q.uma} ${pl(q.uma, 'que respondeu', 'que responderam')} só uma vez (Entendimento do projeto).`,
+  ];
+  if (q.sem > 0) out.push(`Dos que nunca responderam, ${q.semEncerrados} ${pl(q.semEncerrados, 'já foi encerrado', 'já foram encerrados')} após as 7 tentativas de contato e ${q.aindaTentando} ainda ${pl(q.aindaTentando, 'está', 'estão')} em tentativa.`);
+  return out;
+}
+
+function linhasFollowups(r, paraPDF){
+  const f = r.followups;
+  if (!f.comTentativa) return ['Nenhum follow-up registrado nesse período.'];
+  const out = [];
+  out.push(`${f.totalTentativas} tentativas de follow-up registradas, em ${f.comTentativa} leads (média de ${mediaBR(f.media)} por lead).`);
+  if (f.latenciaMedia !== null) out.push(`O primeiro follow-up foi feito, em média, ${mediaBR(f.latenciaMedia)} dia(s) depois da chegada do lead (${f.nLat} leads com as duas datas registradas).`);
+  if (!f.respondeuApos.length && !paraPDF) {
+    out.push('Ainda não há leads com resposta registrada depois de follow-up. Esse dado aparece quando vc usa o botão "Cliente respondeu" ou move o lead para fora da Qualificação.');
+  }
+  return out;
+}
+
+// ---------- Filtro interativo da lista de leads ----------
+function predicadoFiltro(f){
+  const i = f.indexOf(':');
+  const tipo = i < 0 ? f : f.slice(0, i);
+  const v = i < 0 ? '' : f.slice(i + 1);
+  if (tipo === 'grupo') return v === 'parou' ? (x => x.grupo === 'sem_resposta' || x.grupo === 'uma_resposta') : (x => x.grupo === v);
+  if (tipo === 'rank') return x => x.rank >= Number(v);
+  if (tipo === 'origem') return x => x.origemNome === v;
+  if (tipo === 'semana') return x => x.semana === v;
+  return () => true;
+}
+function nomeFiltro(f){
+  const i = f.indexOf(':');
+  const tipo = i < 0 ? f : f.slice(0, i);
+  const v = i < 0 ? '' : f.slice(i + 1);
+  if (tipo === 'grupo') return v === 'parou' ? 'Conversa não se desenvolveu (nunca responderam + responderam só uma vez)' : (GRUPOS.find(g => g.id === v) || { nome: v }).nome;
+  if (tipo === 'rank') return (DEGRAUS_FUNIL.find(d => d.min === Number(v)) || { nome: v }).nome;
+  if (tipo === 'origem') return `Origem: ${v}`;
+  if (tipo === 'semana') return `Semana de ${formatarDataCurta(v)} a ${formatarDataCurta(somarDias(v, 6))}`;
+  return '';
+}
+function aplicarFiltroRelatorio(f){
+  if (f === 'rank:0') f = 'todos';
+  filtroRelatorio = (f === filtroRelatorio && f !== 'todos') ? 'todos' : f;
+  renderizarListaRelatorio();
+  const alvo = document.getElementById('relatorio-lista-topo');
+  if (filtroRelatorio !== 'todos' && alvo && alvo.scrollIntoView) alvo.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function renderizarListaRelatorio(){
+  const r = ultimoRelatorio;
+  if (!r) return;
+  const linhas = r.linhasLeads.filter(predicadoFiltro(filtroRelatorio));
+  const filtrando = filtroRelatorio !== 'todos';
+
+  document.getElementById('relatorio-filtro-info').innerHTML = `
+    <div class="filtro-info">
+      <span>Mostrando ${linhas.length} de ${r.linhasLeads.length} lead${r.linhasLeads.length === 1 ? '' : 's'}${filtrando ? `. Filtro: <strong>${esc(nomeFiltro(filtroRelatorio))}</strong>` : ''}</span>
+      ${filtrando ? '<button type="button" class="btn-text" data-filtro="todos">✕ Mostrar todos</button>' : '<span class="relatorio-dica">Clique nos números, barras e linhas acima para filtrar esta lista.</span>'}
+    </div>`;
+
+  const cab = ['Lead', 'Chegada', 'Origem', 'Etapa atual', 'Tentativas', ...Array.from({ length: FOLLOWUP_MAX }, (_, i) => 'FU' + (i + 1)), 'Situação'];
+  const corpo = linhas.map(l => `<tr>
+    <td class="nome-col">${esc(l.nomeTela)}</td><td>${formatarDataCurta(l.chegada)}</td><td>${esc(l.origem || 'Sem origem')}</td><td>${esc(l.etapa)}</td><td>${l.total}</td>
+    ${l.datas.map(d => d ? `<td>${formatarDataCurta(d)}</td>` : '<td class="vazio-col">·</td>').join('')}
+    <td><span class="pill-sit" style="background:${l.situacao.cor};">${esc(l.situacao.texto)}</span></td>
+  </tr>`).join('');
+  document.getElementById('relatorio-tabela-leads').innerHTML = linhas.length
+    ? `<div class="tabela-wrap"><table class="tabela-fu"><thead><tr>${cab.map(c => `<th>${c}</th>`).join('')}</tr></thead><tbody>${corpo}</tbody></table></div>`
+    : '<div class="relatorio-linha">Nenhum lead nesse filtro.</div>';
+
+  document.querySelectorAll('#modal-relatorio-fundo [data-filtro]').forEach(el => {
+    el.classList.toggle('ativo-filtro', el.dataset.filtro === filtroRelatorio && filtroRelatorio !== 'todos');
+  });
+}
+
+// ---------- Peças visuais da tela ----------
+function barraEmpilhada(g, qtd, grande){
+  const segs = GRUPOS.filter(x => (g[x.id] || 0) > 0).map(x =>
+    `<span class="seg" style="width:${g[x.id] / qtd * 100}%;background:${x.cor};" title="${esc(x.curto)}: ${g[x.id]} (${porcento(g[x.id], qtd)}%)">${g[x.id]}</span>`).join('');
+  return `<span class="barra-emp${grande ? ' barra-grande' : ''}">${segs}</span>`;
+}
+
+function barraH(rot, qtd, max, cor){
+  return `<div class="linha-b"><span>${esc(rot)}</span><span class="trilho"><span style="width:${max ? qtd / max * 100 : 0}%;background:${cor};"></span></span><span>${qtd}</span></div>`;
+}
+
+// Tabela por origem ou por semana: uma coluna por grupo (cabeçalho colorido faz de legenda) e uma barra empilhada.
+function htmlTabelaGrupos(linhas, rotuloPrimeira, vazio){
+  if (!linhas.length) return `<div class="relatorio-linha">${vazio}</div>`;
+  const gruposCol = GRUPOS.slice(0, 3);
+  const cab = `<tr><th>${rotuloPrimeira}</th><th>Leads</th>${
+    gruposCol.map(g => `<th><span class="ponto-leg" style="background:${g.cor};"></span>${g.curto}</th>`).join('')
+  }<th>Chegaram à cotação</th>${linhas[0].vendas !== undefined ? '<th>Vendas</th>' : ''}<th>Distribuição</th></tr>`;
+  const corpo = linhas.map(l => `<tr class="clicavel" data-filtro="${esc(l.filtro)}" title="Clique para ver só esses leads na lista">
+    <td class="nome-col">${esc(l.rot)}</td><td>${l.qtd}</td>
+    ${gruposCol.map(g => `<td>${l.g[g.id]} (${porcento(l.g[g.id], l.qtd)}%)</td>`).join('')}
+    <td>${l.cot} (${porcento(l.cot, l.qtd)}%)</td>${l.vendas !== undefined ? `<td>${l.vendas}</td>` : ''}
+    <td style="min-width:110px;">${l.qtd ? barraEmpilhada(l.g, l.qtd, false) : '<span class="vazio-col">sem leads</span>'}</td>
+  </tr>`).join('');
+  return `<div class="tabela-wrap"><table class="tabela-fu tabela-grupos"><thead>${cab}</thead><tbody>${corpo}</tbody></table></div>`;
+}
+
+function renderizarRelatorioNaTela(r){
+  const q = r.qualidade;
+  filtroRelatorio = 'todos';
+
+  // Números principais
+  document.getElementById('relatorio-kpis').innerHTML = r.kpis.map(k => `
+    <button type="button" class="kpi" style="--cor:${k.cor};" data-filtro="${k.f}" title="Clique para ver esses leads na lista">
+      <div><span class="kpi-valor">${k.val}</span>${k.sub ? `<span class="kpi-sub">${k.sub}</span>` : ''}</div>
+      <div class="kpi-rot">${k.rot}</div>
+    </button>`).join('');
+
+  // Qualidade: funil + até onde a conversa foi
+  const chips = q.grupos.filter(g => g.id !== 'cancelado' || g.qtd > 0).map(g =>
+    `<button type="button" class="leg-chip" data-filtro="grupo:${g.id}" title="Clique para ver esses leads na lista"><span class="ponto-leg" style="background:${g.cor};"></span>${g.nome}: ${g.qtd} (${g.pct}%)</button>`).join('')
+    + `<button type="button" class="leg-chip" data-filtro="grupo:parou" title="Clique para ver esses leads na lista"><span class="ponto-leg" style="background:linear-gradient(90deg,${GRUPOS[0].cor} 50%,${GRUPOS[1].cor} 50%);"></span><strong>Conversa não se desenvolveu: ${q.naoDesenvolveu} (${q.pctNaoDesenvolveu}%)</strong></button>`;
+  document.getElementById('relatorio-qualidade').innerHTML =
+    '<div class="relatorio-dica">Funil: de cada etapa para a próxima. Clique numa linha para ver esses leads na lista.</div>'
+    + q.degraus.map((d, i) => `
+      <div class="funil-linha clicavel" data-filtro="rank:${d.min}" title="Clique para ver esses leads na lista">
+        <span><span class="ponto-leg" style="background:${d.cor};"></span>${d.nome}</span>
+        <span class="funil-barra"><span style="width:${d.pctTotal}%;background:${d.cor};"></span></span>
+        <span class="funil-num">${d.qtd} (${d.pctTotal}%)${i > 0 ? `, ${d.pctAnterior}% da etapa anterior` : ''}</span>
+      </div>`).join('')
+    + '<div class="relatorio-dica" style="margin-top:14px;">Até onde a conversa foi</div>'
+    + (r.totalLeads ? barraEmpilhada(q.gTotal, r.totalLeads, true) : '')
+    + `<div class="leg-linha">${chips}</div>`
+    + linhasQualidade(r).map(t => `<div class="relatorio-linha">${t}</div>`).join('')
+    + `<div class="relatorio-nota">${NOTA_QUALIDADE}</div>`;
+
+  // Por criativo
+  document.getElementById('relatorio-origens').innerHTML = htmlTabelaGrupos(
+    r.origens.map(o => ({ rot: o.nome, filtro: `origem:${o.nome}`, qtd: o.qtd, g: o.g, cot: o.cotacao, vendas: o.vendas })),
+    'Anel / criativo', 'Nenhum lead nesse período.');
+
+  // Por semana
+  document.getElementById('relatorio-semanas').innerHTML =
+    htmlTabelaGrupos(
+      r.semanas.map(s => ({ rot: `${formatarDataCurta(s.ini)} a ${formatarDataCurta(somarDias(s.ini, 6))}`, filtro: `semana:${s.ini}`, qtd: s.qtd, g: s.g, cot: s.cot })),
+      'Semana de chegada', 'Nenhum lead com data de entrada nesse período.')
+    + (r.semanas.length ? `<div class="relatorio-linha">Média de ${mediaBR(r.mediaSemana)} leads por semana${r.semData ? `. ${r.semData} lead${r.semData > 1 ? 's' : ''} sem data de entrada ficou${r.semData > 1 ? 'ram' : ''} de fora dessa tabela` : ''}.</div>` : '');
+
+  // Follow-ups
+  const f = r.followups;
+  let htmlFU = linhasFollowups(r, false).map(t => `<div class="relatorio-linha">${t}</div>`).join('');
+  if (f.comTentativa) {
+    const max = Math.max(1, ...f.distribuicao.map(d => d.qtd));
+    htmlFU += '<div class="relatorio-dica" style="margin-top:10px;">Leads por total de tentativas recebidas</div><div class="barras-h">'
+      + f.distribuicao.map((d, i) => barraH(d.rot, d.qtd, max, corFollowup(i + 1))).join('') + '</div>';
+    if (f.respondeuApos.length) {
+      const maxR = Math.max(1, ...f.respondeuApos.map(d => d.qtd));
+      htmlFU += '<div class="relatorio-dica" style="margin-top:10px;">Leads que responderam depois de follow-up</div><div class="barras-h">'
+        + f.respondeuApos.map(d => barraH(d.rot, d.qtd, maxR, '#4fae7c')).join('') + '</div>';
+    }
+  }
+  document.getElementById('relatorio-followups').innerHTML = htmlFU;
+
+  // Onde estão hoje
+  desenharPizza(r.porEtapa, r.total);
+  document.getElementById('relatorio-legenda').innerHTML = r.porEtapa
+    .filter(p => p.qtd > 0)
+    .map(p => `<div class="legenda-item"><span class="legenda-cor" style="background:var(--fase-${p.etapa.fase});"></span>${p.etapa.nome}: ${p.qtd} (${porcento(p.qtd, r.total)}%)</div>`)
+    .join('');
+
+  document.getElementById('relatorio-encerrados').innerHTML = `
+    <div class="relatorio-linha">Leads encerrados sem sair da Qualificação: ${r.encerradosSemQualificacao} (de ${r.encerradosTotal} encerrados no total)</div>
+    <div class="relatorio-linha">Equivale a ${r.pctSemQualificacao}% dos ${r.totalLeads} leads do período. Base para conversar com o tráfego pago.</div>
+  `;
+
+  document.getElementById('relatorio-travados').innerHTML = r.travados.length
+    ? r.travados.map(t => `<div class="relatorio-linha"><span class="ponto-leg" style="background:var(--fase-${t.etapa.fase});"></span>${t.etapa.nome}: ${t.qtd} lead${t.qtd > 1 ? 's' : ''}${t.diasParado !== null ? `, o mais antigo há ${t.diasParado} dia${t.diasParado === 1 ? '' : 's'}` : ''}</div>`).join('')
+    : '<div class="relatorio-linha">Nada acumulado fora do comum nesse período.</div>';
+
+  document.getElementById('relatorio-valores').innerHTML = `
+    <div class="relatorio-linha">Em cotação enviada: ${formatarReais(r.valorCotacao)}</div>
+    <div class="relatorio-linha">Em venda semi-aprovada (ainda não fechada): ${formatarReais(r.valorPedido)}</div>
+    <div class="relatorio-linha">Cotações já em follow-up, esfriando: ${formatarReais(r.valorEsfriado)}</div>
+    <div class="relatorio-linha">Cotações e pedidos já encerrados (fora do funil): ${formatarReais(r.valorEncerrado)}</div>
+  `;
+
+  document.getElementById('relatorio-sugestoes').innerHTML = r.sugestoes.map(s => `<div class="relatorio-linha">${s}</div>`).join('');
+
+  renderizarListaRelatorio();
+}
+
+function abrirRelatorio(){
+  ultimoRelatorio = calcularRelatorio();
+  document.getElementById('relatorio-periodo').textContent = (filtroDe || filtroAte)
+    ? `Período: ${filtroDe ? formatarData(filtroDe) : '...'} até ${filtroAte ? formatarData(filtroAte) : '...'}`
+    : 'Período: todos os leads cadastrados';
+  renderizarRelatorioNaTela(ultimoRelatorio);
+  document.getElementById('modal-relatorio-fundo').classList.remove('hidden');
+}
+
+function fecharRelatorio(){ document.getElementById('modal-relatorio-fundo').classList.add('hidden'); }
+
+function desenharPizza(porEtapa, total){
+  const canvas = document.getElementById('relatorio-pizza');
+  const ctx = canvas.getContext('2d');
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  const cx = canvas.width / 2, cy = canvas.height / 2, raio = Math.min(cx, cy) - 6;
+  let anguloInicial = -Math.PI / 2;
+  const estilos = getComputedStyle(document.documentElement);
+
+  const comLeads = porEtapa.filter(p => p.qtd > 0);
+  if (comLeads.length === 0) {
+    ctx.beginPath();
+    ctx.arc(cx, cy, raio, 0, Math.PI * 2);
+    ctx.fillStyle = estilos.getPropertyValue('--border').trim() || '#3d3833';
+    ctx.fill();
+    return;
+  }
+
+  comLeads.forEach(p => {
+    const fatia = (p.qtd / total) * Math.PI * 2;
+    ctx.beginPath();
+    ctx.moveTo(cx, cy);
+    ctx.arc(cx, cy, raio, anguloInicial, anguloInicial + fatia);
+    ctx.closePath();
+    ctx.fillStyle = estilos.getPropertyValue(`--fase-${p.etapa.fase}`).trim() || '#999';
+    ctx.fill();
+    anguloInicial += fatia;
+  });
+}
+
+function baixarRelatorioPDF(){
+  if (!ultimoRelatorio || !window.jspdf) return;
+  const r = ultimoRelatorio;
+  const q = r.qualidade;
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF({ unit: 'pt', format: 'a4' });
+  doc.setLineHeightFactor(1.35);
+  const margem = 40, largura = 515;
+  let y = margem;
+
+  const rgb = hex => /^#[0-9a-f]{6}$/i.test(hex || '') ? [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16)) : [153, 153, 153];
+  const claro = c => c.map(v => Math.round(v + (255 - v) * 0.55));
+  const preencher = hex => doc.setFillColor(...rgb(hex));
+  const corFase = fase => getComputedStyle(document.documentElement).getPropertyValue('--fase-' + fase).trim();
+
+  const garantir = altura => { if (y + altura > 790) { doc.addPage('a4', 'portrait'); y = margem; } };
+  const secao = txt => {
+    garantir(50);
+    y += 8;
+    doc.setFont('helvetica', 'bold'); doc.setFontSize(12); doc.setTextColor(0);
+    doc.text(txt, margem, y);
+    doc.setFont('helvetica', 'normal');
+    y += 16;
+  };
+  const par = (txt, tam = 9, cinza = false) => {
+    doc.setFontSize(tam);
+    doc.setTextColor(cinza ? 110 : 0);
+    const ls = doc.splitTextToSize(txt, largura);
+    const altura = ls.length * tam * 1.35 + 4;
+    garantir(altura);
+    doc.text(ls, margem, y);
+    y += altura;
+    doc.setTextColor(0);
+  };
+
+  // Barra empilhada pelos grupos (nunca responderam, só uma vez, desenvolveu, cancelado)
+  const barraEmp = (x, yTop, w, h, g, tot, comNumeros) => {
+    doc.setFillColor(230, 226, 220);
+    doc.rect(x, yTop, w, h, 'F');
+    if (!tot) return;
+    let cx = x;
+    GRUPOS.forEach(gr => {
+      const n = g[gr.id] || 0;
+      if (!n) return;
+      const sw = w * n / tot;
+      preencher(gr.cor);
+      doc.rect(cx, yTop, sw, h, 'F');
+      if (comNumeros && sw > 14) {
+        doc.setFont('helvetica', 'bold'); doc.setFontSize(8); doc.setTextColor(30);
+        doc.text(String(n), cx + sw / 2, yTop + h / 2 + 2.8, { align: 'center' });
+        doc.setFont('helvetica', 'normal');
+      }
+      cx += sw;
+    });
+  };
+
+  // Legenda em linha: quadradinho colorido + texto
+  const legenda = itens => {
+    garantir(16);
+    doc.setFontSize(8); doc.setTextColor(60);
+    let x = margem;
+    itens.forEach(it => {
+      const w = doc.getTextWidth(it.texto) + 22;
+      if (x + w > margem + largura) { x = margem; y += 13; garantir(14); }
+      preencher(it.cor);
+      doc.rect(x, y - 7, 8, 8, 'F');
+      doc.text(it.texto, x + 12, y);
+      x += w;
+    });
+    doc.setTextColor(0);
+    y += 14;
+  };
+  const itensLegendaGrupos = comNumeros => GRUPOS
+    .filter(g => g.id !== 'cancelado' || q.cancelados > 0)
+    .map(g => ({ cor: g.cor, texto: comNumeros ? `${g.nome}: ${q.gTotal[g.id]} (${porcento(q.gTotal[g.id], r.totalLeads)}%)` : g.curto }));
+
+  // Barras horizontais simples (follow-ups)
+  const barrasH = (itens, max) => {
+    itens.forEach(it => {
+      garantir(15);
+      doc.setFontSize(8.5); doc.setTextColor(40);
+      doc.text(it.rot, margem, y);
+      doc.setFillColor(230, 226, 220); doc.rect(margem + 175, y - 7, 200, 8, 'F');
+      preencher(it.cor);
+      if (it.qtd > 0) doc.rect(margem + 175, y - 7, Math.max(2, 200 * it.qtd / max), 8, 'F');
+      doc.setTextColor(0);
+      doc.text(String(it.qtd), margem + 383, y);
+      y += 14;
+    });
+    y += 2;
+  };
+
+  // Tabela com cabeçalho repetido a cada página. Sem a biblioteca de tabela, cai para linhas de texto.
+  const tabela = (cab, linhas, extra = {}) => {
+    if (!linhas.length) { par('Sem dados nesse período.'); return; }
+    const corpo = linhas.map(l => l.map(c => c === '' ? '-' : String(c)));
+    if (typeof doc.autoTable === 'function') {
+      garantir(60);
+      doc.autoTable({
+        head: [cab], body: corpo, startY: y,
+        margin: { left: margem, right: margem, top: 40, bottom: 40 },
+        styles: { fontSize: 8, cellPadding: 3, overflow: 'linebreak', textColor: 30 },
+        headStyles: { fillColor: [43, 38, 33], textColor: 255, fontStyle: 'bold', fontSize: 7.5 },
+        alternateRowStyles: { fillColor: [246, 244, 240] },
+        ...extra,
+      });
+      y = doc.lastAutoTable.finalY + 12;
+    } else {
+      par(cab.join(' | '));
+      corpo.forEach(l => par(l.join(' | ')));
+    }
+  };
+
+  // Tabela por origem ou por semana, com cabeçalhos coloridos e barra empilhada na última coluna
+  const tabelaGrupos = (primeira, linhas, larguras, comVendas) => {
+    const nGrupos = 3;
+    const cab = [primeira, 'Leads', ...GRUPOS.slice(0, nGrupos).map(g => g.curto), 'Chegaram à cotação', ...(comVendas ? ['Vendas'] : []), 'Distribuição'];
+    const corpo = linhas.map(l => [
+      l.rot, String(l.qtd),
+      ...GRUPOS.slice(0, nGrupos).map(g => `${l.g[g.id]} (${porcento(l.g[g.id], l.qtd)}%)`),
+      `${l.cot} (${porcento(l.cot, l.qtd)}%)`,
+      ...(comVendas ? [String(l.vendas)] : []),
+      ' ',
+    ]);
+    const colBarra = cab.length - 1;
+    const estilos = {};
+    larguras.forEach((w, i) => { estilos[i] = { cellWidth: w }; });
+    tabela(cab, corpo, {
+      columnStyles: estilos,
+      didParseCell: d => {
+        if (d.section === 'head' && d.column.index >= 2 && d.column.index < 2 + nGrupos) {
+          d.cell.styles.fillColor = rgb(GRUPOS[d.column.index - 2].cor);
+          d.cell.styles.textColor = 30;
+        }
+      },
+      didDrawCell: d => {
+        if (d.section === 'body' && d.column.index === colBarra) {
+          const l = linhas[d.row.index];
+          if (l) barraEmp(d.cell.x + 3, d.cell.y + d.cell.height / 2 - 4, d.cell.width - 6, 8, l.g, l.qtd, false);
+        }
+      },
+    });
+  };
+
+  // ---------- Cabeçalho ----------
+  const [aa, mm, dd] = hojeISO().split('-');
+  doc.setFont('helvetica', 'bold'); doc.setFontSize(16); doc.setTextColor(0);
+  doc.text('Relatório de Leads - Spielvogel Joias', margem, y); y += 18;
+  doc.setFont('helvetica', 'normal'); doc.setFontSize(10);
+  doc.text(`${document.getElementById('relatorio-periodo').textContent}  |  Gerado em ${dd}/${mm}/${aa}`, margem, y); y += 18;
+
+  // ---------- Números principais ----------
+  const wk = (largura - 4 * 6) / 5;
+  r.kpis.forEach((k, i) => {
+    const x = margem + i * (wk + 6);
+    doc.setFillColor(245, 242, 236); doc.rect(x, y, wk, 54, 'F');
+    preencher(k.cor); doc.rect(x, y, 4, 54, 'F');
+    doc.setFont('helvetica', 'bold'); doc.setFontSize(19); doc.setTextColor(30);
+    const val = String(k.val);
+    doc.text(val, x + 11, y + 24);
+    if (k.sub) { const tw = doc.getTextWidth(val); doc.setFontSize(9); doc.text(k.sub, x + 11 + tw + 4, y + 24); }
+    doc.setFont('helvetica', 'normal'); doc.setFontSize(7.5); doc.setTextColor(90);
+    doc.text(doc.splitTextToSize(k.rot, wk - 16), x + 11, y + 38);
+  });
+  doc.setTextColor(0);
+  y += 66;
+
+  // ---------- Qualidade ----------
+  secao('Qualidade dos leads');
+  doc.setFontSize(9);
+  q.degraus.forEach((d, i) => {
+    garantir(16);
+    doc.setTextColor(0); doc.setFontSize(9);
+    preencher(d.cor); doc.rect(margem, y - 7, 8, 8, 'F');
+    doc.text(d.nome, margem + 13, y);
+    doc.setFillColor(230, 226, 220); doc.rect(margem + 225, y - 7, 120, 8, 'F');
+    preencher(d.cor); doc.rect(margem + 225, y - 7, Math.max(1, 120 * d.pctTotal / 100), 8, 'F');
+    doc.text(`${d.qtd} (${d.pctTotal}%)${i > 0 ? `, ${d.pctAnterior}% da etapa anterior` : ''}`, margem + 355, y);
+    y += 15;
+  });
+  y += 6;
+  garantir(60);
+  doc.setFont('helvetica', 'bold'); doc.setFontSize(9); doc.setTextColor(0);
+  doc.text('Até onde a conversa foi', margem, y); y += 8;
+  doc.setFont('helvetica', 'normal');
+  barraEmp(margem, y, largura, 16, q.gTotal, r.totalLeads, true);
+  y += 28;
+  legenda(itensLegendaGrupos(true));
+  y += 2;
+  linhasQualidade(r).forEach(t => par(t));
+  par(NOTA_QUALIDADE, 8, true);
+
+  // ---------- Por criativo ----------
+  secao('Qualidade por anel / criativo de origem');
+  legenda(itensLegendaGrupos(false));
+  tabelaGrupos('Anel / criativo',
+    r.origens.map(o => ({ rot: o.nome, qtd: o.qtd, g: o.g, cot: o.cotacao, vendas: o.vendas })),
+    [76, 32, 64, 64, 64, 58, 34, 121], true);
+
+  // ---------- Por semana ----------
+  secao('Leads por semana de chegada');
+  tabelaGrupos('Semana de chegada',
+    r.semanas.map(s => ({ rot: `${formatarDataCurta(s.ini)} a ${formatarDataCurta(somarDias(s.ini, 6))}`, qtd: s.qtd, g: s.g, cot: s.cot })),
+    [92, 32, 64, 64, 64, 58, 139], false);
+  if (r.semanas.length) par(`Média de ${mediaBR(r.mediaSemana)} leads por semana.`);
+
+  // ---------- Follow-ups ----------
+  secao('Follow-ups realizados');
+  linhasFollowups(r, true).forEach(t => par(t));
+  const f = r.followups;
+  if (f.comTentativa) {
+    garantir(30);
+    doc.setFontSize(8.5); doc.setTextColor(110);
+    doc.text('Leads por total de tentativas recebidas', margem, y); y += 12;
+    barrasH(f.distribuicao.map((d, i) => ({ rot: d.rot, qtd: d.qtd, cor: CORES_FOLLOWUP[i % CORES_FOLLOWUP.length] })), Math.max(1, ...f.distribuicao.map(d => d.qtd)));
+    if (f.respondeuApos.length) {
+      garantir(30);
+      doc.setFontSize(8.5); doc.setTextColor(110);
+      doc.text('Leads que responderam depois de follow-up', margem, y); y += 12;
+      barrasH(f.respondeuApos.map(d => ({ rot: d.rot, qtd: d.qtd, cor: '#4fae7c' })), Math.max(1, ...f.respondeuApos.map(d => d.qtd)));
+    }
+    doc.setTextColor(0);
+  }
+
+  // ---------- Onde estão hoje ----------
+  secao('Onde os leads estão hoje');
+  garantir(150);
+  doc.addImage(document.getElementById('relatorio-pizza').toDataURL('image/png'), 'PNG', margem, y, 130, 130);
+  let yLegenda = y;
+  doc.setFontSize(9); doc.setTextColor(0);
+  r.porEtapa.filter(p => p.qtd > 0).forEach(p => {
+    preencher(corFase(p.etapa.fase)); doc.rect(margem + 150, yLegenda + 2, 8, 8, 'F');
+    doc.text(`${p.etapa.nome}: ${p.qtd} (${porcento(p.qtd, r.total)}%)`, margem + 164, yLegenda + 10);
+    yLegenda += 14;
+  });
+  y += Math.max(140, yLegenda - y + 6);
+
+  // ---------- Encerradas sem resposta (sempre entra: é a base da conversa com o tráfego pago) ----------
+  secao('Encerradas sem resposta');
+  par(`Leads encerrados sem sair da Qualificação: ${r.encerradosSemQualificacao} (de ${r.encerradosTotal} encerrados no total)`);
+  par(`Equivale a ${r.pctSemQualificacao}% dos ${r.totalLeads} leads do período`);
+
+  // ---------- Parte de uso interno: só entra se a caixa estiver marcada ----------
+  if (document.getElementById('relatorio-incluir-interno').checked) {
+    secao('Onde os leads estão travando');
+    if (r.travados.length === 0) par('Nada acumulado fora do comum nesse período.');
+    else r.travados.forEach(t => par(`${t.etapa.nome}: ${t.qtd} lead(s)${t.diasParado !== null ? `, o mais antigo há ${t.diasParado} dia(s)` : ''}`));
+
+    secao('Valor parado (R$)');
+    par(`Em cotação enviada: ${formatarReais(r.valorCotacao)}`);
+    par(`Em venda semi-aprovada: ${formatarReais(r.valorPedido)}`);
+    par(`Cotações esfriando em follow-up: ${formatarReais(r.valorEsfriado)}`);
+    par(`Cotações e pedidos já encerrados (fora do funil): ${formatarReais(r.valorEncerrado)}`);
+
+    secao('Sugestões');
+    r.sugestoes.forEach(s => par(s));
+  }
+
+  // ---------- Lista de leads em página deitada (telefone não entra no relatório) ----------
+  doc.addPage('a4', 'landscape');
+  y = 40;
+  doc.setFont('helvetica', 'bold'); doc.setFontSize(12); doc.setTextColor(0);
+  doc.text('Lista de leads: chegada e tentativas de follow-up', 30, y);
+  doc.setFont('helvetica', 'normal');
+  y += 12;
+  const cabLeads = ['Lead', 'Chegada', 'Origem', 'Etapa atual', 'Tent.', ...Array.from({ length: FOLLOWUP_MAX }, (_, i) => 'FU' + (i + 1)), 'Situação'];
+  const linhasLeads = r.linhasLeads.map(l => [
+    l.nome, formatarDataCurta(l.chegada), l.origem || 'Sem origem', l.etapa, String(l.total),
+    ...l.datas.map(formatarDataCurta), l.situacao.texto,
+  ]);
+  const colSituacao = cabLeads.length - 1;
+  tabela(cabLeads, linhasLeads, {
+    margin: { left: 30, right: 30, top: 40, bottom: 40 },
+    styles: { fontSize: 7.5, cellPadding: 2.5, overflow: 'linebreak', textColor: 30, valign: 'middle' },
+    columnStyles: { 0: { cellWidth: 110 }, 1: { cellWidth: 46 }, 2: { cellWidth: 66 }, 3: { cellWidth: 100 }, 4: { cellWidth: 30, halign: 'center' } },
+    didParseCell: d => {
+      if (d.section !== 'body' || d.column.index !== colSituacao) return;
+      const l = r.linhasLeads[d.row.index];
+      if (l) d.cell.styles.fillColor = claro(rgb(l.situacao.cor));
+    },
+  });
+
+  // ---------- Rodapé com número de página ----------
+  const paginas = doc.getNumberOfPages();
+  for (let i = 1; i <= paginas; i++) {
+    doc.setPage(i);
+    const w = doc.internal.pageSize.getWidth(), h = doc.internal.pageSize.getHeight();
+    doc.setFont('helvetica', 'normal'); doc.setFontSize(8); doc.setTextColor(120);
+    doc.text(`Spielvogel Joias | Relatório de leads | página ${i} de ${paginas}`, w / 2, h - 18, { align: 'center' });
+  }
+
+  doc.save(`relatorio-leads-${new Date().toISOString().slice(0,10)}.pdf`);
+}
+
+
+// ============================================================
+// RELATÓRIO DE FOLLOW-UPS
+// ============================================================
+let ultimaTabelaFU = [];
+
+function abrirRelatorioFU(){
+  const sel = document.getElementById('fu-filtro-trilha');
+  if (!sel.options.length) {
+    sel.innerHTML = '<option value="">Todas as trilhas</option>' + TRILHAS.map(t => `<option value="${t.id}">${t.nome}</option>`).join('');
+    sel.addEventListener('change', desenharRelatorioFU);
+  }
+  sel.value = trilhaAtiva;
+  document.getElementById('modal-fu-fundo').classList.remove('hidden');
+  desenharRelatorioFU();
+}
+function fecharRelatorioFU(){ document.getElementById('modal-fu-fundo').classList.add('hidden'); }
+
+function desenharRelatorioFU(){
+  const trilhaId = document.getElementById('fu-filtro-trilha').value;
+  const base = leadsNoPeriodo(leads);
+  const hoje = hojeISO();
+  const nomesEtapa = Object.fromEntries(TODAS_ETAPAS.map(e => [e.id, e.nome]));
+
+  document.getElementById('fu-periodo').textContent = (filtroDe || filtroAte)
+    ? `Período de entrada: ${filtroDe ? formatarData(filtroDe) : '...'} até ${filtroAte ? formatarData(filtroAte) : '...'}`
+    : 'Período: todos os leads cadastrados';
+
+  // Só entram leads que já tiveram algum follow-up (ou estão numa trilha com contador marcado).
+  const doFiltro = base.filter(l => (Number(l.followUp) || 0) > 0 && (!trilhaId || trilhaDoLead(l) === trilhaId));
+  const linhas = ordenarPorPrioridade(doFiltro).map(l => {
+    const s = situacaoPrazo(l);
+    const fus = [];
+    for (let n = 1; n <= FOLLOWUP_MAX; n++) { const e = entradaFU(l, n); fus.push(e ? e.data : ''); }
+    const ultima = ultimaDataContato(l);
+    return {
+      nome: (l.nome && l.nome.trim()) || formatarTelefone(l.telefone) || 'Sem nome',
+      telefone: l.telefone || '',
+      chegada: l.dataEntrada || '',
+      origem: l.origem || '',
+      tentativas: historicoTentativas(l).total,
+      etapa: nomesEtapa[l.etapa] || l.etapa,
+      fu: Number(l.followUp) || 0,
+      fus,
+      ultima: ultima || '',
+      diasSem: ultima ? diasEntre(ultima, hoje) : '',
+      proximo: s.tipo === 'fim' ? 'Encerrado' : (s.vence ? s.vence : ''),
+      situacao: s.tipo === 'atrasado' ? `atrasado ${s.atraso}d` : s.tipo === 'hoje' ? 'fazer hoje' : s.tipo === 'emdia' ? 'em dia' : s.tipo === 'semdata' ? 'sem data' : 'encerrado',
+    };
+  });
+  ultimaTabelaFU = linhas;
+
+  const feitosHoje = [];
+  const porDia = {};
+  base.forEach(l => (l.followUps || []).forEach(e => {
+    if (!e.data) return;
+    porDia[e.data] = (porDia[e.data] || 0) + 1;
+    if (e.data === hoje) feitosHoje.push(l);
+  }));
+  const atrasados = doFiltro.filter(l => situacaoPrazo(l).tipo === 'atrasado').length;
+  const venceHoje = doFiltro.filter(l => situacaoPrazo(l).tipo === 'hoje').length;
+  const semData = doFiltro.filter(l => situacaoPrazo(l).tipo === 'semdata').length;
+  const semana = Object.keys(porDia).filter(d => { const x = diasEntre(d, hoje); return x >= 0 && x < 7; }).reduce((s, d) => s + porDia[d], 0);
+
+  document.getElementById('fu-resumo').innerHTML = `
+    <div class="item"><span class="valor">${linhas.length}</span><span class="rotulo">Leads com follow-up</span></div>
+    <div class="item"><span class="valor">${feitosHoje.length}</span><span class="rotulo">Follow-ups feitos hoje</span></div>
+    <div class="item"><span class="valor">${semana}</span><span class="rotulo">Feitos nos últimos 7 dias</span></div>
+    <div class="item"><span class="valor" style="color:#d9705f;">${atrasados}</span><span class="rotulo">Atrasados</span></div>
+    <div class="item"><span class="valor" style="color:#e3b04b;">${venceHoje}</span><span class="rotulo">Vencem hoje</span></div>
+    <div class="item"><span class="valor">${semData}</span><span class="rotulo">Sem data registrada</span></div>
+  `;
+
+  const cab = ['Lead', 'Chegada', 'Origem', 'Etapa', ...Array.from({ length: FOLLOWUP_MAX }, (_, i) => 'FU' + (i + 1)), 'Tentativas', 'Último contato', 'Dias sem contato', 'Próximo previsto', 'Situação'];
+  const dm = iso => iso ? formatarData(iso) : '';
+  const corpoHTML = linhas.map(r => `<tr>
+    <td class="nome-col">${esc(r.nome)}</td><td>${formatarDataCurta(r.chegada)}</td><td>${esc(r.origem)}</td><td>${esc(r.etapa)}</td>
+    ${r.fus.map(d => d ? `<td>${dm(d)}</td>` : '<td class="vazio-col">·</td>').join('')}
+    <td>${r.tentativas}</td><td>${dm(r.ultima)}</td><td>${r.diasSem === '' ? '' : r.diasSem}</td><td>${r.proximo === 'Encerrado' ? 'Encerrado' : dm(r.proximo)}</td><td>${r.situacao}</td>
+  </tr>`).join('');
+  document.getElementById('fu-tabela').innerHTML = `<thead><tr>${cab.map(c => `<th>${c}</th>`).join('')}</tr></thead><tbody>${corpoHTML || `<tr><td colspan="${cab.length}" class="vazio-col">Nenhum lead com follow-up nesse filtro.</td></tr>`}</tbody>`;
+
+  const dias = [];
+  for (let i = 0; i < 14; i++) dias.push(somarDias(hoje, -i));
+  document.getElementById('fu-por-dia').innerHTML = dias.map(d =>
+    `<div class="relatorio-linha">${formatarData(d)}${d === hoje ? ' (hoje)' : ''}: ${porDia[d] || 0} follow-up${(porDia[d] || 0) === 1 ? '' : 's'}</div>`
+  ).join('');
+}
+
+function baixarCSVFollowups(){
+  const cab = ['Lead', 'Telefone', 'Chegada', 'Origem', 'Etapa', ...Array.from({ length: FOLLOWUP_MAX }, (_, i) => 'FU' + (i + 1)), 'Tentativas', 'Ultimo contato', 'Dias sem contato', 'Proximo previsto', 'Situacao'];
+  const dm = iso => { if (!iso) return ''; const [a, m, d] = iso.split('-'); return `${d}/${m}/${a}`; };
+  const aspas = v => `"${String(v == null ? '' : v).replace(/"/g, '""')}"`;
+  const linhas = ultimaTabelaFU.map(r => [
+    r.nome, r.telefone, dm(r.chegada), r.origem, r.etapa, ...r.fus.map(dm), r.tentativas, dm(r.ultima), r.diasSem, r.proximo === 'Encerrado' ? 'Encerrado' : dm(r.proximo), r.situacao,
+  ].map(aspas).join(';'));
+  const csv = '﻿' + [cab.map(aspas).join(';'), ...linhas].join('\r\n');
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `followups-${hojeISO()}.csv`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+preencherSelectEtapas();
+preencherSelectOrigem();
+preencherSelectFollowup();
+preencherSelectContexto();
+ativarArrastarScroll(document.getElementById('board'));
+ativarArrastarScroll(document.getElementById('board-followup'));
+
+document.getElementById('campo-busca').addEventListener('input', (e) => {
+  termoBusca = e.target.value;
+  renderizarBoard();
+  renderizarBoardFollowup();
+  renderizarBoardPotencial();
+});
+
+document.getElementById('campo-etapa').addEventListener('change', atualizarVisibilidadeValorEstimado);
+document.getElementById('campo-followup').addEventListener('change', aoMudarFollowupNoModal);
+document.getElementById('btn-relatorio-fu').addEventListener('click', abrirRelatorioFU);
+
+document.getElementById('filtro-de').addEventListener('change', (e) => {
+  filtroDe = e.target.value;
+  renderizarTudo();
+  atualizarRotuloFiltro();
+});
+document.getElementById('filtro-ate').addEventListener('change', (e) => {
+  filtroAte = e.target.value;
+  renderizarTudo();
+  atualizarRotuloFiltro();
+});
+document.getElementById('btn-limpar-filtro').addEventListener('click', () => {
+  filtroDe = '';
+  filtroAte = '';
+  document.getElementById('filtro-de').value = '';
+  document.getElementById('filtro-ate').value = '';
+  renderizarTudo();
+  atualizarRotuloFiltro();
+});
+document.getElementById('btn-gerar-relatorio').addEventListener('click', abrirRelatorio);
+document.getElementById('modal-relatorio-fundo').addEventListener('click', (e) => {
+  const alvo = e.target.closest('[data-filtro]');
+  if (alvo) aplicarFiltroRelatorio(alvo.dataset.filtro);
+});
+
+svAcesso.liberado(() => {
+  iniciarLeads();
+  iniciarConfigFollowup();
+});
+</script>
+</body>
+</html>

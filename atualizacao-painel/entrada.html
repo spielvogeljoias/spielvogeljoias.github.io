@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Spielvogel Joias — Painel interno</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="tema.css">
+<link rel="stylesheet" href="estilo.css">
+<script src="tema.js"></script>
+<style>
+  body { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 56px 20px; }
+  .entrada { width: 100%; max-width: 560px; display: flex; flex-direction: column; align-items: center; }
+  .entrada-logo { height: 54px; display: block; margin: 0 auto 14px; }
+  .entrada-sub { margin: 0 0 40px; font-size: 13px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--text-muted); text-align: center; }
+  .menu { width: 100%; display: flex; flex-direction: column; gap: 12px; }
+  .menu a {
+    display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    padding: 20px 24px; text-decoration: none;
+    background: var(--bg-elevated); border: 1px solid var(--border); border-radius: 16px;
+    color: var(--text); transition: border-color .15s, transform .15s;
+  }
+  .menu a:hover { border-color: var(--gold); transform: translateY(-1px); }
+  .menu a:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+  .menu .titulo { display: block; font-family: var(--font-display); font-weight: 700; font-size: 28px; line-height: 1.1; }
+  .menu .desc { display: block; margin-top: 4px; font-size: 13.5px; color: var(--text-secondary); }
+  .menu .seta { color: var(--gold); font-size: 20px; flex: none; }
+  @media (max-width: 480px) { .menu a { padding: 18px 18px; } .menu .titulo { font-size: 25px; } }
+</style>
+</head>
+<body>
+
+<main class="entrada">
+  <img class="entrada-logo" src="logo.png" alt="Spielvogel Joias">
+  <p class="entrada-sub">Painel interno</p>
+
+  <nav class="menu" aria-label="Ferramentas">
+    <a href="leads.html"><span><span class="titulo">Leads</span><span class="desc">Funil de vendas e follow-ups</span></span><span class="seta">→</span></a>
+    <a href="index.html"><span><span class="titulo">Painel de encomendas</span><span class="desc">Pedidos em produção e prazos de envio</span></span><span class="seta">→</span></a>
+    <a href="tabela-precos.html"><span><span class="titulo">Tabela de valores</span><span class="desc">Modelos, pedras e preços</span></span><span class="seta">→</span></a>
+    <a href="simulador.html"><span><span class="titulo">Simulador de conversas</span><span class="desc">Roteiros do atendimento, passo a passo</span></span><span class="seta">→</span></a>
+    <a href="proposta/"><span><span class="titulo">Gerador de proposta</span><span class="desc">Proposta personalizada em PDF para o cliente</span></span><span class="seta">→</span></a>
+  </nav>
+</main>
+
+</body>
+</html>
