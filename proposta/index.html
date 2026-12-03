@@ -20,12 +20,23 @@ body{margin:0;background:var(--desk);color:var(--ink);font:16px/1.5 "Source Sans
 h1,h2,h3,p{margin:0}
 button,input,select,textarea{font:inherit;color:inherit}
 
+/* ===== menu das ferramentas (igual às outras páginas) ===== */
+.sv-nav{display:flex;align-items:center;gap:14px;padding:12px 28px;background:#fff;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.sv-nav-brand img{height:26px;display:block}
+.sv-nav-links{display:flex;gap:24px;flex-wrap:wrap;margin-left:auto}
+.sv-nav-links a{color:var(--soft);text-decoration:none;font-size:14px;font-weight:500;padding:4px 0;border-bottom:1.5px solid transparent;white-space:nowrap}
+.sv-nav-links a:hover{color:var(--ink)}
+.sv-nav-links a.ativo{color:var(--gold);border-bottom-color:var(--gold)}
+.sv-nav .sv-conta{position:static!important}
+@media(max-width:640px){.sv-nav{padding:12px 16px}.sv-nav-links{gap:16px;margin-left:0;order:3;width:100%}}
+@media print{.sv-nav{display:none!important}}
+
 /* ===== tela do gerador ===== */
 .app{display:grid;grid-template-columns:400px minmax(0,1fr);min-height:100vh}
 .form{background:#fff;border-right:1px solid var(--line);height:100vh;position:sticky;top:0;overflow-y:auto;display:flex;flex-direction:column}
 .form-top{padding:22px 26px 18px;border-bottom:1px solid var(--line);border-top:4px solid var(--gold)}
 .form-top img{height:24px;display:block}
-.form-top p{font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--soft);margin-top:10px}
+.form-top p{font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--soft);margin-top:0}
 .campos{padding:6px 26px 24px;flex:1}
 .bloco{padding:20px 0 6px;border-bottom:1px solid var(--line)}
 .bloco:last-child{border-bottom:0}
@@ -198,11 +209,20 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--gold);outline-of
 </style>
 </head>
 <body>
+<nav class="sv-nav">
+  <a class="sv-nav-brand" href="../entrada.html"><img src="logo.png" alt="Spielvogel Joias"></a>
+  <div class="sv-nav-links">
+    <a href="../index.html">Painel de Encomendas</a>
+    <a href="../tabela-precos.html">Tabela de Preços</a>
+    <a href="../leads.html">Leads</a>
+    <a href="../simulador.html">Simulador</a>
+    <a href="./" class="ativo">Propostas</a>
+  </div>
+</nav>
 <div class="app">
   <aside class="form" aria-label="Dados da proposta">
     <div class="form-top">
       <div>
-        <img src="img/logo.png" alt="Spielvogel">
         <p>Gerador de proposta personalizada</p>
       </div>
       <button class="vbtn" type="button" id="abrirValores">Valores ›</button>
@@ -235,7 +255,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--gold);outline-of
     </table></div>
     <div class="vrod">
       <button class="btn" type="button" id="vAdd">+ Novo valor</button>
-      <button class="btn line" type="button" id="vRestaurar">Restaurar valores do atelier</button>
+      <label class="btn line" style="cursor:pointer">Importar arquivo de valores<input type="file" id="vImportar" accept=".json,application/json" hidden></label>
     </div>
   </div>
 </div>
@@ -314,69 +334,10 @@ const MESES = ['janeiro','fevereiro','março','abril','maio','junho','julho','ag
    g: nome da gema (só em "Outra gema"), tom: só quando o valor muda com a tonalidade.
    Em cada modelo e pedra, o primeiro tamanho da lista é o que entra primeiro. */
 const R = (m,p,k,t,c,d,v,extra) => Object.assign({ m,p,k,t,c,d,v }, extra || {});
-const VALORES_ATELIER = [
-  R('sechs','natural','18K','40 pontos','GIA','Central de 40 pontos e seis acessórias de 1,5 ponto, em lapidação brilhante.',11490),
-  R('sechs','natural','18K','30 pontos','GIA','Central de 30 pontos e seis acessórias de 1,5 ponto, em lapidação brilhante.',6990),
-  R('sechs','natural','18K','25 pontos','','Central de 25 pontos e seis acessórias de 1,5 ponto, em lapidação brilhante.',null),
-  R('sechs','lab','18K','40 pontos','','Central de 40 pontos e seis acessórias de 1,5 ponto, em lapidação brilhante.',6990),
-  R('sechs','moissanite','18K','4,5 mm','GRA','Central de 4,5 mm e seis acessórias de 1,5 mm, em lapidação brilhante.',3890),
-  R('sechs','gema','18K','Paraíba 0,50 ct','IBGM','Turmalina paraíba central de 0,50 quilate e seis diamantes naturais acessórios de 1,5 ponto, em lapidação brilhante.',9890,{g:'Turmalina paraíba'}),
-  R('sechs-2','moissanite','10K','4 mm','GRA','Central de 4 mm e seis acessórias de 1,5 mm, em lapidação brilhante.',1890),
-  R('sechs-2','natural','18K','25 pontos','','Central de 25 pontos e seis acessórias de 1,5 ponto, em lapidação brilhante.',5590),
-  R('sechs-3','natural','18K','40 pontos','GIA','Central de 40 pontos e seis acessórias, duas em lapidação marquise (navete) e quatro em lapidação brilhante.',11890),
-  R('sechs-3','moissanite','18K','4,5 mm','GRA','Central de 4,5 mm e seis acessórias de 1,5 mm, duas em lapidação marquise (navete) e quatro em lapidação brilhante.',3990),
-  R('laub','natural','18K','50 pontos','GIA','Central oval de 50 pontos e cerca de 18 acessórias de 1 ponto, em lapidação brilhante.',10990),
-  R('laub','natural','18K','40 pontos','GIA','Central oval de 40 pontos e cerca de 18 acessórias de 1 ponto, em lapidação brilhante.',10890),
-  R('laub','lab','18K','50 pontos','','Central oval de 50 pontos e cerca de 18 acessórias de 1 ponto, em lapidação brilhante.',7790),
-  R('laub','moissanite','18K','4 x 6 mm','GRA','Central oval de 4 x 6 mm e cerca de 18 acessórias de 1,5 mm, em lapidação brilhante.',3790),
-  R('laub','moissanite','10K','4 x 6 mm','GRA','Central oval de 4 x 6 mm e cerca de 18 acessórias de 1,5 mm, em lapidação brilhante.',2590),
-  R('laub-brilhante','moissanite','18K','5 mm','GRA','Central de 5 mm e cerca de 18 acessórias de 1,5 mm, em lapidação brilhante.',3490),
-  R('laub-brilhante','moissanite','10K','5 mm','GRA','Central de 5 mm e cerca de 18 acessórias de 1,5 mm, em lapidação brilhante.',1970),
-  R('ziel','natural','18K','30 pontos','GIA','Central oval de 30 pontos e quatro marquises (navetes) de cerca de 2,5 pontos.',6890),
-  R('ziel','moissanite','18K','3 x 5 mm','GRA','Central oval de 3 x 5 mm e quatro marquises (navetes) de 1,5 x 3 mm.',3190),
-  R('vier','natural','18K','40 pontos','GIA','Central de 40 pontos e quatro acessórias, duas de 1,5 ponto e duas de 1 ponto, em lapidação brilhante.',10490),
-  R('vier','moissanite','18K','4,5 mm','GRA','Central de 4,5 mm e quatro acessórias, duas de 1,5 mm e duas de 1 mm, em lapidação brilhante.',3890),
-  R('glanz','natural','18K','30 pontos','GIA','Central oval de 30 pontos, duas marquises (navetes) de cerca de 2,5 pontos e quatro brilhantes de cerca de 1,5 ponto.',7990),
-  R('glanz','moissanite','18K','4 x 6 mm','GRA','Central oval de 4 x 6 mm, duas marquises (navetes) de 2 x 4 mm e quatro brilhantes de 1,5 mm.',3590),
-  R('glanz','gema','18K','Safira rosa 3 x 5 mm','','Safira rosa oval central de 3 x 5 mm e seis moissanites acessórias.',2790,{g:'Safira rosa'}),
-  R('glanz-brilhante','natural','18K','30 pontos','GIA','Central de 30 pontos, duas marquises (navetes) de cerca de 2,5 pontos e quatro brilhantes de cerca de 1 ponto.',7890),
-  R('glanz-brilhante','natural','18K','20 pontos','','Central de 20 pontos, duas marquises (navetes) de cerca de 2,5 pontos e quatro brilhantes de cerca de 1 ponto.',5990),
-  R('glanz-brilhante','moissanite','18K','4 mm','GRA','Central de 4 mm, duas marquises (navetes) de 1,5 x 3 mm e quatro brilhantes de 1,5 mm.',3390),
-  R('flugel','natural','18K','80 pontos','GIA','Central oval de 80 pontos e duas gotas de 25 pontos.',null),
-  R('flugel','lab','18K','80 pontos','','Central oval de 80 pontos e duas gotas de 25 pontos.',9090),
-  R('flugel','moissanite','18K','5 x 7 mm','GRA','Central oval de 5 x 7 mm e duas gotas de 3 x 5 mm.',null),
-  R('flamme','natural','18K','1 quilate','GIA','Pedra de 1 quilate, em lapidação marquise (navete).',39090),
-  R('flamme','lab','18K','1 quilate','IGI','Pedra de 1 quilate, em lapidação marquise (navete).',8490),
-  R('flamme','moissanite','18K','5 x 10 mm','GRA','Pedra de 5 x 10 mm, em lapidação marquise (navete).',3190),
-  R('einzig','natural','18K','80 pontos','GIA','Pedra oval de 80 pontos.',19890),
-  R('einzig','lab','18K','1 quilate','IGI','Pedra oval de 1 quilate.',6890),
-  R('einzig','moissanite','18K','5 x 7 mm','GRA','Pedra oval de 5 x 7 mm.',3490),
-  R('kurven','natural','18K','15 pontos','','Central de 15 pontos, em lapidação brilhante.',4990),
-  R('kurven','moissanite','18K','3,5 mm','GRA','Central de 3,5 mm, em lapidação brilhante.',3490),
-  R('drei-steine','natural','18K','15 pontos','','Central de 15 pontos e duas laterais de 6 pontos, em lapidação brilhante.',4900),
-  R('drei-steine','moissanite','18K','3,5 mm','GRA','Central de 3,5 mm e duas laterais de 2 mm, em lapidação brilhante.',3290),
-  R('drei-steine','moissanite','10K','3,5 mm','GRA','Central de 3,5 mm e duas laterais de 2 mm, em lapidação brilhante.',1690),
-  R('wellen','natural','18K','10 pontos','','Central de 10 pontos, em lapidação brilhante.',2890),
-  R('wellen','moissanite','18K','3 mm','GRA','Central de 3 mm, em lapidação brilhante.',2390),
-  R('wellen','moissanite','10K','3 mm','GRA','Central de 3 mm, em lapidação brilhante.',1690),
-  R('klassiker','natural','18K','20 pontos','','Pedra de 20 pontos, em lapidação brilhante.',5290),
-  R('klassiker','moissanite','18K','4 mm','GRA','Pedra de 4 mm, em lapidação brilhante.',3190),
-  R('klassiker','moissanite','10K','4 mm','GRA','Pedra de 4 mm, em lapidação brilhante.',1790),
-  R('lidi','natural','18K','10 pontos','','Central de 10 pontos, em lapidação brilhante.',3890),
-  R('lidi','moissanite','18K','3 mm','GRA','Central de 3 mm, em lapidação brilhante.',2990),
-  R('lidi','moissanite','10K','3 mm','GRA','Central de 3 mm, em lapidação brilhante.',1690),
-  R('luana','natural','18K','20 pontos','','Pedra de 20 pontos, em lapidação brilhante.',null),
-  R('luana','moissanite','18K','4 mm','GRA','Pedra de 4 mm, em lapidação brilhante.',null),
-  R('meer','gema','18K','Safira 4 x 6 mm','','Safira oval central de 4 x 6 mm e cerca de 16 diamantes de 1 ponto, em lapidação brilhante.',null,{g:'Safira azul'}),
-  R('aliancas','anat','18K','2,5 mm','','Par de alianças com 2,5 mm de largura e perfil anatômico, abaulado por fora, para mais conforto no dia a dia.',5890),
-  R('aliancas','anat','18K','3,5 mm','','Par de alianças com 3,5 mm de largura e perfil anatômico, abaulado por fora, para mais conforto no dia a dia.',6990),
-  R('aliancas','anat','18K','3,5 mm','','Par de alianças com 3,5 mm de largura e perfil anatômico, abaulado por fora, para mais conforto no dia a dia.',7190,{tom:'branco'}),
-  R('aliancas','anat','18K','5,5 mm','','Par de alianças com 5,5 mm de largura, 1,35 mm de altura e perfil anatômico.',16690),
-  R('aliancas','anat','18K','7 mm','','Par de alianças com 7 mm de largura, 1,35 mm de altura e perfil anatômico.',17820),
-  R('aliancas','reto','18K','2,5 mm','','Par de alianças com 2,5 mm de largura e interior reto.',5190),
-  R('aliancas','reto','18K','3,5 mm','','Par de alianças com 3,5 mm de largura e interior reto.',6290),
-  R('aliancas','cravejada','18K','Arabesco 3 mm','','Par de alianças com 3 mm de largura: uma lisa e a outra trabalhada em desenho entrelaçado (arabesco), cravejada com 5 moissanites de 1,5 mm, em lapidação brilhante.',5390)
-];
+/* Os valores NÃO ficam escritos aqui (este arquivo é público para quem souber o endereço).
+   Eles moram só no banco do atelier, protegido pelo login. Para carregar a tabela pela primeira vez,
+   use "Importar arquivo de valores" na tela Valores, com o arquivo valores-atelier.json que fica no seu computador. */
+const VALORES_ATELIER = [];
 
 /* ===== utilidades ===== */
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -392,7 +353,7 @@ const lerValor = s => {
 };
 const reais = v => v.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const inteiro = v => v == null || v === '' ? '' : Number(v).toLocaleString('pt-BR', { maximumFractionDigits: 2 });
-/* a parcela é arredondada para baixo, como o atelier já faz (R$ 10.490 em 12x = R$ 874,16) */
+/* a parcela é arredondada para baixo, como o atelier já faz (ex.: R$ 1.000 em 12x = R$ 83,33) */
 const parcela = (total, n) => Math.floor(Math.round(total * 100) / n) / 100;
 const modeloPor = id => MODELOS.find(m => m.id === id);
 const uid = () => Math.random().toString(36).slice(2, 9);
@@ -404,7 +365,7 @@ const ler = k => { try { return JSON.parse(localStorage.getItem(k)); } catch (e)
 
 /* ===== valores (editáveis na tela Valores) ===== */
 const comId = lista => lista.map(x => x.id ? x : { ...x, id: uid() });
-let VALORES = comId(ler('proposta-valores-v1') || VALORES_ATELIER);
+let VALORES = comId(ler('proposta-valores-v1') || []);
 let pendente = false;
 /* banco do atelier (Firebase spielvogel-painel): a mesma tabela para a Lohana e o Tiago, em qualquer aparelho */
 const firebaseConfig = {
@@ -433,14 +394,18 @@ function enviarNuvem() {
 }
 const salvarValores = () => { guardar('proposta-valores-v1', VALORES); enviarNuvem(); };
 function iniciarNuvem() {
-  if (!window.firebase || !firebase.firestore) { statusNuvem('Sem conexão com o banco: os valores ficam só neste navegador.', 'erro'); return; }
+  if (!window.firebase || !firebase.firestore) { statusNuvem('Sem conexão com o banco do atelier.', 'erro'); return; }
   if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
   docValores = firebase.firestore().collection('proposta_valores').doc('tabela');
   docValores.onSnapshot(snap => {
     if (snap.metadata.hasPendingWrites) return;
-    if (!snap.exists || !Array.isArray(snap.data().itens)) { enviarNuvem(); return; }
+    if (!snap.exists || !Array.isArray(snap.data().itens)) { statusNuvem('O banco ainda não tem a tabela. Use "Importar arquivo de valores" uma vez.', 'erro'); return; }
     VALORES = comId(snap.data().itens);
     guardar('proposta-valores-v1', VALORES);
+    /* opções que ainda estavam sem valor (ex.: abriu antes de carregar o banco) ganham o valor agora */
+    let mudou = false;
+    S.modelos.forEach(md => md.opcoes.forEach(o => { if (!o.valor) { aplicarRef(md, o, o.tam); if (o.valor) mudou = true; } }));
+    if (mudou) tudo();
     statusNuvem('Sincronizado com o banco do atelier: vale para você e para o Tiago, no computador e no celular.', 'ok');
     const p = document.getElementById('vpainel');
     if (p && p.classList.contains('on')) { if (vcorpo.contains(document.activeElement)) pendente = true; else desenharValores(); }
@@ -470,7 +435,7 @@ const novoModelo = id => {
   md.opcoes = (ps.length ? ps.slice(0, m.alianca ? 1 : 2) : [m.alianca ? 'anat' : 'natural']).map(p => novaOpcao(md, p));
   return md;
 };
-const exemplo = () => ({ nome: 'Christopher', data: hoje(), validade: ATELIER.validadePadrao, ocasiao: 'noivado', parcelas: ATELIER.parcelasPadrao, depo: true, modelos: [novoModelo('vier'), novoModelo('kurven')] });
+const exemplo = () => ({ nome: 'Cliente', data: hoje(), validade: ATELIER.validadePadrao, ocasiao: 'noivado', parcelas: ATELIER.parcelasPadrao, depo: true, modelos: [novoModelo('vier'), novoModelo('kurven')] });
 const vazio = () => ({ nome: '', data: hoje(), validade: ATELIER.validadePadrao, ocasiao: 'noivado', parcelas: ATELIER.parcelasPadrao, depo: true, modelos: [novoModelo('sechs')] });
 
 let S = ler('proposta-rascunho-v2') || vazio();
@@ -541,7 +506,7 @@ function formOpcao(md, o, j) {
     ${tamSel}
     ${o.pedra === 'gema' || o.pedra === 'outra' ? `<label class="f"><span>${ali ? 'Nome do par' : 'Qual gema'}</span><input type="text" data-ok="gema" value="${esc(o.gema)}" placeholder="${ali ? 'Ex.: Feminina cravejada' : 'Ex.: Safira azul'}"></label>` : ''}
     <label class="f"><span>Descrição ${ali ? 'do par' : 'das pedras'}</span><textarea data-ok="desc">${esc(o.desc)}</textarea></label>
-    <label class="f"><span>Valor total (R$), não aparece no PDF</span><input type="text" inputmode="decimal" data-ok="valor" value="${esc(o.valor)}" placeholder="Ex.: 10.490"></label>
+    <label class="f"><span>Valor total (R$), não aparece no PDF</span><input type="text" inputmode="decimal" data-ok="valor" value="${esc(o.valor)}" placeholder="Ex.: 5.000"></label>
     ${aviso ? `<p class="dica" style="color:#B0552F">${aviso}</p>` : ''}
     <p class="calc" data-calc>${calcTxt(o)}</p>
   </div>`;
@@ -743,8 +708,8 @@ bBaixar.addEventListener('click', async () => {
   const textoBtn = bBaixar.textContent;
   bBaixar.disabled = true; bBaixar.textContent = 'Gerando o PDF...'; info.style.color = ''; info.textContent = 'Leva alguns segundos.';
   try {
-    await carregar('https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js');
-    await carregar('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js');
+    await carregar('js/html2canvas.min.js');
+    await carregar('js/jspdf.umd.min.js');
     if (document.fonts && document.fonts.ready) await document.fonts.ready;
     document.body.classList.add('capturando');
     const paginasEl = [...document.querySelectorAll('#preview .page')];
@@ -812,14 +777,24 @@ document.getElementById('vAdd').addEventListener('click', () => {
   salvarValores(); desenharValores();
   const ult = vcorpo.querySelector('tr:last-child [data-v="t"]'); if (ult) ult.focus();
 });
-const bRest = document.getElementById('vRestaurar');
-bRest.addEventListener('click', () => {
-  if (!bRest.dataset.ok) { bRest.dataset.ok = '1'; bRest.textContent = 'Confirmar: voltar aos valores do atelier'; return; }
-  VALORES = comId(VALORES_ATELIER); salvarValores(); desenharValores();
-  delete bRest.dataset.ok; bRest.textContent = 'Restaurar valores do atelier';
+document.getElementById('vImportar').addEventListener('change', e => {
+  const f = e.target.files[0]; if (!f) return;
+  const r = new FileReader();
+  r.onload = () => {
+    try {
+      const lista = JSON.parse(r.result);
+      const ok = Array.isArray(lista) && lista.length && lista.every(x => x && typeof x.m === 'string' && typeof x.p === 'string' && typeof x.k === 'string' && (x.v === null || typeof x.v === 'number'));
+      if (!ok) throw new Error('formato');
+      VALORES = comId(lista.map(x => ({ m: x.m, p: x.p, k: x.k, t: String(x.t || ''), c: String(x.c || ''), d: String(x.d || ''), v: x.v, ...(x.g ? { g: String(x.g) } : {}), ...(x.tom ? { tom: String(x.tom) } : {}) })));
+      salvarValores(); desenharValores();
+      statusNuvem('Arquivo importado: ' + VALORES.length + ' valores. Salvando no banco...');
+    } catch (er) { statusNuvem('Esse arquivo não é a tabela de valores do gerador.', 'erro'); }
+    e.target.value = '';
+  };
+  r.readAsText(f);
 });
 const abrir = () => { desenharValores(); painel.classList.add('on'); document.getElementById('fecharValores').focus(); };
-const fechar = () => { painel.classList.remove('on'); delete bRest.dataset.ok; bRest.textContent = 'Restaurar valores do atelier'; tudo(); document.getElementById('abrirValores').focus(); };
+const fechar = () => { painel.classList.remove('on'); tudo(); document.getElementById('abrirValores').focus(); };
 document.getElementById('abrirValores').addEventListener('click', abrir);
 document.getElementById('fecharValores').addEventListener('click', fechar);
 painel.addEventListener('click', e => { if (e.target === painel) fechar(); });
