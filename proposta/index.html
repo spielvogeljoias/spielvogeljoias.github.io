@@ -38,6 +38,8 @@ button,input,select,textarea{font:inherit;color:inherit}
 .form-top img{height:24px;display:block}
 .form-top p{font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--soft);margin-top:0}
 .campos{padding:6px 26px 24px;flex:1}
+.aviso-valores{margin:16px 26px 0;padding:12px 14px;background:#FBF3EE;border-left:3px solid #B0552F;font-size:14px;line-height:1.45;color:#6B3A22}
+.aviso-valores[hidden]{display:none}
 .bloco{padding:20px 0 6px;border-bottom:1px solid var(--line)}
 .bloco:last-child{border-bottom:0}
 .tit{font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--gold);font-weight:600;margin-bottom:12px}
@@ -99,7 +101,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--gold);outline-of
 .atelier .sub .label{margin-bottom:8px}
 
 /* modelo */
-.modelo-pg .foto{display:block;margin:64px auto 0;background:#E6E6E6 center/cover no-repeat}
+.modelo-pg .foto{display:block;width:100%;margin:76px 0 0;background:#E2E2E2 center/cover no-repeat}
 .verbete{padding:16px 48px 0}
 .verbete .nome{font-family:"Playfair Display",Georgia,serif;font-size:40px;line-height:1;font-weight:400}
 .verbete .linha2{margin-top:8px;font-size:14px;color:var(--soft);display:flex;flex-wrap:wrap;align-items:baseline;gap:8px}
@@ -163,7 +165,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--gold);outline-of
 /* foto que ainda não existe: andorinha no lugar */
 .opc .preco .falta{color:#B0552F;font-size:11px}
 @media print{.opc .preco .falta{color:#B0552F}}
-.sem-foto{display:block;margin:64px auto 0;background:#F1EFEC url(img/andorinha.png) no-repeat center/34%}
+.sem-foto{display:block;width:100%;margin:76px 0 0;background:#F1EFEC url(img/andorinha.png) no-repeat center/22%}
 
 /* ===== tela de valores ===== */
 .form-top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
@@ -227,6 +229,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--gold);outline-of
       </div>
       <button class="vbtn" type="button" id="abrirValores">Valores ›</button>
     </div>
+    <p class="aviso-valores" id="avisoValores" hidden></p>
     <div class="campos" id="campos"></div>
     <div class="acoes">
       <button class="btn" type="button" id="baixar">Baixar PDF ›</button>
@@ -337,7 +340,71 @@ const R = (m,p,k,t,c,d,v,extra) => Object.assign({ m,p,k,t,c,d,v }, extra || {})
 /* Os valores NÃO ficam escritos aqui (este arquivo é público para quem souber o endereço).
    Eles moram só no banco do atelier, protegido pelo login. Para carregar a tabela pela primeira vez,
    use "Importar arquivo de valores" na tela Valores, com o arquivo valores-atelier.json que fica no seu computador. */
-const VALORES_ATELIER = [];
+/* Catálogo: tamanhos, certificados e descrições de cada opção (sem preços).
+   Os preços ficam só no banco do atelier e entram por cima destes dados. */
+const CATALOGO = [
+  {"m":"sechs","p":"natural","k":"18K","t":"40 pontos","c":"GIA","d":"Central de 40 pontos e seis acessórias de 1,5 ponto, em lapidação brilhante."},
+  {"m":"sechs","p":"natural","k":"18K","t":"30 pontos","c":"GIA","d":"Central de 30 pontos e seis acessórias de 1,5 ponto, em lapidação brilhante."},
+  {"m":"sechs","p":"natural","k":"18K","t":"25 pontos","c":"","d":"Central de 25 pontos e seis acessórias de 1,5 ponto, em lapidação brilhante."},
+  {"m":"sechs","p":"lab","k":"18K","t":"40 pontos","c":"","d":"Central de 40 pontos e seis acessórias de 1,5 ponto, em lapidação brilhante."},
+  {"m":"sechs","p":"moissanite","k":"18K","t":"4,5 mm","c":"GRA","d":"Central de 4,5 mm e seis acessórias de 1,5 mm, em lapidação brilhante."},
+  {"m":"sechs","p":"gema","k":"18K","t":"Paraíba 0,50 ct","c":"IBGM","d":"Turmalina paraíba central de 0,50 quilate e seis diamantes naturais acessórios de 1,5 ponto, em lapidação brilhante.","g":"Turmalina paraíba"},
+  {"m":"sechs-2","p":"moissanite","k":"10K","t":"4 mm","c":"GRA","d":"Central de 4 mm e seis acessórias de 1,5 mm, em lapidação brilhante."},
+  {"m":"sechs-2","p":"natural","k":"18K","t":"25 pontos","c":"","d":"Central de 25 pontos e seis acessórias de 1,5 ponto, em lapidação brilhante."},
+  {"m":"sechs-3","p":"natural","k":"18K","t":"40 pontos","c":"GIA","d":"Central de 40 pontos e seis acessórias, duas em lapidação marquise (navete) e quatro em lapidação brilhante."},
+  {"m":"sechs-3","p":"moissanite","k":"18K","t":"4,5 mm","c":"GRA","d":"Central de 4,5 mm e seis acessórias de 1,5 mm, duas em lapidação marquise (navete) e quatro em lapidação brilhante."},
+  {"m":"laub","p":"natural","k":"18K","t":"50 pontos","c":"GIA","d":"Central oval de 50 pontos e cerca de 18 acessórias de 1 ponto, em lapidação brilhante."},
+  {"m":"laub","p":"natural","k":"18K","t":"40 pontos","c":"GIA","d":"Central oval de 40 pontos e cerca de 18 acessórias de 1 ponto, em lapidação brilhante."},
+  {"m":"laub","p":"lab","k":"18K","t":"50 pontos","c":"","d":"Central oval de 50 pontos e cerca de 18 acessórias de 1 ponto, em lapidação brilhante."},
+  {"m":"laub","p":"moissanite","k":"18K","t":"4 x 6 mm","c":"GRA","d":"Central oval de 4 x 6 mm e cerca de 18 acessórias de 1,5 mm, em lapidação brilhante."},
+  {"m":"laub","p":"moissanite","k":"10K","t":"4 x 6 mm","c":"GRA","d":"Central oval de 4 x 6 mm e cerca de 18 acessórias de 1,5 mm, em lapidação brilhante."},
+  {"m":"laub-brilhante","p":"moissanite","k":"18K","t":"5 mm","c":"GRA","d":"Central de 5 mm e cerca de 18 acessórias de 1,5 mm, em lapidação brilhante."},
+  {"m":"laub-brilhante","p":"moissanite","k":"10K","t":"5 mm","c":"GRA","d":"Central de 5 mm e cerca de 18 acessórias de 1,5 mm, em lapidação brilhante."},
+  {"m":"ziel","p":"natural","k":"18K","t":"30 pontos","c":"GIA","d":"Central oval de 30 pontos e quatro marquises (navetes) de cerca de 2,5 pontos."},
+  {"m":"ziel","p":"moissanite","k":"18K","t":"3 x 5 mm","c":"GRA","d":"Central oval de 3 x 5 mm e quatro marquises (navetes) de 1,5 x 3 mm."},
+  {"m":"vier","p":"natural","k":"18K","t":"40 pontos","c":"GIA","d":"Central de 40 pontos e quatro acessórias, duas de 1,5 ponto e duas de 1 ponto, em lapidação brilhante."},
+  {"m":"vier","p":"moissanite","k":"18K","t":"4,5 mm","c":"GRA","d":"Central de 4,5 mm e quatro acessórias, duas de 1,5 mm e duas de 1 mm, em lapidação brilhante."},
+  {"m":"glanz","p":"natural","k":"18K","t":"30 pontos","c":"GIA","d":"Central oval de 30 pontos, duas marquises (navetes) de cerca de 2,5 pontos e quatro brilhantes de cerca de 1,5 ponto."},
+  {"m":"glanz","p":"moissanite","k":"18K","t":"4 x 6 mm","c":"GRA","d":"Central oval de 4 x 6 mm, duas marquises (navetes) de 2 x 4 mm e quatro brilhantes de 1,5 mm."},
+  {"m":"glanz","p":"gema","k":"18K","t":"Safira rosa 3 x 5 mm","c":"","d":"Safira rosa oval central de 3 x 5 mm e seis moissanites acessórias.","g":"Safira rosa"},
+  {"m":"glanz-brilhante","p":"natural","k":"18K","t":"30 pontos","c":"GIA","d":"Central de 30 pontos, duas marquises (navetes) de cerca de 2,5 pontos e quatro brilhantes de cerca de 1 ponto."},
+  {"m":"glanz-brilhante","p":"natural","k":"18K","t":"20 pontos","c":"","d":"Central de 20 pontos, duas marquises (navetes) de cerca de 2,5 pontos e quatro brilhantes de cerca de 1 ponto."},
+  {"m":"glanz-brilhante","p":"moissanite","k":"18K","t":"4 mm","c":"GRA","d":"Central de 4 mm, duas marquises (navetes) de 1,5 x 3 mm e quatro brilhantes de 1,5 mm."},
+  {"m":"flugel","p":"natural","k":"18K","t":"80 pontos","c":"GIA","d":"Central oval de 80 pontos e duas gotas de 25 pontos."},
+  {"m":"flugel","p":"lab","k":"18K","t":"80 pontos","c":"","d":"Central oval de 80 pontos e duas gotas de 25 pontos."},
+  {"m":"flugel","p":"moissanite","k":"18K","t":"5 x 7 mm","c":"GRA","d":"Central oval de 5 x 7 mm e duas gotas de 3 x 5 mm."},
+  {"m":"flamme","p":"natural","k":"18K","t":"1 quilate","c":"GIA","d":"Pedra de 1 quilate, em lapidação marquise (navete)."},
+  {"m":"flamme","p":"lab","k":"18K","t":"1 quilate","c":"IGI","d":"Pedra de 1 quilate, em lapidação marquise (navete)."},
+  {"m":"flamme","p":"moissanite","k":"18K","t":"5 x 10 mm","c":"GRA","d":"Pedra de 5 x 10 mm, em lapidação marquise (navete)."},
+  {"m":"einzig","p":"natural","k":"18K","t":"80 pontos","c":"GIA","d":"Pedra oval de 80 pontos."},
+  {"m":"einzig","p":"lab","k":"18K","t":"1 quilate","c":"IGI","d":"Pedra oval de 1 quilate."},
+  {"m":"einzig","p":"moissanite","k":"18K","t":"5 x 7 mm","c":"GRA","d":"Pedra oval de 5 x 7 mm."},
+  {"m":"kurven","p":"natural","k":"18K","t":"15 pontos","c":"","d":"Central de 15 pontos, em lapidação brilhante."},
+  {"m":"kurven","p":"moissanite","k":"18K","t":"3,5 mm","c":"GRA","d":"Central de 3,5 mm, em lapidação brilhante."},
+  {"m":"drei-steine","p":"natural","k":"18K","t":"15 pontos","c":"","d":"Central de 15 pontos e duas laterais de 6 pontos, em lapidação brilhante."},
+  {"m":"drei-steine","p":"moissanite","k":"18K","t":"3,5 mm","c":"GRA","d":"Central de 3,5 mm e duas laterais de 2 mm, em lapidação brilhante."},
+  {"m":"drei-steine","p":"moissanite","k":"10K","t":"3,5 mm","c":"GRA","d":"Central de 3,5 mm e duas laterais de 2 mm, em lapidação brilhante."},
+  {"m":"wellen","p":"natural","k":"18K","t":"10 pontos","c":"","d":"Central de 10 pontos, em lapidação brilhante."},
+  {"m":"wellen","p":"moissanite","k":"18K","t":"3 mm","c":"GRA","d":"Central de 3 mm, em lapidação brilhante."},
+  {"m":"wellen","p":"moissanite","k":"10K","t":"3 mm","c":"GRA","d":"Central de 3 mm, em lapidação brilhante."},
+  {"m":"klassiker","p":"natural","k":"18K","t":"20 pontos","c":"","d":"Pedra de 20 pontos, em lapidação brilhante."},
+  {"m":"klassiker","p":"moissanite","k":"18K","t":"4 mm","c":"GRA","d":"Pedra de 4 mm, em lapidação brilhante."},
+  {"m":"klassiker","p":"moissanite","k":"10K","t":"4 mm","c":"GRA","d":"Pedra de 4 mm, em lapidação brilhante."},
+  {"m":"lidi","p":"natural","k":"18K","t":"10 pontos","c":"","d":"Central de 10 pontos, em lapidação brilhante."},
+  {"m":"lidi","p":"moissanite","k":"18K","t":"3 mm","c":"GRA","d":"Central de 3 mm, em lapidação brilhante."},
+  {"m":"lidi","p":"moissanite","k":"10K","t":"3 mm","c":"GRA","d":"Central de 3 mm, em lapidação brilhante."},
+  {"m":"luana","p":"natural","k":"18K","t":"20 pontos","c":"","d":"Pedra de 20 pontos, em lapidação brilhante."},
+  {"m":"luana","p":"moissanite","k":"18K","t":"4 mm","c":"GRA","d":"Pedra de 4 mm, em lapidação brilhante."},
+  {"m":"meer","p":"gema","k":"18K","t":"Safira 4 x 6 mm","c":"","d":"Safira oval central de 4 x 6 mm e cerca de 16 diamantes de 1 ponto, em lapidação brilhante.","g":"Safira azul"},
+  {"m":"aliancas","p":"anat","k":"18K","t":"2,5 mm","c":"","d":"Par de alianças com 2,5 mm de largura e perfil anatômico, abaulado por fora, para mais conforto no dia a dia."},
+  {"m":"aliancas","p":"anat","k":"18K","t":"3,5 mm","c":"","d":"Par de alianças com 3,5 mm de largura e perfil anatômico, abaulado por fora, para mais conforto no dia a dia."},
+  {"m":"aliancas","p":"anat","k":"18K","t":"3,5 mm","c":"","d":"Par de alianças com 3,5 mm de largura e perfil anatômico, abaulado por fora, para mais conforto no dia a dia.","tom":"branco"},
+  {"m":"aliancas","p":"anat","k":"18K","t":"5,5 mm","c":"","d":"Par de alianças com 5,5 mm de largura, 1,35 mm de altura e perfil anatômico."},
+  {"m":"aliancas","p":"anat","k":"18K","t":"7 mm","c":"","d":"Par de alianças com 7 mm de largura, 1,35 mm de altura e perfil anatômico."},
+  {"m":"aliancas","p":"reto","k":"18K","t":"2,5 mm","c":"","d":"Par de alianças com 2,5 mm de largura e interior reto."},
+  {"m":"aliancas","p":"reto","k":"18K","t":"3,5 mm","c":"","d":"Par de alianças com 3,5 mm de largura e interior reto."},
+  {"m":"aliancas","p":"cravejada","k":"18K","t":"Arabesco 3 mm","c":"","d":"Par de alianças com 3 mm de largura: uma lisa e a outra trabalhada em desenho entrelaçado (arabesco), cravejada com 5 moissanites de 1,5 mm, em lapidação brilhante."}
+];
 
 /* ===== utilidades ===== */
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -379,6 +446,7 @@ const firebaseConfig = {
 /* inicia o Firebase já na abertura da página: o login (acesso.js) precisa dele pronto */
 if (window.firebase && firebase.initializeApp && !firebase.apps.length) firebase.initializeApp(firebaseConfig);
 let docValores = null, timerNuvem = null;
+const avisoValores = txt => { const a = document.getElementById('avisoValores'); if (!a) return; a.textContent = txt || ''; a.hidden = !txt; };
 const statusNuvem = (txt, tipo) => { const s = document.getElementById('vStatus'); if (s) { s.textContent = txt; s.className = 'status' + (tipo ? ' ' + tipo : ''); } };
 const limpo = lista => JSON.parse(JSON.stringify(lista));
 function enviarNuvem() {
@@ -399,7 +467,8 @@ function iniciarNuvem() {
   docValores = firebase.firestore().collection('proposta_valores').doc('tabela');
   docValores.onSnapshot(snap => {
     if (snap.metadata.hasPendingWrites) return;
-    if (!snap.exists || !Array.isArray(snap.data().itens)) { statusNuvem('O banco ainda não tem a tabela. Use "Importar arquivo de valores" uma vez.', 'erro'); return; }
+    if (!snap.exists || !Array.isArray(snap.data().itens) || !snap.data().itens.length) { statusNuvem('O banco ainda não tem a tabela. Use "Importar arquivo de valores" uma vez.', 'erro'); avisoValores('Os preços ainda não foram carregados. Toque em Valores › Importar arquivo de valores e escolha o valores-atelier.json. É só uma vez.'); return; }
+    avisoValores('');
     VALORES = comId(snap.data().itens);
     guardar('proposta-valores-v1', VALORES);
     /* opções que ainda estavam sem valor (ex.: abriu antes de carregar o banco) ganham o valor agora */
@@ -409,9 +478,15 @@ function iniciarNuvem() {
     statusNuvem('Sincronizado com o banco do atelier: vale para você e para o Tiago, no computador e no celular.', 'ok');
     const p = document.getElementById('vpainel');
     if (p && p.classList.contains('on')) { if (vcorpo.contains(document.activeElement)) pendente = true; else desenharValores(); }
-  }, e => { console.error(e); statusNuvem('Não consegui ler o banco (' + (e.code || 'erro') + '). Usando os valores deste aparelho.', 'erro'); });
+  }, e => { console.error(e); statusNuvem('Não consegui ler o banco (' + (e.code || 'erro') + '). Usando os valores deste aparelho.', 'erro'); if (!VALORES.length) avisoValores('Não consegui ler os preços do banco do atelier. Confira a internet e recarregue a página.'); });
 }
-const refsDe = (md, p) => VALORES.filter(r => r.m === md.modelo && r.p === p && r.k === md.quilate);
+const mesma = (a, b) => a.m === b.m && a.p === b.p && a.k === b.k && a.t === b.t && (a.tom || '') === (b.tom || '');
+/* junta o catálogo (descrições) com os preços do banco; o que foi criado só no banco também entra */
+const fontes = () => [
+  ...CATALOGO.map(c => { const r = VALORES.find(x => mesma(c, x)); return r ? { ...c, ...r, d: r.d || c.d, c: r.c || c.c } : { ...c, v: null }; }),
+  ...VALORES.filter(r => !CATALOGO.some(c => mesma(c, r)))
+];
+const refsDe = (md, p) => fontes().filter(r => r.m === md.modelo && r.p === p && r.k === md.quilate);
 /* escolhe a referência: mesmo tamanho se houver, senão a primeira; prefere a da tonalidade quando existir */
 function refPara(md, o, tam) {
   const lista = refsDe(md, o.pedra);
@@ -558,9 +633,9 @@ function paginas() {
     const grupos = []; for (let i = 0; i < Math.max(ops.length, 1); i += 3) grupos.push(ops.slice(i, i + 3));
     const ouroTxt = (ali ? 'Criadas sob medida em ouro ' : 'Criado sob medida em ouro ') + md.quilate + ' ' + TONS[md.tom];
     grupos.forEach((g, gi) => {
-      const tam = g.length <= 1 ? 300 : g.length === 2 ? 250 : 180;
+      const alt = g.length <= 1 ? 370 : g.length === 2 ? 300 : 186;
       const foto = fotoDe(md);
-      const img = foto ? `<div class="foto" role="img" aria-label="${esc(nomeAnel)}" style="width:${tam}px;height:${tam}px;background-image:url('${foto.replace(/'/g, '%27')}')"></div>` : `<div class="sem-foto" role="img" aria-label="${esc(nomeAnel)}" style="width:${tam}px;height:${tam}px"></div>`;
+      const img = foto ? `<div class="foto" role="img" aria-label="${esc(nomeAnel)}" style="height:${alt}px;background-image:url('${foto.replace(/'/g, '%27')}')${g.length >= 3 && foto.startsWith('fotos/') ? ';background-size:auto 150%' : ''}"></div>` : `<div class="sem-foto" role="img" aria-label="${esc(nomeAnel)}" style="height:${alt}px"></div>`;
       out.push(`<section class="page modelo-pg">
         <div class="topo"><img src="img/logo.png" alt="Spielvogel"></div>
         ${gi === 0 ? `${img}
@@ -717,7 +792,11 @@ bBaixar.addEventListener('click', async () => {
     for (let i = 0; i < paginasEl.length; i++) {
       const c = await html2canvas(paginasEl[i], { scale: 2.4, backgroundColor: '#ffffff', useCORS: true, logging: false, scrollX: -window.scrollX, scrollY: -window.scrollY });
       if (i) pdf.addPage([540, 810], 'portrait');
-      pdf.addImage(c.toDataURL('image/jpeg', 0.9), 'JPEG', 0, 0, 540, 810);
+      /* corta 3px de cada borda: o html2canvas às vezes deixa um filete claro na beira */
+      const corte = 3, limpo2 = document.createElement('canvas');
+      limpo2.width = c.width; limpo2.height = c.height;
+      limpo2.getContext('2d').drawImage(c, corte, corte, c.width - corte * 2, c.height - corte * 2, 0, 0, c.width, c.height);
+      pdf.addImage(limpo2.toDataURL('image/jpeg', 0.9), 'JPEG', 0, 0, 540, 810);
     }
     const nome = ((S.nome || '').trim() || 'personalizada').replace(/[^\p{L}\p{N} _.-]/gu, '');
     pdf.save('Proposta ' + nome + ' - Atelier Tiago Spielvogel.pdf');
@@ -786,7 +865,8 @@ document.getElementById('vImportar').addEventListener('change', e => {
       const ok = Array.isArray(lista) && lista.length && lista.every(x => x && typeof x.m === 'string' && typeof x.p === 'string' && typeof x.k === 'string' && (x.v === null || typeof x.v === 'number'));
       if (!ok) throw new Error('formato');
       VALORES = comId(lista.map(x => ({ m: x.m, p: x.p, k: x.k, t: String(x.t || ''), c: String(x.c || ''), d: String(x.d || ''), v: x.v, ...(x.g ? { g: String(x.g) } : {}), ...(x.tom ? { tom: String(x.tom) } : {}) })));
-      salvarValores(); desenharValores();
+      salvarValores(); desenharValores(); avisoValores('');
+      S.modelos.forEach(md => md.opcoes.forEach(op => { if (!op.valor) aplicarRef(md, op, op.tam); })); tudo();
       statusNuvem('Arquivo importado: ' + VALORES.length + ' valores. Salvando no banco...');
     } catch (er) { statusNuvem('Esse arquivo não é a tabela de valores do gerador.', 'erro'); }
     e.target.value = '';
