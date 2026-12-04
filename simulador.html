@@ -306,6 +306,7 @@ function receberConversas(snap) {
     if (vazia >= 0) { estado.convs.splice(vazia, 1); if (estado.cur >= estado.convs.length) estado.cur = estado.convs.length - 1; }
   }
   abrirLeadDaUrl();
+  sincronizarPagamentos();
   if (mudou) { guardar(CHAVE, estado); tudoDeNovo(false); }
 }
 /* simulador.html?lead=ID (botão "Simulador" do CRM): abre a conversa daquele lead, ou começa uma nova ligada a ele */
@@ -323,6 +324,24 @@ function abrirLeadDaUrl() {
     else { const c = novaConversa(); ligarLead(c, l); estado.convs.push(c); i = estado.convs.length - 1; }
   }
   estado.cur = i; guardar(CHAVE, estado); agendarSync(conv()); tudoDeNovo(false);
+}
+/* pagamento confirmado no CRM: a conversa ligada a esse lead também fecha aqui, sem precisar marcar de novo */
+function sincronizarPagamentos() {
+  if (!LEADS.length || !colConv) return;
+  const u = firebase.auth().currentUser;
+  let mudou = false;
+  estado.convs.forEach(c => {
+    if (!c.leadId || c.semSyncPago) return;
+    const l = LEADS.find(x => x.id === c.leadId);
+    if (!l || !(l.pagamentoEm || ['em_producao', 'finalizadas'].includes(l.etapa))) return;
+    if ((c.fech || []).some(p => p.k === 'pago')) return;
+    c.fech = c.fech || [];
+    c.fech.push({ k: 'pago', em: l.pagamentoEm || hojeISO(), crm: true, enc: l.encomendaId ? 'pelo_crm' : '' });
+    c.atualizadoEm = new Date().toISOString();
+    colConv.doc(c.id).set({ leadId: c.leadId, telefone: c.telefone || '', nome: c.d.nome || '', conv: JSON.stringify(c), atualizadoEm: c.atualizadoEm, por: u ? u.email : '' }).catch(e => console.error('Conversa:', e));
+    mudou = true;
+  });
+  if (mudou) { guardar(CHAVE, estado); tudoDeNovo(false); }
 }
 /* muda a etapa do lead no CRM do mesmo jeito que o CRM faz (o histórico de follow-ups vai para o arquivo) */
 function moverEtapaLead(leadId, etapa, extra) {
@@ -385,13 +404,16 @@ function rodarFechamento(c) {
   for (const p of c.fech) {
     if (RESPOSTA[p.k]) saida.push({ t: 'cli', txt: RESPOSTA[p.k] });
     saida.push(...msgsFechamento(c, p.k, p.x));
-    if (FEITO[p.k]) saida.push({ t: 'feito', txt: `✓ ${FEITO[p.k]} · ${dataBR(p.em)}` });
+    if (FEITO[p.k]) saida.push({ t: 'feito', txt: `✓ ${FEITO[p.k]}${p.crm ? ' no CRM' : ''} · ${dataBR(p.em)}` });
     if (PROXIMO[p.k]) etapa = PROXIMO[p.k];
   }
   const no = FECH[etapa];
   let pe = '';
   if (etapa === 'fim') {
-    pe = `<p class="q">Fechamento concluído</p><p class="dica" style="margin:0">${c.leadId ? 'O lead foi para "Fechado, em produção" no CRM.' : 'Esta conversa não está ligada a um lead do CRM.'}</p>`;
+    const pago = c.fech.find(p => p.k === 'pago') || {};
+    const enc = pago.enc === 'erro' ? ' Não consegui criar a encomenda no painel. Abra o lead no CRM e use "Criar encomenda no painel".'
+      : pago.enc === 'criando' ? ' Criando a encomenda no painel...' : pago.crm ? ' O pagamento foi marcado no CRM e a encomenda foi junto para o painel.' : pago.enc && window.svEncomenda ? ' ' + svEncomenda.aviso({ situacao: pago.enc }) : '';
+    pe = `<p class="q">Fechamento concluído</p><p class="dica" style="margin:0">${c.leadId ? 'O lead foi para "Fechado, em produção" no CRM.' + enc : 'Esta conversa não está ligada a um lead do CRM, então a encomenda não entrou sozinha no painel.'}</p>`;
   } else {
     pe = `<p class="q">${esc(no.q)}</p>`;
     const ops = no.ops();
@@ -411,7 +433,14 @@ function avancarFechamento(c, k) {
   c.fech.push(passo);
   if (k === 'fechou') moverEtapaLead(c.leadId, 'venda_semi', { vendaFechadaEm: passo.em });
   if (k === 'dados' && passo.x) moverEtapaLead(c.leadId, 'venda_semi', { dataEnvio: passo.x });
-  if (k === 'pago') moverEtapaLead(c.leadId, 'em_producao', { pagamentoEm: passo.em });
+  if (k === 'pago') {
+    moverEtapaLead(c.leadId, 'em_producao', { pagamentoEm: passo.em });
+    if (c.leadId && window.svEncomenda) {
+      passo.enc = 'criando';
+      svEncomenda.criarDoLead(c.leadId, 'simulador').then(r => { passo.enc = r.situacao; salvar(); desenhar(false); })
+        .catch(e => { console.error('Encomenda:', e); passo.enc = 'erro'; salvar(); desenhar(false); });
+    }
+  }
   salvar(); desenhar(true);
 }
 
@@ -801,7 +830,7 @@ document.addEventListener('click', e => {
   if (t.id === 'criarLead') { criarLead(c); return; }
   if (t.id === 'desligarLead') { delete c.leadId; delete c.telefone; salvar(); tudoDeNovo(false); return; }
   if (t.id === 'voltar') {
-    if (c.fech && !c.fechOculto) { if (c.fech.length) c.fech.pop(); else delete c.fech; salvar(); desenhar(false); return; }
+    if (c.fech && !c.fechOculto) { if (c.fech.length) { const tirado = c.fech.pop(); if (tirado.crm) c.semSyncPago = true; } else delete c.fech; salvar(); desenhar(false); return; }
     if (c.extras && c.extras.length) c.extras.pop(); else c.h.pop(); salvar(); desenhar(false); return;
   }
   if (t.id === 'recomecar') { c.h = []; c.extras = []; delete c.fech; salvar(); desenhar(false); return; }
@@ -918,8 +947,9 @@ window.__svIniciarBanco = function () {
     bancoPronto = true;
     colConv = firebase.firestore().collection('simulador_conversas');
     firebase.firestore().collection('leads_crm').onSnapshot(snap => {
-      LEADS = snap.docs.map(d => ({ id: d.id, nome: d.data().nome || '', telefone: d.data().telefone || '', modelo: d.data().modelo || '' })).sort((a, b) => a.nome.localeCompare(b.nome));
+      LEADS = snap.docs.map(d => ({ id: d.id, nome: d.data().nome || '', telefone: d.data().telefone || '', modelo: d.data().modelo || '', etapa: d.data().etapa || '', pagamentoEm: d.data().pagamentoEm || '', encomendaId: d.data().encomendaId || '' })).sort((a, b) => a.nome.localeCompare(b.nome));
       abrirLeadDaUrl();
+      sincronizarPagamentos();
       const dl = $('lista-leads'); if (dl) dl.innerHTML = LEADS.map(x => `<option value="${esc(rotuloLead(x))}">`).join('');
       if (estado.convs.some(c => c.leadId)) desenharLado();
     }, e => console.error('Leads:', e));
@@ -940,6 +970,7 @@ desenhar(false);
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="encomendas-auto.js"></script>
 <script>window.__svIniciarBanco && window.__svIniciarBanco();</script>
 </body>
 </html>

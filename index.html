@@ -220,6 +220,11 @@
   .faixa.ambar { background: var(--alerta-ambar-bg); color: var(--alerta-ambar-tx); }
   .faixa.ok { background: var(--ok-bg); color: var(--ok-tx); }
   .faixa.neutro { background: var(--neutro-bg); color: var(--text-secondary); font-weight: 500; }
+  .selo-conferir { display: inline-flex; align-items: center; gap: 5px; align-self: flex-start; margin-top: 5px; padding: 2px 8px; white-space: nowrap; line-height: 1.5; border-radius: 999px; font-size: 11px; font-weight: 700; background: var(--alerta-ambar-bg); color: var(--alerta-ambar-tx); }
+  .selo-conferir::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+  .faixa-conferir { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; }
+  .faixa-conferir p { margin: 0; flex: 1 1 260px; font-weight: 500; line-height: 1.5; }
+  .faixa-conferir button { flex: none; }
 
   /* Materiais */
   .mat { position: relative; border: 1px solid var(--border); border-radius: var(--raio); padding: 12px 50px 12px 14px; margin-bottom: 10px; background: var(--bg-elevated-2); }
@@ -613,6 +618,13 @@ const ui = {
 /* ============================================================
    LEITURA DE CADA ENCOMENDA (cálculos)
    ============================================================ */
+/* Selo "Conferir dados": cartões criados sozinhos pelo CRM ou pelo simulador. Só a Lohana vê. */
+const EMAIL_CONFERE = "lohanazanetti@gmail.com";
+function ehQuemConfere() {
+  if (DEMO) return true;
+  try { const u = firebase.auth().currentUser; return !!u && String(u.email || "").toLowerCase() === EMAIL_CONFERE; } catch (e) { return false; }
+}
+function precisaConferir(c) { return !!c.conferirDados && ehQuemConfere(); }
 function statusDe(c) { return [APROV, AFAZER, PRONTA, PRE, EXEC, FIM].includes(c.status) ? c.status : APROV; }
 function arquivosDe(c) {
   return c.files
@@ -893,7 +905,7 @@ function bate(c) {
    VISÃO 1: QUADRO
    ============================================================ */
 function contagens() {
-  let comprar = 0, atrasadas = 0, apertando = 0, vencidas = 0, prontas = 0, avisar = 0;
+  let comprar = 0, atrasadas = 0, apertando = 0, vencidas = 0, prontas = 0, avisar = 0, conferir = 0;
   cards.forEach(c => {
     const i = info(c);
     if (i.ativo) { comprar += i.aComprar.length; if (i.compraAtrasada) atrasadas++; }
@@ -901,8 +913,9 @@ function contagens() {
     if (i.vencida) vencidas++;
     if (i.st === PRONTA) prontas++;
     if (avisoPendente(c)) avisar++;
+    if (precisaConferir(c)) conferir++;
   });
-  return { comprar, atrasadas, apertando, vencidas, prontas, avisar };
+  return { comprar, atrasadas, apertando, vencidas, prontas, avisar, conferir };
 }
 function bateFiltro(c, i) {
   switch (ui.filtro) {
@@ -910,6 +923,7 @@ function bateFiltro(c, i) {
     case "apertando": return i.apertando;
     case "vencidas": return i.vencida;
     case "prontas": return i.st === PRONTA;
+    case "conferir": return precisaConferir(c);
     default: return true;
   }
 }
@@ -919,11 +933,12 @@ function htmlAtencao(k) {
   if (k.comprar) chips.push(ch("compras", "vermelho", k.comprar + (k.comprar === 1 ? " item para comprar" : " itens para comprar") + (k.atrasadas ? " · " + k.atrasadas + (k.atrasadas === 1 ? " joia atrasada" : " joias atrasadas") : ""), true));
   if (k.apertando) chips.push(ch("apertando", "ambar", k.apertando + (k.apertando === 1 ? " prazo apertando" : " prazos apertando"), true));
   if (k.vencidas) chips.push(ch("vencidas", "forte", k.vencidas + (k.vencidas === 1 ? " vencida" : " vencidas")));
+  if (k.conferir) chips.push(ch("conferir", "ambar", k.conferir + (k.conferir === 1 ? " encomenda nova para conferir" : " encomendas novas para conferir"), true));
   if (k.prontas) chips.push(ch("prontas", "", k.prontas + (k.prontas === 1 ? " pronta para pré-produção" : " prontas para pré-produção")));
   if (k.avisar) chips.push('<button type="button" class="chip ouro" data-ir="posvenda">' + k.avisar + (k.avisar === 1 ? " cliente para avisar" : " clientes para avisar") + "</button>");
   if (!chips.length) chips.push('<span class="chip ok">Tudo em dia</span>');
   return '<section class="atencao" aria-label="Precisa de atenção hoje"><span class="atencao-titulo">Precisa de atenção hoje</span>' + chips.join("") +
-    (k.comprar || k.apertando || k.vencidas || k.prontas ? '<span class="atencao-dica">Toque para destacar no quadro</span>' : "") + "</section>";
+    (k.comprar || k.apertando || k.vencidas || k.prontas || k.conferir ? '<span class="atencao-dica">Toque para destacar no quadro</span>' : "") + "</section>";
 }
 function htmlLegenda() {
   return '<section class="legenda" aria-label="Legenda dos materiais"><b>Materiais:</b>' +
@@ -966,7 +981,7 @@ function htmlCard(c) {
 
   return '<article class="' + classes.join(" ") + '" draggable="' + (!qaAberto) + '" tabindex="0" data-id="' + c.id + '" aria-label="Abrir ' + esc(c.client || "encomenda") + '">' +
     '<div class="card-top">' + fotoMini(c, "card-foto") +
-    '<div class="card-txt"><span class="card-nome">' + esc(c.client || "Sem nome") + '</span><span class="card-sub">' + esc(c.model || "Sem modelo") + "</span>" + (c.investment ? '<span class="card-sub">' + valorTxt(c) + "</span>" : "") + "</div>" +
+    '<div class="card-txt"><span class="card-nome">' + esc(c.client || "Sem nome") + '</span><span class="card-sub">' + esc(c.model || "Sem modelo") + "</span>" + (c.investment ? '<span class="card-sub">' + valorTxt(c) + "</span>" : "") + (precisaConferir(c) ? '<span class="selo-conferir">Conferir dados</span>' : "") + "</div>" +
     (prazo ? '<span class="prazo ' + prazoCls + '">' + prazo + "</span>" : "") + "</div>" + etapas + mats + qa + meta + linha + "</article>";
 }
 function htmlQuickAdd(c) {
@@ -1304,7 +1319,8 @@ function htmlDetalhes(c) {
     if (rapido === '<div class="det-rapido"></div>') rapido = "";
   }
   const hojeIso = hoje();
-  return rapido + '<div class="grade2">' +
+  const conferir = c && precisaConferir(c) ? '<div class="faixa ambar faixa-conferir"><p>Este cartão entrou sozinho quando o pagamento foi confirmado' + (c.criadaAuto && c.criadaAuto.por === "simulador" ? " no simulador" : " no CRM") + '. Confira modelo, ouro, valor pago e data de entrega (as observações trazem a pedra e a proposta). Ajuste o que precisar e toque em "Conferido".</p><button type="button" class="btn btn-solid" data-acao="conferido">Conferido</button></div>' : "";
+  return conferir + rapido + '<div class="grade2">' +
     '<div class="field"><label for="fCliente">Nome do cliente</label><input type="text" id="fCliente" value="' + esc(v.client) + '" placeholder="Ex: Caio Fernandes"></div>' +
     '<div class="field"><label for="fModelo">Modelo da joia</label><input type="text" id="fModelo" value="' + esc(v.model) + '" placeholder="Ex: Anel Ziel"></div>' +
     '<div class="field"><label id="lTipo">Tipo</label><div class="escolha" role="radiogroup" aria-labelledby="lTipo">' +
@@ -1368,6 +1384,7 @@ document.addEventListener("paste", e => {
   adicionarArquivos(itens.map(it => { const f = it.getAsFile(); return new File([f], "foto-colada.png", { type: f.type }); }));
 });
 async function salvarDetalhes() {
+  const conferiu = !ui.novo && ui.conferir; ui.conferir = false;
   const val = id => (document.getElementById(id).value || "").trim();
   const client = val("fCliente");
   if (!client) { toast("Preencha ao menos o nome do cliente"); document.getElementById("fCliente").focus(); return; }
@@ -1395,6 +1412,7 @@ async function salvarDetalhes() {
       const c = cardAberto();
       dados.dueDate = entrega ? entrega : APAGAR;
       dados.photos = APAGAR; dados.photoUrl = APAGAR;
+      if (conferiu) { dados.conferirDados = APAGAR; dados.conferidoEm = { d: hoje() }; }
       const tipoAntes = c.tipo || "catalogo";
       if (tipo !== tipoAntes) {
         const p3 = c.projeto3d || {};
@@ -1405,10 +1423,11 @@ async function salvarDetalhes() {
       }
       await store.atualizar(c.id, dados);
       ui.detSujo = false;
-      toast("Encomenda atualizada");
+      toast(conferiu ? "Dados conferidos" : "Encomenda atualizada");
+      if (conferiu) desenharCartao(true);
     }
   } catch (e) { console.error(e); toast("Erro ao salvar, tente de novo"); }
-  finally { if (btn.isConnected) { btn.disabled = false; btn.textContent = ui.novo ? "Criar encomenda" : "Salvar alterações"; } }
+  finally { if (btn && btn.isConnected) { btn.disabled = false; btn.textContent = ui.novo ? "Criar encomenda" : "Salvar alterações"; } }
 }
 
 /* ---------- Aba: Materiais ---------- */
@@ -1632,6 +1651,7 @@ document.addEventListener("click", async e => {
     case "pasta": ui.pastaAberta = !ui.pastaAberta; if (!ui.pastaAberta) ui.buscaFim = ""; desenhar(); break;
     case "fechar": fecharCartao(); break;
     case "salvarDet": salvarDetalhes(); break;
+    case "conferido": ui.conferir = true; salvarDetalhes(); break;
     case "excluir":
       if (await confirmar("Excluir esta encomenda? Essa ação não pode ser desfeita.", "Excluir")) { store.excluir(c.id).then(() => { ui.detSujo = false; fecharCartao(true); toast("Encomenda excluída"); }); }
       break;

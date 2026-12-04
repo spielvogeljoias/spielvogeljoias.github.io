@@ -14,6 +14,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="encomendas-auto.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
 
@@ -492,6 +493,11 @@
     <div class="field">
       <label for="campo-retorno">Retorno combinado para (opcional)</label>
       <input type="date" id="campo-retorno">
+    </div>
+
+    <div class="field" id="bloco-encomenda" style="display:none;">
+      <label>Encomenda no painel</label>
+      <div id="conteudo-encomenda"></div>
     </div>
 
     <div class="field" id="bloco-propostas" style="display:none;">
@@ -1158,6 +1164,7 @@ function trocarEtapa(lead, novaEtapa){
   arquivarFollowUps(lead, 'mudou de etapa');
   lead.etapa = novaEtapa;
   if (novaEtapa === 'cotacao_enviada') lead.propostaEm = hojeISO();
+  if (novaEtapa === 'em_producao' && !lead.pagamentoEm) lead.pagamentoEm = hojeISO();
   return tinhaFollowUp;
 }
 
@@ -1442,8 +1449,10 @@ function moverLeadParaColuna(lead, colunaId){
   }
 
   const estavaEncerrado = ehEncerrado(lead);
+  const etapaAntes = lead.etapa;
   const zerouFollowUp = trocarEtapa(lead, colunaId);
   persistirLead(lead);
+  if (colunaId === 'em_producao' && !ETAPAS_VENDA_FECHADA.includes(etapaAntes)) { aoConfirmarPagamento(lead); return; }
   if (estavaEncerrado) mostrarToast('Lead reaberto no funil');
   else if (zerouFollowUp) mostrarToast('Etapa mudou: o contador de follow-up recomeçou');
 }
@@ -1915,6 +1924,7 @@ function abrirModalNovo(){
   renderizarOrigemModal();
   renderizarAtendimentoModal();
   document.getElementById('bloco-propostas').style.display = 'none';
+  document.getElementById('bloco-encomenda').style.display = 'none';
   document.getElementById('campo-valor-estimado').value = '';
   document.getElementById('campo-potencial').checked = false;
   document.getElementById('campo-followup').value = '0';
@@ -1955,6 +1965,7 @@ function abrirModalEdicao(id){
   renderizarAtendimentoModal();
   const listaProps = propostasPorLead[lead.id] || [];
   document.getElementById('bloco-propostas').style.display = listaProps.length ? 'block' : 'none';
+  renderizarBlocoEncomenda(lead);
   document.getElementById('lista-propostas').innerHTML = listaProps.map(textoProposta).join('');
   document.getElementById('campo-valor-estimado').value = lead.valorEstimado || '';
   document.getElementById('campo-potencial').checked = !!lead.emPotencial;
@@ -2053,7 +2064,55 @@ function salvarLeadAtual(){
   if (lead.etapa === 'cotacao_enviada' && propostaForm) lead.propostaEm = propostaForm;
 
   persistirLead(lead);
+  if (base && base.etapa !== lead.etapa && lead.etapa === 'em_producao' && !ETAPAS_VENDA_FECHADA.includes(base.etapa)) {
+    aoConfirmarPagamento(lead);
+    fecharModal();
+    return;
+  }
   mostrarToast(avisoZerou ? 'Lead atualizado. Etapa nova, follow-up recomeçou do zero' : (idLeadAberto ? 'Lead atualizado' : 'Lead adicionado'));
+  fecharModal();
+}
+
+// ============================================================
+// ENCOMENDA NO PAINEL
+// Quando o pagamento é confirmado (lead vai para "Fechado, em produção"), o cartão da encomenda
+// entra sozinho no painel de encomendas, em "A fazer", com o selo "Conferir dados".
+// ============================================================
+function aoConfirmarPagamento(lead){
+  if (!window.svEncomenda) { mostrarToast('Lead em produção. O arquivo encomendas-auto.js não foi encontrado'); return; }
+  mostrarToast('Pagamento confirmado. Criando a encomenda no painel...');
+  svEncomenda.criarDoLead(lead.id, 'crm')
+    .then(r => { const t = svEncomenda.aviso(r); if (t) mostrarToast(t); })
+    .catch(e => { console.error('Encomenda:', e); alert('O lead foi para produção, mas não consegui criar a encomenda no painel: ' + e.message + '\nAbra o lead e use "Criar encomenda no painel".'); });
+}
+function renderizarBlocoEncomenda(lead){
+  const bloco = document.getElementById('bloco-encomenda');
+  const caixa = document.getElementById('conteudo-encomenda');
+  const fechado = ETAPAS_VENDA_FECHADA.includes(lead.etapa);
+  const quaseLa = lead.etapa === 'venda_semi' || lead.etapa === 'cotacao_enviada';
+  const estilo = 'font-size:13px;color:var(--text-secondary);margin:0 0 8px;line-height:1.5';
+  if (lead.encomendaId) {
+    caixa.innerHTML = '<p style="' + estilo + '">Encomenda criada no painel em ' + formatarData(lead.encomendaEm || '') + (lead.pagamentoEm ? ' (pagamento confirmado em ' + formatarData(lead.pagamentoEm) + ')' : '') + '.</p>' +
+      '<a class="btn-text" href="index.html" target="_blank" rel="noopener" style="padding-left:0">Abrir o painel de encomendas</a>';
+  } else if (fechado) {
+    caixa.innerHTML = '<p style="' + estilo + '">Este lead já está em produção, mas ainda não tem encomenda no painel.</p>' +
+      '<button type="button" class="btn" onclick="criarEncomendaManual()">Criar encomenda no painel</button>';
+  } else if (quaseLa) {
+    caixa.innerHTML = '<p style="' + estilo + '">Quando o pagamento cair, toque aqui: o lead vai para "Fechado, em produção" e a encomenda entra no painel.</p>' +
+      '<button type="button" class="btn" onclick="confirmarPagamentoModal()">Pagamento confirmado</button>';
+  } else { bloco.style.display = 'none'; return; }
+  bloco.style.display = 'block';
+}
+function confirmarPagamentoModal(){
+  if (!idLeadAberto) return;
+  if (!confirm('Confirmar o pagamento? O lead vai para "Fechado, em produção" e a encomenda entra no painel em "A fazer".')) return;
+  document.getElementById('campo-etapa').value = 'em_producao';
+  salvarLeadAtual();
+}
+function criarEncomendaManual(){
+  if (!idLeadAberto) return;
+  const lead = leads.find(l => l.id === idLeadAberto);
+  if (lead) aoConfirmarPagamento(lead);
   fecharModal();
 }
 
