@@ -90,6 +90,17 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--gold); outl
 .controles button { background: none; border: 0; color: var(--text-secondary); font: inherit; font-size: 13px; cursor: pointer; padding: 4px 0; text-decoration: underline; text-underline-offset: 3px; margin-right: 12px; }
 .controles button:hover { color: var(--gold); }
 .topo-mob { display: none; }
+/* lead do CRM, notas e fechamento */
+.lead-ok { font-size: 13px; color: #3E7A4E; margin: -6px 0 14px; line-height: 1.45; }
+.lead-ok a { color: inherit; }
+.lead-livre { font-size: 13px; color: var(--text-secondary); margin: -6px 0 14px; line-height: 1.45; }
+.anot { align-self: stretch; background: #FBF6F2; border-left: 3px solid var(--gold-soft); padding: 9px 14px; font-size: 14px; color: var(--text); line-height: 1.5; }
+.anot small { display: block; font-size: 10.5px; letter-spacing: .16em; text-transform: uppercase; color: var(--gold); font-weight: 600; margin-bottom: 2px; }
+.divisor { align-self: stretch; text-align: center; font-size: 11px; letter-spacing: .2em; text-transform: uppercase; color: var(--gold); font-weight: 600; border-top: 1px solid var(--gold-soft); padding-top: 10px; margin-top: 6px; }
+.feito { align-self: flex-end; font-size: 12px; color: #3E7A4E; }
+.linha-nota { display: flex; gap: 8px; margin-top: 12px; }
+.linha-nota input { flex: 1; max-width: none; }
+.pe .btn-fech { background: var(--gold); color: #fff; border: 1px solid var(--gold); }
 @media (max-width: 900px) {
   .app { grid-template-columns: 1fr; }
   .lado { position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--border); }
@@ -224,7 +235,185 @@ const novaConversa = () => ({ id: uid(), d: { entrada: '', nome: '', gen: 'm', p
 let estado = ler(CHAVE);
 if (!estado || !Array.isArray(estado.convs) || !estado.convs.length) estado = { cur: 0, convs: [novaConversa()] };
 const conv = () => estado.convs[estado.cur] || estado.convs[0];
-const salvar = () => guardar(CHAVE, estado);
+const salvar = () => { guardar(CHAVE, estado); agendarSync(conv()); };
+
+/* ===== ligação com o CRM (leads_crm) e histórico no banco (simulador_conversas) ===== */
+let LEADS = [], colConv = null, bancoPronto = false, leadDaUrl = new URLSearchParams(location.search).get('lead');
+const hojeISO = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+const somarDiasISO = (iso, n) => { const [a, m, d] = iso.split('-').map(Number); const t = new Date(a, m - 1, d + n); return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`; };
+const dataBR = iso => { if (!iso) return ''; const [a, m, d] = iso.split('-'); return `${d}/${m}`; };
+const telBonito = d => { d = String(d || '').replace(/\D/g, ''); if (!d) return ''; const x = d.startsWith('55') ? d.slice(2) : d; return x.length >= 10 ? `(${x.slice(0, 2)}) ${x.slice(2, x.length - 4)}-${x.slice(-4)}` : d; };
+const rotuloLead = l => [l.nome || 'Sem nome', telBonito(l.telefone)].filter(Boolean).join(' · ');
+const leadDe = c => c.leadId ? LEADS.find(l => l.id === c.leadId) : null;
+function blocoLead(c) {
+  const l = leadDe(c);
+  if (c.leadId) {
+    return `${campo('Lead no CRM', `<input type="text" value="${esc(l ? rotuloLead(l) : (c.d.nome || 'Lead do CRM'))}" disabled>`)}
+      <p class="lead-ok">Ligada ao CRM: a conversa fica salva no card do lead e abre em qualquer aparelho. <a href="leads.html">Ver no CRM</a> · <button type="button" id="desligarLead" class="x" style="border:0;background:none;padding:0;color:inherit;text-decoration:underline;cursor:pointer;font:inherit">desligar</button></p>`;
+  }
+  return `${campo('Lead no CRM (nome ou telefone)', `<input type="text" id="f-lead" list="lista-leads" placeholder="Comece a digitar o nome" autocomplete="off">`)}
+    <datalist id="lista-leads">${LEADS.map(x => `<option value="${esc(rotuloLead(x))}">`).join('')}</datalist>
+    <div class="duo">${campo('Telefone (para criar)', `<input type="text" id="f-tel" placeholder="(49) 99999-9999" autocomplete="off">`)}<label class="f"><span>&nbsp;</span><button class="btn-l" type="button" id="criarLead" style="width:100%">Criar lead</button></label></div>
+    <p class="lead-livre">Escolha o lead para salvar a conversa no CRM. Ainda não está lá? Preencha o nome do cliente e o telefone e toque em Criar lead.</p>`;
+}
+function ligarLead(c, l) {
+  c.leadId = l.id; c.telefone = l.telefone || '';
+  if (!String(c.d.nome || '').trim()) c.d.nome = l.nome || '';
+  if (estado.ocultas) estado.ocultas = estado.ocultas.filter(id => id !== c.id);
+}
+const etapaInicial = d => d.entrada === 'quest' || d.entrada === 'site' ? 'entendimento' : 'qualificacao';
+function criarLead(c) {
+  const nome = String(c.d.nome || '').trim(), tel = String(($('f-tel') || {}).value || '').replace(/\D/g, '');
+  if (!nome) { $('f-nome') && $('f-nome').focus(); return; }
+  if (!bancoPronto) { alert('Ainda conectando ao banco. Tente de novo em alguns segundos.'); return; }
+  const telefone = tel && !tel.startsWith('55') ? '55' + tel : tel;
+  const existe = telefone && LEADS.find(l => l.telefone === telefone);
+  if (existe) { ligarLead(c, existe); salvar(); tudoDeNovo(false); return; }
+  const id = 'lead-' + Date.now() + '-' + Math.floor(Math.random() * 1000);
+  const origem = c.d.entrada === 'quest' ? { origemCat: 'site', origemDet: 'Questionário preenchido', origem: 'Site · Questionário preenchido' }
+    : c.d.entrada === 'site' ? { origemCat: 'site', origemDet: 'Página de um modelo', origemModelo: (mod(c.d.modelo) || {}).nome || '', origem: 'Site · Página de um modelo' + ((mod(c.d.modelo) || {}).nome ? ': ' + mod(c.d.modelo).nome : '') }
+    : {};
+  const lead = { id, nome, telefone, dataEntrada: hojeISO(), etapa: etapaInicial(c.d), followUp: 0, followUps: [], contexto: '', retornoCombinado: '', atendimento: 'lohana', escalaFU: 8, observacoes: 'Criado pelo simulador.', ...origem };
+  if (['site', 'anuncio', 'valor'].includes(c.d.entrada) && mod(c.d.modelo)) lead.modelo = mod(c.d.modelo).nome;
+  firebase.firestore().collection('leads_crm').doc(id).set(lead).then(() => {
+    LEADS.push({ id, nome, telefone }); ligarLead(c, { id, nome, telefone }); salvar(); tudoDeNovo(false);
+  }).catch(e => alert('Não consegui criar o lead: ' + e.message));
+}
+let syncTimer = null;
+function agendarSync(c) {
+  if (!c || !c.leadId || !colConv) return;
+  c.atualizadoEm = new Date().toISOString();
+  clearTimeout(syncTimer);
+  syncTimer = setTimeout(() => {
+    const u = firebase.auth().currentUser;
+    colConv.doc(c.id).set({ leadId: c.leadId, telefone: c.telefone || '', nome: c.d.nome || '', conv: JSON.stringify(c), atualizadoEm: c.atualizadoEm, por: u ? u.email : '' })
+      .catch(e => console.error('Conversa:', e));
+  }, 600);
+}
+/* traz as conversas salvas no banco (de outro aparelho, ou depois de limpar o navegador) */
+function receberConversas(snap) {
+  let mudou = false;
+  snap.docs.forEach(doc => {
+    let r; try { r = JSON.parse(doc.data().conv); } catch (e) { return; }
+    if (!r || !r.id) return;
+    const i = estado.convs.findIndex(x => x.id === r.id);
+    if (i < 0) { if ((estado.ocultas || []).includes(r.id)) return; estado.convs.push(r); mudou = true; }
+    else if (String(r.atualizadoEm || '') > String(estado.convs[i].atualizadoEm || '')) { estado.convs[i] = r; mudou = true; }
+  });
+  /* uma conversa vazia sobrando no começo some quando chegam as do banco */
+  if (mudou && estado.convs.length > 1) {
+    const vazia = estado.convs.findIndex(x => !x.d.entrada && !x.d.nome && !x.leadId && !(x.extras || []).length && !x.fech);
+    if (vazia >= 0) { estado.convs.splice(vazia, 1); if (estado.cur >= estado.convs.length) estado.cur = estado.convs.length - 1; }
+  }
+  abrirLeadDaUrl();
+  if (mudou) { guardar(CHAVE, estado); tudoDeNovo(false); }
+}
+/* simulador.html?lead=ID (botão "Simulador" do CRM): abre a conversa daquele lead, ou começa uma nova ligada a ele */
+let urlTratada = false;
+function abrirLeadDaUrl() {
+  if (urlTratada || !leadDaUrl || !LEADS.length) return;
+  urlTratada = true;
+  const l = LEADS.find(x => x.id === leadDaUrl); if (!l) return;
+  if (estado.ocultas) estado.ocultas = estado.ocultas.filter(id => !estado.convs.some(c => c.id === id && c.leadId === l.id));
+  let i = estado.convs.findIndex(c => c.leadId === l.id);
+  const vazia = x => !x.d.entrada && !String(x.d.nome || '').trim() && !x.leadId && !(x.extras || []).length && !x.fech && !(x.h || []).length;
+  if (i < 0) {
+    i = estado.convs.findIndex(vazia);
+    if (i >= 0) ligarLead(estado.convs[i], l);
+    else { const c = novaConversa(); ligarLead(c, l); estado.convs.push(c); i = estado.convs.length - 1; }
+  }
+  estado.cur = i; guardar(CHAVE, estado); agendarSync(conv()); tudoDeNovo(false);
+}
+/* muda a etapa do lead no CRM do mesmo jeito que o CRM faz (o histórico de follow-ups vai para o arquivo) */
+function moverEtapaLead(leadId, etapa, extra) {
+  if (!leadId || !window.firebase || !firebase.firestore) return;
+  const ref = firebase.firestore().collection('leads_crm').doc(leadId);
+  ref.get().then(doc => {
+    if (!doc.exists) return;
+    const l = doc.data();
+    const ordem = ['qualificacao', 'entendimento', 'inspiracoes', 'desenho_3d', 'cotacao_enviada', 'venda_semi', 'em_producao', 'finalizadas'];
+    if (ordem.indexOf(l.etapa) >= ordem.indexOf(etapa)) { if (extra) ref.set(extra, { merge: true }); return; }
+    const arquivo = (l.followUps || []).length ? [...(l.followUpsArquivo || []), { etapa: l.etapa, motivo: 'mudou de etapa', arquivadoEm: hojeISO(), itens: l.followUps }] : (l.followUpsArquivo || []);
+    return ref.set({ etapa, followUps: [], followUp: 0, contexto: '', followUpsArquivo: arquivo, escalaFU: 8, ...(extra || {}) }, { merge: true });
+  }).catch(e => console.error('Etapa do lead:', e));
+}
+
+/* ===== fechamento (pode ser aberto a qualquer momento da conversa) ===== */
+const nomeModeloConv = c => {
+  const l = leadDe(c);
+  if (l && l.modelo) return /^(anel|aliança|alianças|projeto)/i.test(l.modelo) ? l.modelo : 'Anel ' + l.modelo;
+  if (['site', 'anuncio', 'valor'].includes(c.d.entrada) && mod(c.d.modelo)) return anel(c.d.modelo);
+  return '';
+};
+const DADOS_TERMO = 'Nome completo:\nCPF:\nWhatsApp:\nE-mail:\nEndereço:\nComplemento:\nBairro:\nCidade:\nUF:\nCEP:\nTamanho do dedo:\nForma de pagamento escolhida:';
+const FECH = {
+  inicio: { q: 'O cliente decidiu fechar?', ops: () => [{ k: 'fechou', r: 'Cliente quer fechar (venda fechada)' }] },
+  dados: { q: 'O cliente mandou os dados?', ops: () => [{ k: 'dados', r: 'Mandou os dados e enviei o termo', data: true }] },
+  termo: { q: 'E o termo?', ops: () => [{ k: 'assinou', r: 'Cliente assinou o termo' }, { k: 'muda', r: 'Pediu uma mudança no termo', fica: true, x: true }, { k: 'texto', r: 'Apontou um erro no texto do termo', fica: true }] },
+  assinou: { q: 'O Tiago assinou e o link foi enviado?', ops: () => [{ k: 'link', r: 'Tiago assinou e enviamos o link', parcelas: true }] },
+  link: { q: 'O pagamento foi confirmado?', ops: () => [{ k: 'pago', r: 'Pagamento confirmado' }] },
+  fim: { q: '', ops: () => [] },
+};
+function msgsFechamento(c, k, x) {
+  const n = nomeC(c.d), mdl = nomeModeloConv(c);
+  const doModelo = mdl ? `do seu ${mdl}` : 'da sua joia';
+  if (k === 'fechou') return [
+    { t: 'msg', txt: W(`Que alegria, ${n}! Vou te passar os dados que preciso para preencher o termo.`) },
+    { t: 'msg', txt: DADOS_TERMO },
+    { t: 'msg', txt: W('Assim que você preencher, faço o termo e te envio para assinatura digital.\n\nO tamanho do dedo pode deixar "a definir", sem problemas!') },
+  ];
+  if (k === 'dados') return [{ t: 'msg', txt: W(`Nosso prazo é de 30 dias, ${n}, então a data de envio da sua joia fica para ${x ? dataBR(x) : '[data]'}.\n\nAcabei de te enviar o termo pelo WhatsApp mesmo, via Autentique. Confere tudo com calma e, se estiver certo, é só assinar.`) }];
+  if (k === 'muda') return [
+    { t: 'msg', txt: W(`Vou ajustar o termo para ${x || '[mudança]'}.`) },
+    { t: 'msg', txt: W(`Acabei de enviar novamente, ${n}. Bloqueei o anterior e deixei só este, já com ${x || '[mudança]'}. Quando conseguir conferir, me avisa?`) },
+  ];
+  if (k === 'texto') return [{ t: 'msg', txt: W(`Tem razão, ${n}. Estamos tão acostumados a falar assim que passou despercebido. Vou ajustar agora, um momento.`) }];
+  if (k === 'assinou') return [{ t: 'msg', txt: W('Maravilha! O Tiago vai assinar aqui também e, em seguida, já te enviamos o link de pagamento. Te aviso!') }];
+  if (k === 'link') return [{ t: 'msg', txt: W(`${n}, o Tiago já assinou e acabamos de te enviar o link de pagamento. Ele já chega em ${x || '[X]'}x, então é só colocar os dados do cartão.`) }];
+  if (k === 'pago') return [
+    { t: 'msg', txt: W(`${n}, recebemos o seu pagamento! Muito obrigada pela confiança no nosso trabalho, de verdade 🤍\n\nEu e o Tiago ficamos muito felizes de fazer parte desse momento com você.`) },
+    { t: 'msg', txt: W(`Agora o seu projeto já entrou aqui no atelier! Nesses primeiros dias, o Tiago separa a pedra e organiza todos os materiais ${doModelo}. Depois vem a confecção, com os ajustes finais do projeto, a fundição e os acabamentos.\n\nVou te mandando notícias ao longo do caminho, combinado? Se tiver qualquer dúvida nesse meio tempo, é só me chamar por aqui 😊`) },
+  ];
+  return [];
+}
+const PROXIMO = { fechou: 'dados', dados: 'termo', assinou: 'assinou', link: 'link', pago: 'fim' };
+const RESPOSTA = { fechou: 'Quero fechar!', dados: '(manda os dados preenchidos)', muda: 'Quero mudar uma coisa no termo.', texto: 'Tem um erro no texto do termo.', assinou: 'Já assinei!', link: '', pago: '(manda o comprovante)' };
+const FEITO = { fechou: 'Venda fechada', dados: 'Termo enviado', assinou: 'Termo assinado pelo cliente', link: 'Link de pagamento enviado', pago: 'Pagamento confirmado' };
+function rodarFechamento(c) {
+  const saida = [{ t: 'div', txt: 'Fechamento' }];
+  let etapa = 'inicio';
+  for (const p of c.fech) {
+    if (RESPOSTA[p.k]) saida.push({ t: 'cli', txt: RESPOSTA[p.k] });
+    saida.push(...msgsFechamento(c, p.k, p.x));
+    if (FEITO[p.k]) saida.push({ t: 'feito', txt: `✓ ${FEITO[p.k]} · ${dataBR(p.em)}` });
+    if (PROXIMO[p.k]) etapa = PROXIMO[p.k];
+  }
+  const no = FECH[etapa];
+  let pe = '';
+  if (etapa === 'fim') {
+    pe = `<p class="q">Fechamento concluído</p><p class="dica" style="margin:0">${c.leadId ? 'O lead foi para "Fechado, em produção" no CRM.' : 'Esta conversa não está ligada a um lead do CRM.'}</p>`;
+  } else {
+    pe = `<p class="q">${esc(no.q)}</p>`;
+    const ops = no.ops();
+    if (ops.some(o => o.data)) pe += `<div class="linha" style="margin:0 0 10px"><label style="font-size:13px;color:var(--text-secondary)">Data de envio da joia</label><input type="date" id="fData" value="${somarDiasISO(hojeISO(), 30)}" style="max-width:180px"></div>`;
+    if (ops.some(o => o.parcelas)) pe += `<div class="linha" style="margin:0 0 10px"><label style="font-size:13px;color:var(--text-secondary)">Parcelas do link</label><input type="number" id="fParc" min="1" max="12" value="12" style="max-width:90px"></div>`;
+    if (ops.some(o => o.x)) pe += `<div class="linha" style="margin:0 0 10px"><label style="font-size:13px;color:var(--text-secondary)">Mudança pedida</label><input type="text" id="fMuda" placeholder="Ex.: ouro amarelo" style="max-width:260px"></div>`;
+    pe += `<div class="ops">${ops.map(o => `<button class="op${o.fica ? ' sec' : ''}" type="button" data-fk="${o.k}">${esc(o.r)}</button>`).join('')}</div>`;
+    if (!c.leadId) pe += '<p class="dica" style="margin:10px 0 0">Ligue a conversa a um lead do CRM (à esquerda) para as etapas mudarem sozinhas lá.</p>';
+  }
+  return { saida, pe };
+}
+function avancarFechamento(c, k) {
+  const passo = { k, em: hojeISO() };
+  if (k === 'dados') passo.x = ($('fData') || {}).value || '';
+  if (k === 'link') passo.x = ($('fParc') || {}).value || '';
+  if (k === 'muda') passo.x = (($('fMuda') || {}).value || '').trim();
+  c.fech.push(passo);
+  if (k === 'fechou') moverEtapaLead(c.leadId, 'venda_semi', { vendaFechadaEm: passo.em });
+  if (k === 'dados' && passo.x) moverEtapaLead(c.leadId, 'venda_semi', { dataEnvio: passo.x });
+  if (k === 'pago') moverEtapaLead(c.leadId, 'em_producao', { pagamentoEm: passo.em });
+  salvar(); desenhar(true);
+}
 
 /* ===== textos que mudam com os dados ===== */
 function saudacao(d) {
@@ -511,6 +700,7 @@ function desenharLado() {
   const c = conv(), d = c.d;
   $('perfis').innerHTML = PERFIS.map(p => `<button class="perfil" type="button" data-p="${p.id}" aria-pressed="${d.entrada === p.id}"><b>${esc(p.nome)}</b><span>${esc(p.sub)}</span></button>`).join('');
   let h = '<p class="rotulo">Dados desta conversa</p>';
+  h += blocoLead(c);
   h += campo('Nome do cliente', `<input type="text" id="f-nome" value="${esc(d.nome)}" autocomplete="off">`);
   h += `<div class="duo">${campo('Cliente', sel('f-gen', [['m', 'Ele'], ['f', 'Ela']], d.gen))}${campo('A joia é para', sel('f-para', [['ela', 'Ela'], ['ele', 'Ele']], d.para))}</div>`;
   h += `<div class="duo">${campo('Saudação', sel('f-saud', [['auto', 'Pelo horário'], 'Bom dia', 'Boa tarde', 'Boa noite'], d.saud))}${campo('Formato', sel('f-fmt', [['msg', 'Mensagem'], ['audio', 'Áudio']], d.fmt))}</div>`;
@@ -534,19 +724,22 @@ function desenharLado() {
     h += campo('Investimento', sel('f-invest', lst.map((x, i) => [i, x[0]]), d.invest));
   }
   h += `<p class="aviso" id="avisoValores"${valoresOk ? ' hidden' : ''}>Tabela de valores ainda não carregada. Sem ela, o simulador não compara o investimento com os modelos.</p>`;
-  $('dados').innerHTML = d.entrada ? h : '<p class="rotulo">Dados desta conversa</p><p class="dica">Escolha primeiro como o cliente chegou.</p>' + campo('Nome do cliente', `<input type="text" id="f-nome" value="${esc(d.nome)}" autocomplete="off">`);
+  $('dados').innerHTML = d.entrada ? h : '<p class="rotulo">Dados desta conversa</p>' + blocoLead(c) + '<p class="dica">Escolha como o cliente chegou para começar o roteiro. Se a conversa já começou fora daqui, você pode ir direto para o fechamento.</p>' + campo('Nome do cliente', `<input type="text" id="f-nome" value="${esc(d.nome)}" autocomplete="off">`);
 }
 
 function desenharConvs() {
   $('convs').innerHTML = estado.convs.map((c, i) => {
     const r = rodar(c), et = c.d.entrada ? (PERFIS.find(p => p.id === c.d.entrada) || {}).nome : 'Nova conversa';
-    return `<div class="cv${i === estado.cur ? ' on' : ''}"><button class="ab" type="button" data-c="${i}" aria-current="${i === estado.cur}"><b>${esc(c.d.nome || 'Cliente sem nome')}</b><small>${esc(et)}${r.ops.length ? '' : ' · proposta enviada'}</small></button>${estado.convs.length > 1 ? `<button class="x${armado === i ? ' certeza' : ''}" type="button" data-x="${i}" aria-label="Apagar a conversa">${armado === i ? 'Apagar?' : '×'}</button>` : ''}</div>`;
+    return `<div class="cv${i === estado.cur ? ' on' : ''}"><button class="ab" type="button" data-c="${i}" aria-current="${i === estado.cur}"><b>${esc(c.d.nome || 'Cliente sem nome')}</b><small>${esc(et)}${c.fech && c.fech.length ? ' · fechamento' : (c.d.entrada && !r.ops.length) ? ' · proposta enviada' : ''}${c.leadId ? ' · no CRM' : ''}</small></button>${estado.convs.length > 1 ? `<button class="x${armado === i ? ' certeza' : ''}" type="button" data-x="${i}" aria-label="Apagar a conversa">${armado === i ? 'Apagar?' : '×'}</button>` : ''}</div>`;
   }).join('') + '<button class="nova" type="button" id="nova">+ Nova conversa</button>';
 }
 
 function cartao(m, i) {
   if (m.t === 'cli') return `<div class="cli"><small>Cliente</small>${esc(m.txt)}</div>`;
   if (m.t === 'nota') return `<div class="nota">${m.txt}</div>`;
+  if (m.t === 'anot') return `<div class="anot"><small>Nota · ${esc(m.data || '')}</small>${esc(m.txt)}</div>`;
+  if (m.t === 'div') return `<div class="divisor">${esc(m.txt)}</div>`;
+  if (m.t === 'feito') return `<div class="feito">${esc(m.txt)}</div>`;
   const tipo = m.t === 'audio' ? 'Áudio para gravar' : m.t === 'ia' ? 'Resposta sugerida' : 'Mensagem';
   const vis = esc(m.txt).replace(/\*([^*\n]+)\*/g, '<b>$1</b>');
   return `<div class="msg ${m.t}"><p class="tipo"><span>${tipo}</span><button class="copiar" type="button" data-copiar="${i}">Copiar</button></p><div class="txt">${vis}</div></div>`;
@@ -556,11 +749,15 @@ let atual = null, armado = -1, armTimer = null;
 function desenhar(rolar) {
   const c = conv();
   atual = rodar(c);
-  const tudo = atual.saida.concat((c.extras || []).map(e => ({ t: e.t || 'ia', txt: e.txt })));
+  const fech = c.fech && !c.fechOculto ? rodarFechamento(c) : null;
+  const tudo = atual.saida.concat((c.extras || []).map(e => ({ t: e.t || 'ia', txt: e.txt, data: e.data })), fech ? fech.saida : []);
   atual.tudo = tudo;
-  $('chat').innerHTML = c.d.entrada ? tudo.map(cartao).join('') : '<div class="vazio"><h2>Nova conversa</h2><p>Escolha à esquerda como o cliente chegou para começar.</p></div>';
+  $('chat').innerHTML = (c.d.entrada || c.fech) ? tudo.map(cartao).join('') : '<div class="vazio"><h2>Nova conversa</h2><p>Escolha à esquerda como o cliente chegou para começar, ou vá direto para o fechamento.</p></div>';
   let pe = '';
-  if (c.d.entrada) {
+  if (fech) {
+    pe += fech.pe;
+    pe += '<div class="controles"><button type="button" id="voltar">Voltar um passo</button><button type="button" id="sairFech">Voltar ao roteiro</button></div>';
+  } else if (c.d.entrada) {
     const ops = atual.ops;
     if (ops.length) {
       pe += `<p class="q">${esc(atual.q || 'Como o cliente respondeu?')}</p>`;
@@ -571,8 +768,10 @@ function desenhar(rolar) {
     } else pe += '<p class="q">Fim do roteiro</p><p class="dica" style="margin:0">Daqui em diante, os follow-ups ficam no CRM (Leads). Para outra pergunta, use "Pergunta fora do roteiro".</p>';
     pe += '<div class="controles"><button type="button" id="voltar">Voltar uma resposta</button><button type="button" id="recomecar">Recomeçar esta conversa</button></div>';
   }
+  if (!fech) pe += `<div class="linha"><button class="btn-l btn-fech" type="button" id="abrirFech">Fechamento ›</button></div>`;
+  pe += `<div class="linha-nota"><input type="text" id="notaIn" placeholder="Nota rápida: o que foi falado fora do simulador"><button class="btn-l" type="button" id="notaBtn">Adicionar nota</button></div>`;
   $('peIn').innerHTML = pe;
-  $('pe').hidden = !c.d.entrada;
+  $('pe').hidden = false;
   desenharConvs();
   if (rolar) requestAnimationFrame(() => { const ult = $('chat').lastElementChild; if (ult) ult.scrollIntoView({ block: 'end', behavior: 'smooth' }); });
 }
@@ -595,13 +794,22 @@ document.addEventListener('click', e => {
     copiar(m.txt).then(ok => { t.textContent = ok ? 'Copiado' : 'Copie manualmente'; t.classList.toggle('ok', ok); setTimeout(() => { t.textContent = 'Copiar'; t.classList.remove('ok'); }, 1600); });
     return;
   }
-  if (t.id === 'voltar') { if (c.extras && c.extras.length) c.extras.pop(); else c.h.pop(); salvar(); desenhar(false); return; }
-  if (t.id === 'recomecar') { c.h = []; c.extras = []; salvar(); desenhar(false); return; }
+  if (t.dataset.fk) { avancarFechamento(c, t.dataset.fk); return; }
+  if (t.id === 'abrirFech') { c.fech = c.fech || []; delete c.fechOculto; salvar(); desenhar(true); return; }
+  if (t.id === 'sairFech') { if (!c.fech.length) delete c.fech; else c.fechOculto = true; salvar(); desenhar(false); return; }
+  if (t.id === 'notaBtn') { const v = $('notaIn').value.trim(); if (!v) { $('notaIn').focus(); return; } c.extras = c.extras || []; c.extras.push({ t: 'anot', txt: v, data: dataBR(hojeISO()) }); salvar(); desenhar(true); return; }
+  if (t.id === 'criarLead') { criarLead(c); return; }
+  if (t.id === 'desligarLead') { delete c.leadId; delete c.telefone; salvar(); tudoDeNovo(false); return; }
+  if (t.id === 'voltar') {
+    if (c.fech && !c.fechOculto) { if (c.fech.length) c.fech.pop(); else delete c.fech; salvar(); desenhar(false); return; }
+    if (c.extras && c.extras.length) c.extras.pop(); else c.h.pop(); salvar(); desenhar(false); return;
+  }
+  if (t.id === 'recomecar') { c.h = []; c.extras = []; delete c.fech; salvar(); desenhar(false); return; }
   if (t.id === 'nova') { estado.convs.push(novaConversa()); estado.cur = estado.convs.length - 1; tudoDeNovo(false); $('f-nome') && $('f-nome').focus(); return; }
   if (t.dataset.c !== undefined) { estado.cur = Number(t.dataset.c); armado = -1; tudoDeNovo(false); return; }
   if (t.dataset.x !== undefined) {
     const i = Number(t.dataset.x);
-    if (armado === i) { clearTimeout(armTimer); armado = -1; estado.convs.splice(i, 1); if (estado.cur >= estado.convs.length) estado.cur = estado.convs.length - 1; else if (estado.cur > i) estado.cur--; tudoDeNovo(false); return; }
+    if (armado === i) { clearTimeout(armTimer); armado = -1; const fora = estado.convs.splice(i, 1)[0]; if (fora && fora.leadId) { estado.ocultas = estado.ocultas || []; estado.ocultas.push(fora.id); } if (!estado.convs.length) estado.convs.push(novaConversa()); if (estado.cur >= estado.convs.length) estado.cur = estado.convs.length - 1; else if (estado.cur > i) estado.cur--; tudoDeNovo(false); return; }
     armado = i; desenharConvs(); clearTimeout(armTimer); armTimer = setTimeout(() => { armado = -1; desenharConvs(); }, 3000); return;
   }
   if (t.id === 'abreLado') { const f = $('lado').classList.toggle('fechado'); t.textContent = f ? 'Mostrar os dados' : 'Esconder os dados'; t.setAttribute('aria-expanded', String(!f)); return; }
@@ -609,6 +817,14 @@ document.addEventListener('click', e => {
 });
 function alertaGrade() { const g = $('grade'); if (g) { g.style.outline = '2px solid var(--danger)'; setTimeout(() => { g.style.outline = ''; }, 1200); } }
 const MAPA = { 'f-nome': 'nome', 'f-gen': 'gen', 'f-para': 'para', 'f-saud': 'saud', 'f-fmt': 'fmt', 'f-modelo': 'modelo', 'f-ouro': 'ouro', 'f-k': 'k', 'f-pedra': 'pedra', 'f-joia': 'joia', 'f-ocasiao': 'ocasiao', 'f-prazo': 'prazo', 'f-invest': 'invest' };
+document.addEventListener('change', e => {
+  if (e.target.id !== 'f-lead') return;
+  const c = conv(), txt = e.target.value.trim();
+  const l = LEADS.find(x => rotuloLead(x) === txt);
+  if (!l) return;
+  ligarLead(c, l); salvar(); tudoDeNovo(false);
+});
+document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'notaIn') { e.preventDefault(); $('notaBtn').click(); } });
 document.addEventListener('input', e => {
   const k = MAPA[e.target.id]; if (!k) return;
   conv().d[k] = k === 'invest' ? Number(e.target.value) : e.target.value;
@@ -699,6 +915,15 @@ window.__svIniciarBanco = function () {
   if (!window.svAcesso) return;
   svAcesso.liberado(() => {
     if (!firebase.firestore) return;
+    bancoPronto = true;
+    colConv = firebase.firestore().collection('simulador_conversas');
+    firebase.firestore().collection('leads_crm').onSnapshot(snap => {
+      LEADS = snap.docs.map(d => ({ id: d.id, nome: d.data().nome || '', telefone: d.data().telefone || '', modelo: d.data().modelo || '' })).sort((a, b) => a.nome.localeCompare(b.nome));
+      abrirLeadDaUrl();
+      const dl = $('lista-leads'); if (dl) dl.innerHTML = LEADS.map(x => `<option value="${esc(rotuloLead(x))}">`).join('');
+      if (estado.convs.some(c => c.leadId)) desenharLado();
+    }, e => console.error('Leads:', e));
+    colConv.onSnapshot(receberConversas, e => console.error('Conversas:', e));
     firebase.firestore().collection('proposta_valores').doc('tabela').onSnapshot(snap => {
       const itens = snap.exists && Array.isArray(snap.data().itens) ? snap.data().itens.filter(r => r && r.v) : [];
       if (!itens.length) return;

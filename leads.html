@@ -507,6 +507,7 @@
     <div class="modal-actions">
       <button class="btn-text btn-danger" id="btn-excluir" style="display:none;" onclick="excluirLeadAtual()">Excluir</button>
       <button class="btn-text" id="btn-respondeu" style="display:none;" onclick="clienteRespondeu()">Cliente respondeu</button>
+      <a class="btn-text" id="btn-simulador" style="display:none;" href="#">Abrir no simulador</a>
       <div style="flex:1;"></div>
       <button class="btn" onclick="fecharModal()">Cancelar</button>
       <button class="btn btn-solid" onclick="salvarLeadAtual()">Salvar</button>
@@ -1702,7 +1703,7 @@ function criarCard(lead, etapa, opcoes = {}){
     ${modo === 'followup' ? linhaFU : ''}
     ${modo === 'followup' ? tags.map(t => `<div class="tag-contexto">${esc(t)}</div>`).join('') : ''}
     <div class="linha-baixo">
-      ${link ? `<a class="telefone-link" href="${link}" target="_blank" rel="noopener" onclick="event.stopPropagation();">WhatsApp</a>` : '<span></span>'}
+      <a class="telefone-link" href="simulador.html?lead=${encodeURIComponent(lead.id)}" onclick="event.stopPropagation();">Simulador</a>
       <span class="marcadores">
         ${chipTiago}
         ${lead.emPotencial ? '<span class="marcador">Em potencial</span>' : ''}
@@ -1922,6 +1923,7 @@ function abrirModalNovo(){
   document.getElementById('campo-obs').value = '';
   document.getElementById('erro-nome').style.display = 'none';
   document.getElementById('btn-excluir').style.display = 'none';
+  document.getElementById('btn-simulador').style.display = 'none';
   document.getElementById('btn-respondeu').style.display = 'none';
   montarTimeline([], 0);
   atualizarVisibilidadeValorEstimado();
@@ -1962,6 +1964,9 @@ function abrirModalEdicao(id){
   document.getElementById('campo-obs').value = lead.observacoes || '';
   document.getElementById('erro-nome').style.display = 'none';
   document.getElementById('btn-excluir').style.display = 'inline-block';
+  const bSim = document.getElementById('btn-simulador');
+  bSim.style.display = 'inline-block';
+  bSim.href = 'simulador.html?lead=' + encodeURIComponent(id);
   document.getElementById('btn-respondeu').style.display = (lead.followUp > 0 && lead.etapa !== 'cancelado') ? 'inline-block' : 'none';
   montarTimeline(lead.followUps, Number(lead.followUp) || 0);
   atualizarVisibilidadeValorEstimado();
