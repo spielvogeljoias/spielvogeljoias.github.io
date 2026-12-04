@@ -1002,6 +1002,7 @@ async function registrarProposta(tipo) {
       const m = modeloPor(md.modelo);
       return {
         modelo: m ? m.nome : (md.nomeLivre || 'Projeto exclusivo'), quilate: md.quilate, tom: TONS[md.tom] || md.tom,
+        foto: !md.foto && fotoDe(md) ? 'proposta/' + fotoDe(md) : '',
         opcoes: md.opcoes.map(o => { const v = lerValor(o.valor); return { pedra: nomeOp(md, o), desc: o.desc || '', cert: o.cert || '', valor: v || null, parcela: v ? parcela(v, n) : null }; }),
       };
     });
