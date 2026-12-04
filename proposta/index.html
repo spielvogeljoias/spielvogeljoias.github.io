@@ -97,14 +97,15 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--gold);outline-of
 .capa-txt .data{font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:#D6D1CB}
 
 /* o atelier */
-.atelier .foto{width:100%;height:300px;background:url(fotos/tiago-rosto.jpg) center 28%/cover no-repeat}
-.atelier .corpo{padding:32px 48px 0}
+.atelier{display:flex;flex-direction:column}
+.atelier .foto{width:100%;flex:1 1 auto;min-height:300px;background:url(fotos/tiago-rosto.jpg) center 22%/cover no-repeat}
+.atelier .corpo{flex:none;padding:32px 48px 78px}
 .atelier h2{margin-bottom:16px}
 .atelier .sub{margin-top:20px;padding-top:18px;border-top:1px solid var(--line)}
 .atelier .sub .label{margin-bottom:8px}
 
 /* modelo */
-.modelo-pg .foto{display:block;width:100%;margin:76px 0 0;background:#E2E2E2 center/cover no-repeat}
+.modelo-pg .foto{display:block;width:100%;margin:76px 0 0;background:#E2E2E2 center/cover no-repeat;background-color:#E2E2E2}
 .verbete{padding:16px 48px 0}
 .verbete .nome{font-family:"Playfair Display",Georgia,serif;font-size:40px;line-height:1;font-weight:400}
 .verbete .linha2{margin-top:8px;font-size:14px;color:var(--soft);display:flex;flex-wrap:wrap;align-items:baseline;gap:8px}
@@ -591,6 +592,15 @@ function formOpcao(md, o, j) {
 }
 
 /* ===== páginas ===== */
+// Foto do anel sempre inteira. Com 1 ou 3 opções fica como já era; com 2 opções o anel é reduzido para caber inteiro.
+// Fotos anexadas na hora (projeto personalizado) cabem inteiras, com o cinza preenchendo o que sobrar.
+const tamFoto = (foto, alt) => {
+  if (!String(foto).startsWith('fotos/')) return 'contain';
+  if (alt >= 370) return 'cover';
+  if (alt < 200) return 'auto 150%';
+  const lado = Math.round(Math.min(540, alt / 0.78));
+  return `${lado}px ${lado}px`;
+};
 const rodape = n => `<div class="rodape"><span>Atelier Tiago Spielvogel</span><span>${String(n).padStart(2, '0')}</span></div>`;
 const fotoDe = md => { const m = modeloPor(md.modelo); if (md.foto) return md.foto; if (!m) return ''; const f = m.cores[md.tom] || m.cores.amarelo || Object.values(m.cores)[0]; return f ? 'fotos/modelos/' + f : ''; };
 const nomeOp = (md, o) => (o.pedra === 'gema' || o.pedra === 'outra') ? (o.gema || tiposDe(md)[o.pedra]) : ehAli(md) ? (tiposDe(md)[o.pedra] + (o.tam ? ', ' + o.tam : '')) : PEDRAS[o.pedra];
@@ -638,7 +648,7 @@ function paginas() {
     grupos.forEach((g, gi) => {
       const alt = g.length <= 1 ? 370 : g.length === 2 ? 300 : 186;
       const foto = fotoDe(md);
-      const img = foto ? `<div class="foto" role="img" aria-label="${esc(nomeAnel)}" style="height:${alt}px;background-image:url('${foto.replace(/'/g, '%27')}')${g.length >= 3 && foto.startsWith('fotos/') ? ';background-size:auto 150%' : ''}"></div>` : `<div class="sem-foto" role="img" aria-label="${esc(nomeAnel)}" style="height:${alt}px"></div>`;
+      const img = foto ? `<div class="foto" role="img" aria-label="${esc(nomeAnel)}" style="height:${alt}px;background-image:url('${foto.replace(/'/g, '%27')}');background-size:${tamFoto(foto, alt)}"></div>` : `<div class="sem-foto" role="img" aria-label="${esc(nomeAnel)}" style="height:${alt}px"></div>`;
       out.push(`<section class="page modelo-pg">
         <div class="topo"><img src="img/logo.png" alt="Spielvogel"></div>
         ${gi === 0 ? `${img}
