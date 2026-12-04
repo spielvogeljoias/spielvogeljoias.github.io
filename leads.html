@@ -281,7 +281,33 @@
   .resumo-fu .item .valor { font-family: var(--font-display); font-size: 28px; line-height: 1; font-weight: 400; color: var(--text); }
   .resumo-fu .item .rotulo { font-size: 11.5px; color: var(--text-secondary); }
 
+  /* ---------- Origem, atendimento e reunião ---------- */
+  .chips-sel { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip-sel {
+    background: var(--bg-elevated-2); border: 1px solid var(--border); color: var(--text-secondary);
+    font-family: var(--font-body); font-size: 12.5px; padding: 6px 12px; border-radius: 999px; cursor: pointer;
+  }
+  .chip-sel:hover { border-color: var(--gold-soft); color: var(--text); }
+  .chip-sel.ativo { background: var(--gold); border-color: var(--gold); color: var(--on-gold); }
+  .chip-sel.novo { border-style: dashed; }
+  .sub-origem { margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--border); }
+  .sub-origem .dica-sub { font-size: 11.5px; color: var(--text-muted); margin-bottom: 6px; }
+  .linha-novo { display: flex; gap: 6px; margin-top: 8px; }
+  .linha-novo input { flex: 1; }
+  .linha-tres { display: grid; grid-template-columns: 1.4fr 1fr 1fr; gap: 8px; }
+  .linha-dois { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .bloco-reuniao { margin-top: 10px; }
+  .card .chip-tiago { font-size: 10px; font-weight: 700; color: #fff; background: #8f6cb0; padding: 1px 7px; border-radius: 999px; white-space: nowrap; }
+  .card .linha-info { font-size: 11px; color: var(--text-secondary); margin-top: 3px; }
+  .card .linha-alerta { font-size: 11px; font-weight: 700; color: #b5502f; margin-top: 3px; }
+  .card .linha-ok { font-size: 11px; color: #3d8a63; margin-top: 3px; }
+  .card .linha-validade { font-size: 11px; margin-top: 3px; font-weight: 600; }
+  .validade-ok { color: #3d8a63; }
+  .validade-perto { color: #b5822a; }
+  .validade-vencida { color: #b5502f; }
+
   @media (max-width: 600px) {
+    .linha-tres, .linha-dois { grid-template-columns: 1fr; }
     main { padding: 14px; }
     .timeline { grid-template-columns: 1fr; }
     .coluna { flex-basis: 178px; }
@@ -378,8 +404,49 @@
     </div>
 
     <div class="field">
-      <label for="campo-origem">Anel / criativo de origem</label>
-      <select id="campo-origem"></select>
+      <label>De onde veio</label>
+      <div class="chips-sel" id="origem-cats"></div>
+      <div id="origem-detalhe"></div>
+    </div>
+
+    <div class="field">
+      <label>Atendimento</label>
+      <div class="chips-sel" id="atendimento-chips"></div>
+      <div class="bloco-reuniao linha-dois" id="bloco-reuniao" style="display:none;">
+        <div>
+          <label for="campo-reuniao-status">Reunião com o Tiago</label>
+          <select id="campo-reuniao-status">
+            <option value="">Ainda não agendada</option>
+            <option value="agendada">Reunião agendada</option>
+            <option value="realizada">Reunião realizada</option>
+          </select>
+        </div>
+        <div>
+          <label for="campo-reuniao-data">Data da reunião</label>
+          <input type="date" id="campo-reuniao-data">
+        </div>
+      </div>
+    </div>
+
+    <div class="field">
+      <label>Joia (opcional)</label>
+      <div class="linha-tres">
+        <input type="text" id="campo-modelo" list="lista-modelos" placeholder="Modelo">
+        <select id="campo-pedra">
+          <option value="">Pedra</option>
+          <option>Diamante natural</option>
+          <option>Lab grown</option>
+          <option>Moissanite</option>
+          <option>Outra gema</option>
+        </select>
+        <select id="campo-tom">
+          <option value="">Tonalidade</option>
+          <option>Ouro amarelo</option>
+          <option>Ouro branco</option>
+          <option>Ouro rosé</option>
+        </select>
+      </div>
+      <datalist id="lista-modelos"></datalist>
     </div>
 
     <div class="field">
@@ -390,6 +457,11 @@
     <div class="field" id="linha-valor-estimado" style="display:none;">
       <label for="campo-valor-estimado">Valor estimado (R$)</label>
       <input type="text" id="campo-valor-estimado" placeholder="Ex: R$ 3.200,00">
+    </div>
+
+    <div class="field" id="linha-proposta" style="display:none;">
+      <label for="campo-proposta-em">Proposta enviada em (vale 10 dias)</label>
+      <input type="date" id="campo-proposta-em">
     </div>
 
     <div class="field" style="display:flex; align-items:center; gap:8px;">
@@ -447,7 +519,18 @@
     </div>
 
     <div class="relatorio-bloco">
-      <h3>Qualidade por anel / criativo de origem</h3>
+      <h3>Origem por categoria</h3>
+      <div class="relatorio-dica">Clique numa linha para ver só os leads daquela categoria na lista.</div>
+      <div id="relatorio-categorias"></div>
+    </div>
+
+    <div class="relatorio-bloco">
+      <h3>Tipo de atendimento</h3>
+      <div id="relatorio-atendimento"></div>
+    </div>
+
+    <div class="relatorio-bloco">
+      <h3>Qualidade por origem (detalhe)</h3>
       <div class="relatorio-dica">Clique numa linha para ver só os leads daquele criativo na lista.</div>
       <div id="relatorio-origens"></div>
     </div>
@@ -546,7 +629,7 @@ const STAGES = [
   { id:'entendimento',      nome:'Entendimento do projeto',      fase:'descoberta' },
   { id:'inspiracoes',       nome:'Inspirações enviadas',         fase:'criacao' },
   { id:'desenho_3d',        nome:'Desenho 3D personalizado',     fase:'criacao' },
-  { id:'cotacao_enviada',   nome:'Cotação enviada',              fase:'decisao' },
+  { id:'cotacao_enviada',   nome:'Proposta enviada',             fase:'decisao' },
   { id:'venda_semi',        nome:'Venda semi-aprovada',          fase:'aprovacao' },
   { id:'em_producao',       nome:'Fechado, em produção',         fase:'formalizacao' },
   { id:'finalizadas',       nome:'Finalizadas (entregues)',      fase:'finalizada' },
@@ -568,21 +651,104 @@ const ETAPAS_LEGADO = {
   fechado_contato: 'finalizadas',
 };
 
-// Follow-up vai de 1 a 7. O 7 é o follow-up de encerramento.
-const FOLLOWUP_MAX = 7;
-const FOLLOWUP_ENCERRAMENTO = 7;
-const CORES_FOLLOWUP = ['#e0916b','#b08fcb','#7fb39a','#d4af5a','#c46a5e','#c4a77d','#6fa8d8'];
+// São 7 follow-ups e o 8º é o encerramento (até 04/12/2026 eram 6 + encerramento no 7).
+// Leads gravados antes disso com o follow-up 7 (encerramento antigo) são lidos como 8.
+const FOLLOWUP_MAX = 8;
+const FOLLOWUP_ENCERRAMENTO = 8;
+const CORES_FOLLOWUP = ['#e0916b','#b08fcb','#7fb39a','#d4af5a','#c46a5e','#c4a77d','#6fa8d8','#8a8275'];
 const COR_ENCERRADO_SEM_QUALIFICACAO = '#d17fa8';
 
 // Quantos dias esperar até a próxima tentativa. A chave é o número da tentativa que vem a seguir:
 // 1 = dias entre a entrada do lead e o FU1, 2 = dias entre o FU1 e o FU2, e assim por diante.
 // Quer mudar o ritmo? É só ajustar os números aqui.
-const INTERVALO_PARA = { 1: 1, 2: 2, 3: 3, 4: 5, 5: 7, 6: 10, 7: 14 };
+// FU1 em até 24 horas; os seguintes a cada 3 dias (dentro do combinado de 2 a 3 dias).
+// Na Proposta enviada, isso coloca o FU4 no dia em que a proposta vence (10 dias).
+const INTERVALO_PARA = { 1: 1, 2: 3, 3: 3, 4: 3, 5: 3, 6: 3, 7: 3 };
 
-// Anel / criativo de onde o lead veio. Para incluir um novo, basta acrescentar o nome na lista.
-const ORIGENS = ['Ziel', 'Sechs', 'Marquise', 'Laub', 'Oval', 'Landing Page', 'Não identificado'];
+// ============================================================
+// ORIGEM DO LEAD (categoria + detalhe)
+// Os criativos novos e as origens personalizadas ficam salvos no banco (leads_config / origens_v1).
+// Leads antigos guardavam só o nome do criativo em "origem"; eles continuam valendo e entram como Criativo.
+// ============================================================
+const CRIATIVOS_PADRAO = ['Ziel', 'Sechs', 'Marquise', 'Laub', 'Oval', 'Landing Page'];
+const MODELOS_SITE = ['Sechs', 'Laub', 'Ziel', 'Vier', 'Glanz', 'Drei Steine', 'Wellen', 'Zyclus', 'Lidi', 'Luana', 'Flügel', 'Flamme', 'Einzig', 'Meer', 'Klassiker'];
+const MODELOS_LISTA = [...MODELOS_SITE, 'Sechs 2', 'Laub brilhante', 'Glanz 2', 'Kurven', 'Aliança', 'Projeto exclusivo'];
+const DET_PAGINA_MODELO = 'Página de um modelo';
+const DET_QUESTIONARIO = 'Questionário preenchido';
+const ORIGEM_CATS = [
+  { id:'site',          nome:'Site',          dets:[DET_QUESTIONARIO, DET_PAGINA_MODELO, 'Sem clique identificado'] },
+  { id:'criativo',      nome:'Criativo',      dets:null },
+  { id:'instagram',     nome:'Instagram',     dets:['Link no story', 'Resposta de story', 'Começou no direct e veio para o WhatsApp'] },
+  { id:'indicacao',     nome:'Indicação',     dets:null },
+  { id:'personalizado', nome:'Personalizado', dets:null },
+];
+const CAT_NAO_IDENTIFICADO = { id:'nao_identificado', nome:'Não identificado' };
 const ORIGEM_NAO_IDENTIFICADO = 'Não identificado';
 const ORIGEM_VAZIA = 'Sem origem registrada';
+const DOC_ORIGENS = 'origens_v1';
+let configOrigens = { criativos: [], personalizados: [] };
+
+function criativosDisponiveis(){
+  return [...CRIATIVOS_PADRAO, ...(configOrigens.criativos || []).filter(c => !CRIATIVOS_PADRAO.includes(c))];
+}
+// Categoria da origem do lead (para os antigos, deduzida do nome guardado).
+function origemCatDe(l){
+  if (l.origemCat) return l.origemCat;
+  if (!l.origem) return '';
+  if (l.origem === ORIGEM_NAO_IDENTIFICADO) return CAT_NAO_IDENTIFICADO.id;
+  return 'criativo';
+}
+function nomeCat(id){
+  if (id === CAT_NAO_IDENTIFICADO.id) return CAT_NAO_IDENTIFICADO.nome;
+  const c = ORIGEM_CATS.find(c => c.id === id);
+  return c ? c.nome : ORIGEM_VAZIA;
+}
+// Texto completo da origem, como aparece no card (ex.: "Site · Página de um modelo: Lidi").
+function origemRotulo(l){
+  if (!l.origemCat) return l.origem || '';
+  const cat = nomeCat(l.origemCat);
+  if (l.origemCat === 'indicacao') return l.origemTexto ? `${cat} · ${l.origemTexto}` : cat;
+  if (!l.origemDet) return cat;
+  const det = l.origemDet === DET_PAGINA_MODELO && l.origemModelo ? `${l.origemDet}: ${l.origemModelo}` : l.origemDet;
+  return `${cat} · ${det}`;
+}
+// Detalhe usado no relatório (indicação fica junta, sem o nome de quem indicou).
+function origemRelatorio(l){
+  const cat = origemCatDe(l);
+  if (!cat) return ORIGEM_VAZIA;
+  if (cat === CAT_NAO_IDENTIFICADO.id) return ORIGEM_NAO_IDENTIFICADO;
+  if (!l.origemCat) return `Criativo · ${l.origem}`;
+  if (cat === 'indicacao') return 'Indicação';
+  return origemRotulo(l);
+}
+
+// ============================================================
+// ATENDIMENTO E REUNIÃO
+// ============================================================
+const ATENDIMENTOS = [
+  { id:'lohana',      nome:'Lohana',          relatorio:'Lohana (modelos do atelier)' },
+  { id:'transferido', nome:'Lohana → Tiago',  relatorio:'Lohana → Tiago (projetos do zero)' },
+  { id:'tiago',       nome:'Tiago',           relatorio:'Tiago desde o início' },
+];
+function comTiago(l){ return l.atendimento === 'transferido' || l.atendimento === 'tiago'; }
+function reuniaoPendente(l){
+  return comTiago(l) && l.reuniaoStatus === 'agendada' && l.reuniaoData && l.reuniaoData < hojeISO();
+}
+
+// ============================================================
+// VALIDADE DA PROPOSTA
+// ============================================================
+const VALIDADE_PROPOSTA = 10;
+function venceProposta(l){ return l.propostaEm ? somarDias(l.propostaEm, VALIDADE_PROPOSTA) : ''; }
+function situacaoValidade(l){
+  if (l.etapa !== 'cotacao_enviada' || !l.propostaEm) return null;
+  const vence = venceProposta(l);
+  const dias = diasEntre(hojeISO(), vence);
+  if (dias > 3) return { classe: 'validade-ok', texto: `Proposta vence em ${dias} dias (${formatarData(vence)})` };
+  if (dias > 0) return { classe: 'validade-perto', texto: `Proposta vence em ${dias} dia${dias === 1 ? '' : 's'} (${formatarData(vence)})` };
+  if (dias === 0) return { classe: 'validade-perto', texto: 'Proposta vence hoje' };
+  return { classe: 'validade-vencida', texto: `Proposta venceu há ${-dias} dia${-dias === 1 ? '' : 's'}` };
+}
 // Etapas que indicam que o lead chegou a receber cotação (inclui quem avançou depois dela).
 const ETAPAS_CHEGARAM_COTACAO = ['cotacao_enviada', 'venda_semi', 'em_producao', 'finalizadas'];
 
@@ -601,7 +767,7 @@ const COLUNAS_FUNIL = [...STAGES, COLUNA_ENCERRADAS, COLUNA_ENCERRADAS_QUALIFICA
 
 const NOTAS_COLUNAS_ENCERRADAS = {
   [COLUNA_ENCERRADAS.id]: 'Cancelados pelo cliente e quem já recebeu o follow-up de encerramento. O card mostra em que etapa o lead parou. Arraste para uma etapa do funil para reabrir.',
-  [COLUNA_ENCERRADAS_QUALIFICACAO.id]: 'Chegaram ao follow-up 7 e nunca saíram da Qualificação, ou seja, nunca responderam. Base para conversar com o tráfego pago.',
+  [COLUNA_ENCERRADAS_QUALIFICACAO.id]: 'Chegaram ao encerramento e nunca saíram da Qualificação, ou seja, nunca responderam. Base para conversar com o tráfego pago.',
 };
 
 function ehEncerrado(l){
@@ -627,7 +793,7 @@ const TRILHAS = [
   { id:'qualificacao',    nome:'Qualificação',            etapas:['qualificacao'] },
   { id:'entendimento',    nome:'Entendimento do projeto', etapas:['entendimento'] },
   { id:'inspiracoes',     nome:'Inspirações enviadas',    etapas:['inspiracoes'] },
-  { id:'cotacao_enviada', nome:'Cotação enviada',         etapas:['cotacao_enviada'] },
+  { id:'cotacao_enviada', nome:'Proposta enviada',        etapas:['cotacao_enviada'] },
   { id:'venda_semi',      nome:'Venda semi-aprovada',     etapas:['venda_semi'] },
   { id:'retorno',         nome:'Retorno combinado',       etapas:[] },
 ];
@@ -651,6 +817,7 @@ const MENSAGENS_PADRAO = {
     { texto: 'Bom dia, [nome]! Espero que esteja tudo bem por aí. Tivemos contato esses dias pelo seu interesse nas nossas joias.\n\nTerei o maior prazer em te ajudar a escolher essa joia tão especial! Posso te apresentar alguns modelos?' },
     { texto: 'Oi, [nome], tudo bem? Faz alguns dias que não conversamos, então estou retomando para saber se você ainda está em busca dessa joia.\n\nSe sim, posso te mostrar alguns modelos do nosso portfólio, criados pelo Tiago. Quer ver?' },
     { texto: 'Bom dia, [nome]! Espero que esteja tudo bem. Tivemos contato há um tempo pelo seu interesse em uma das nossas joias.\n\nGostaria de saber se essa busca ainda segue em aberto, ou se você já encontrou o que procurava?\n\nSe ainda estiver à procura, terei o maior prazer em te ajudar a escolher essa joia tão especial!' },
+    { texto: 'Oi, [nome]! Faz [tempo] que não conversamos, então estou retomando para saber as suas impressões.\n\nVocê ainda está em busca dessa joia?\n\nSe sim, vamos retomar essa busca juntos? 😊' },
     { tag: 'encerramento', texto: 'Oi, [nome]! Vou encerrar por aqui o nosso contato para não te incomodar, mas as nossas portas continuam abertas.\n\nSe em algum momento você quiser retomar a busca por uma joia, é só me chamar que será um prazer te ajudar 🤍' },
   ],
   entendimento: [
@@ -660,6 +827,7 @@ const MENSAGENS_PADRAO = {
     { texto: 'Oi! Faz tempo que não conversamos, então estou retomando para saber as suas impressões.\n\nVocê ainda está em busca dessa joia?\n\nSe sim, vamos retomar essa busca juntos? 😊' },
     { texto: 'Oi, [nome]! Faz um tempo que não conversamos, então estou retomando para saber as suas impressões.\n\nVocê ainda está pensando nessa joia para [você / o pedido de namoro]?' },
     { texto: 'Oi, [nome]! Faz [tempo] que não conversamos, então estou retomando para saber as suas impressões.\n\nÀs vezes o que pesa é o atendimento, algo que ficou pouco claro na conversa, o investimento em si, a confiança no processo de criação, o momento de decidir ou até ter encontrado outra opção.\n\nQual dessas coisas ainda está pesando para você?\n\nQuero entender para a gente avançar.' },
+    { texto: 'Oi, [nome]! Você ainda está em busca da sua joia?\n\nSe quiser retomar o seu projeto, seguimos de onde paramos.\n\nVamos retomar essa busca juntos? 😊' },
     { tag: 'encerramento', texto: 'Oi, [nome]! Em respeito ao seu tempo, vou encerrar por aqui o nosso acompanhamento, mas as nossas portas continuam abertas.\n\nSe em algum momento você quiser retomar a busca pela sua joia, é só me chamar que seguimos de onde paramos 🤍' },
   ],
   inspiracoes: [
@@ -669,16 +837,18 @@ const MENSAGENS_PADRAO = {
     { texto: 'Oi, [nome], tudo bem? Aqui no atelier, cada joia é criada do zero para cada cliente, então você pode escolher a pedra e a tonalidade do ouro.\n\nFicou com alguma dúvida sobre como funciona o nosso trabalho?' },
     { texto: 'Oi, [nome]! Faz [tempo] que não conversamos, então estou retomando para saber as suas impressões.\n\nSe algum modelo chamou a sua atenção, conseguimos adaptar a joia ao seu investimento, inclusive em ouro 10k. Posso te mostrar como fica?' },
     { texto: 'Oi, [nome], tudo bem? Faz [tempo] que não conversamos, então estou retomando para saber as suas impressões.\n\nÀs vezes o que pesa é não ter encontrado o modelo certo, o investimento em si, a dúvida entre as pedras, a segurança na compra ou o momento de decidir.\n\nQual dessas coisas ainda está pesando para você?\n\nQuero entender para a gente avançar.' },
+    { texto: 'Oi, [nome]! Você ainda está em busca da sua joia?\n\nSe algum modelo chamou a sua atenção, seguimos de onde paramos.\n\nVamos retomar essa busca juntos? 😊' },
     { tag: 'encerramento', texto: 'Oi, [nome]! Em respeito ao seu tempo, vou encerrar por aqui o nosso acompanhamento, mas as nossas portas continuam abertas.\n\nSe em algum momento você quiser retomar a escolha da sua joia, é só me chamar que seguimos de onde paramos 🤍' },
   ],
   cotacao_enviada: [
-    { tag: '1 a 2 dias depois da cotação', texto: 'Oi, [nome], tudo bem? Estou na expectativa de saber o que você achou da cotação.\n\nTem algo na cotação que você gostaria de ajustar?' },
-    { texto: 'Bom dia, [nome], como está?\n\nA proposta ficou dentro do que você esperava? Se preferir, a gente ajusta alguma coisa, escolhendo outra linha ou outro modelo.\n\nTem algo na cotação que você gostaria de ajustar?' },
-    { texto: 'Oi, [nome], tudo bem? Faz [tempo] que não conversamos, então estou retomando para saber as suas impressões.\n\nÀs vezes o que pesa é o atendimento, algo que ficou pouco claro na conversa, o investimento em si, a forma de pagamento ou o prazo.\n\nQual dessas coisas ainda está pesando para você?\n\nQuero entender para a gente avançar.' },
-    { texto: 'Oi, [nome], tudo bem? Fiquei pensando que talvez eu tenha deixado alguma coisa pouco clara na nossa conversa.\n\nPensando em hoje, o que ainda faltaria você analisar para avançarmos com a sua joia?' },
-    { texto: 'Oi, [nome], tudo bem? Faz [tempo] que não conversamos, então estou retomando para saber as suas impressões.\n\nÀs vezes o que pesa é o investimento em si, a segurança na compra, a confiança no processo ou o momento de decidir.\n\nQual dessas coisas ainda está pesando para você?\n\nQuero entender para a gente avançar.' },
-    { texto: 'Oi, [nome], tudo bem? Estou retomando contato para saber as suas impressões sobre a proposta. Já faz um tempo, então imagino que alguma coisa possa ter mudado, e está tudo bem se for isso.\n\nPode me contar com sinceridade, vai me ajudar a te atender melhor. O que mudou desde que a gente conversou, o seu interesse na joia ou o momento?' },
-    { tag: 'último contato, com prazo', texto: 'Olá, [nome]! Em respeito ao seu tempo e também ao da nossa produção, preciso concluir o acompanhamento da sua joia, já que não tivemos retorno. Cada joia do atelier é desenvolvida sob medida, e a nossa agenda é organizada com cuidado.\n\nSe ainda fizer sentido para você, aguardo o seu retorno até o final do dia de hoje. Sem retorno até lá, o seu atendimento será encerrado e o seu espaço na agenda será liberado.' },
+    { tag: 'até 24h', texto: 'Oi, [nome]! Tudo bem?\n\nQueria saber se você conseguiu ver com calma a proposta personalizada do seu [modelo].\n\nEla fica válida até [data], então temos tempo para ajustar o que for preciso.\n\nTem algo na proposta que você gostaria de ajustar?' },
+    { tag: 'dia 3 ou 4', texto: 'Oi, [nome]! Faz [tempo] que não conversamos, então estou retomando para saber as suas impressões. A sua proposta segue válida até [data].\n\nÀs vezes o que pesa é o investimento em si, a forma de pagamento, o prazo ou alguma dúvida sobre a pedra.\n\nQual dessas coisas ainda está pesando para você?\n\nQuero entender para a gente avançar.' },
+    { tag: 'dia 6 ou 7', texto: 'Oi, [nome]! A sua proposta personalizada segue válida até [data].\n\nSe algo ainda não estiver encaixando, conseguimos ajustar o projeto, mudando a pedra ou o ouro, por exemplo, para chegar a um investimento que funcione melhor para você.\n\nQuer que eu veja alguma dessas opções com você?' },
+    { tag: 'dia 9 ou 10, perto de vencer', texto: 'Oi, [nome]! A sua proposta personalizada vence em [data], e queria te explicar o porquê dessa validade.\n\nO valor de cada joia é montado com base no preço do ouro e das pedras naquele momento, e esses valores mudam com frequência. A validade garante que o investimento que apresentamos continue o mesmo durante esse período.\n\nPosso te ajudar com alguma dúvida para você decidir com tranquilidade?' },
+    { tag: 'depois da validade', texto: 'Oi, [nome]! A sua proposta personalizada venceu em [data].\n\nComo os valores do ouro e das pedras variam, podemos reavaliar o seu projeto com os valores de agora. O investimento pode se manter ou mudar um pouco, e você recebe tudo com total transparência.\n\nQuer que a gente faça essa reavaliação para você?' },
+    { texto: 'Oi, [nome]! Faz [tempo] que não conversamos, então estou retomando para saber as suas impressões.\n\nÀs vezes o que pesa é o investimento em si, o momento de decidir, a segurança na compra ou a confiança no processo.\n\nQual dessas coisas ainda está pesando para você?\n\nQuero entender para a gente avançar.' },
+    { texto: 'Oi, [nome]! Você ainda está em busca da sua joia?\n\nSe quiser retomar o projeto do seu [modelo], reavaliamos a sua proposta na hora, com os valores de agora.\n\nVamos retomar essa busca juntos? 😊' },
+    { tag: 'encerramento', texto: 'Oi, [nome]! Como não conversamos mais, vou encerrar o seu atendimento por aqui, para não te incomodar.\n\nFica o nosso carinho e a porta do atelier sempre aberta. Quando for o momento, é só me chamar que retomamos o seu projeto de onde paramos.\n\nFoi um prazer te atender! 🤍' },
   ],
   venda_semi: [
     { texto: 'Oi, [nome], tudo bem? Se os dados do termo estiverem corretos, é só fazer a assinatura digital. Conseguiu conferir?' },
@@ -687,6 +857,7 @@ const MENSAGENS_PADRAO = {
     { texto: 'Oi, [nome]! Se ainda houver alguma insegurança com o pagamento, podemos fazer uma chamada de vídeo para você conhecer o atelier antes de pagar, ou combinar o pagamento em duas partes. Qual dessas opções fica melhor para você?' },
     { texto: 'Oi, [nome], tudo bem? Faz [tempo] que não conversamos, então estou retomando para saber as suas impressões.\n\nA sua joia está pronta para iniciar a produção assim que o pagamento for confirmado. Tem algo que eu possa ajustar para você avançar?' },
     { texto: '[nome], quero ser transparente com você: assim que o pagamento é confirmado, o Tiago adquire o ouro e a pedra da sua joia. Enquanto isso não acontece, não conseguimos garantir a disponibilidade da pedra nem o prazo combinado.\n\nPodemos conversar sobre o melhor caminho para você?' },
+    { texto: 'Oi, [nome]! Ainda quer seguir com o seu projeto?\n\nSe sim, me conta que retomamos de onde paramos. Tem algo que eu possa ajustar para você?' },
     { tag: 'encerramento', texto: 'Oi, [nome]! Em respeito ao seu tempo e ao da nossa produção, vou encerrar o seu pedido por aqui.\n\nSe em algum momento você quiser retomar, é só me chamar que seguimos de onde paramos, com todo o prazer 🤍' },
   ],
   retorno: [
@@ -696,6 +867,7 @@ const MENSAGENS_PADRAO = {
     { texto: 'Oi, [nome], tudo bem? Cada joia do atelier é feita do zero para cada cliente, então conseguimos ajustar a pedra, a tonalidade do ouro e o investimento.\n\nTem algum ajuste que você gostaria de fazer na sua proposta?' },
     { texto: 'Oi, [nome], tudo bem? Fiquei pensando que talvez eu tenha deixado alguma coisa pouco clara na nossa conversa.\n\nPensando em hoje, o que ainda faltaria você analisar para avançarmos com a sua joia?' },
     { texto: 'Oi, [nome], tudo bem? Faz [tempo] que não conversamos, então estou retomando para saber as suas impressões.\n\nJá faz um tempo, então imagino que alguma coisa possa ter mudado. O que mudou desde que a gente conversou, o seu interesse na joia ou o momento?' },
+    { texto: 'Oi, [nome]! Você ainda está pensando na sua joia?\n\nQuando quiser retomar, seguimos de onde paramos. Vamos conversar? 😊' },
     { tag: 'encerramento', texto: 'Oi, [nome]! Vou deixar a nossa conversa registrada por aqui, sem pressa nenhuma.\n\nQuando você se sentir à vontade para retomar, é só me chamar que seguimos de onde paramos, com todo o prazer 🤍' },
   ],
 };
@@ -710,7 +882,9 @@ const CONTEXTOS = [
   { id:'impede', nome:'Perguntar o que está impedindo de avançar', texto: 'Oi, [nome], tudo bem? Geralmente, quando ficamos sem retorno, há um ponto pesando. Me conta o que está nos impedindo de avançar, para a gente ajustar e dar continuidade ao seu projeto.\n\nO que ainda está pesando para você?' },
   { id:'ouro10k', nome:'Oferecer o ouro 10k', texto: 'Oi, [nome], tudo bem? Se o valor for o que está pesando, podemos trabalhar com o ouro 10k, com moissanite, em que o investimento fica bem mais acessível. Posso te apresentar as opções?' },
   { id:'pedra', nome:'Pedra ainda não comprada (disponibilidade e valores)', texto: '[nome], quero falar com você com toda a transparência sobre o momento em que estamos com o seu projeto. Sei que essa é uma decisão importante, envolve [diamantes], uma joia pensada especialmente para você, e decisões assim realmente pedem tempo. Isso nunca foi um problema aqui.\n\nSó preciso ser honesta sobre um ponto: trabalhamos com pedras únicas, e a pedra que você escolheu ainda não está conosco. Ela é adquirida junto ao fornecedor a partir da confirmação do modelo. Enquanto aguardamos a sua decisão, ela continua disponível no mercado para outras pessoas, e não temos como garantir que ainda estará lá quando a resposta vier. Por isso, também não consigo mais assegurar os valores e as especificações que conversamos, já que dependem diretamente dessa disponibilidade.\n\nNão estou dizendo isso para apressar você, e muito menos para sinalizar que estamos deixando o projeto de lado. Pelo contrário, queremos muito fazer essa joia para você. Só considero justo que você tenha esse cenário real diante de si, para decidir com todas as informações que temos.\n\nComo você prefere seguir, [nome]?' },
-  { id:'audio_cotacao', nome:'Áudio da cotação (até 20 segundos)', texto: 'Oi, [nome], tudo bem? Aqui é a Lohana, do atelier Spielvogel. Estou retomando para saber as suas impressões sobre a cotação. Tem algo nela que você gostaria de ajustar? Fico por aqui.' },
+  { id:'audio_cotacao', nome:'Áudio da proposta (até 20 segundos)', texto: 'Oi, [nome], tudo bem? Aqui é a Lohana, do atelier Spielvogel. Estou retomando para saber as suas impressões sobre a proposta. Tem algo nela que você gostaria de ajustar? Fico por aqui.' },
+  { id:'reavaliacao_mantido', nome:'Proposta reavaliada: valor mantido', texto: '[nome], preparei a sua proposta personalizada do [modelo] com os valores de agora, e tenho uma boa notícia: conseguimos manter o mesmo investimento!\n\nEla fica válida até [nova data].\n\nTem algo na proposta que você gostaria de ajustar?' },
+  { id:'reavaliacao_alterado', nome:'Proposta reavaliada: valor alterado', texto: '[nome], preparei a sua proposta personalizada do [modelo] com os valores de agora. Como o ouro teve alteração desde a primeira proposta, o investimento ficou um pouco diferente.\n\nEla fica válida até [nova data].\n\nTem algo na proposta que você gostaria de ajustar?' },
   { id:'depois_prazo', nome:'Depois do prazo, sem retorno', texto: 'Tudo bem, [nome]. Encerramos o acompanhamento por aqui, mas as nossas portas continuam abertas. Se em algum momento você quiser retomar, será um prazer criar a sua joia com você 🤍' },
 ];
 
@@ -811,6 +985,11 @@ function normalizarLead(bruto){
   // Quem estava em "venda aprovada" com follow-up 7 sobrando não é um lead encerrado.
   if (etapaAntiga === 'venda_aprovada' && Number(lead.followUp) === FOLLOWUP_ENCERRAMENTO) lead.followUp = 0;
   lead.followUp = Number(lead.followUp) || 0;
+  if (lead.escalaFU !== 8) {
+    // Gravado antes de 04/12/2026: o encerramento era o 7, agora é o 8.
+    if (lead.followUp === 7) lead.followUp = 8;
+    if (Array.isArray(lead.followUps)) lead.followUps = lead.followUps.map(e => Number(e.n) === 7 ? { ...e, n: 8 } : e);
+  }
   if (!Array.isArray(lead.followUps)) {
     lead.followUps = lead.followUp > 0
       ? extrairFollowUpsDasObs(lead.observacoes).filter(e => e.n <= lead.followUp)
@@ -818,6 +997,7 @@ function normalizarLead(bruto){
   }
   if (!lead.contexto) lead.contexto = '';
   if (!lead.retornoCombinado) lead.retornoCombinado = '';
+  if (!lead.atendimento) lead.atendimento = 'lohana';
   return lead;
 }
 
@@ -889,6 +1069,8 @@ function iniciarLeads(){
 
 function persistirLead(lead){
   // O JSON garante que nenhum campo "undefined" chegue ao banco (o Firestore recusa).
+  lead.escalaFU = 8;
+  lead.origem = origemRotulo(lead);
   const limpo = JSON.parse(JSON.stringify(lead));
   db.collection(COLLECTION).doc(lead.id).set(limpo)
     .catch(err => alert('Não consegui salvar esse lead: ' + err.message));
@@ -940,6 +1122,7 @@ function trocarEtapa(lead, novaEtapa){
   const tinhaFollowUp = lead.followUp > 0;
   arquivarFollowUps(lead, 'mudou de etapa');
   lead.etapa = novaEtapa;
+  if (novaEtapa === 'cotacao_enviada') lead.propostaEm = hojeISO();
   return tinhaFollowUp;
 }
 
@@ -999,12 +1182,14 @@ function salvarMensagemFollowup(chave, texto){
     .catch(err => alert('Não consegui salvar essa mensagem: ' + err.message));
 }
 
+// A trilha da proposta foi reescrita em 04/12/2026: as edições antigas (chaves cotacao_enviada__n) não valem mais.
+function chaveMensagem(trilha, n){ return trilha === 'cotacao_enviada' ? `proposta_v2__${n}` : `${trilha}__${n}`; }
 function padraoDaMensagem(trilha, n){
   const lista = MENSAGENS_PADRAO[trilha];
   return lista && lista[n - 1] ? lista[n - 1] : null;
 }
 function textoMensagem(trilha, n){
-  const salvo = configFollowup.mensagens && configFollowup.mensagens[`${trilha}__${n}`];
+  const salvo = configFollowup.mensagens && configFollowup.mensagens[chaveMensagem(trilha, n)];
   if (salvo && salvo.trim()) return salvo;
   const padrao = padraoDaMensagem(trilha, n);
   return padrao ? padrao.texto : '';
@@ -1016,18 +1201,38 @@ function textoContexto(id){
   return c ? c.texto : '';
 }
 
-// Coloca o primeiro nome do lead no lugar de [nome]. Sem nome, a mensagem sai sem ele.
+// Preenche os espaços da mensagem com os dados do card:
+// [nome] = primeiro nome; [modelo] = "Anel X" (sem modelo no card, vira "sua joia");
+// [data] = validade da proposta; [nova data] = hoje + 10 dias; [tempo] = há quanto tempo foi o último contato.
+// O que não puder ser preenchido continua entre colchetes para você completar.
+function nomeModelo(lead){
+  const m = (lead.modelo || '').trim();
+  if (!m) return '';
+  return /^(anel|aliança|alianças|projeto)/i.test(m) ? m : `Anel ${m}`;
+}
 function preencherNome(texto, lead){
+  let t = texto;
   const primeiro = (lead.nome || '').trim().split(/\s+/)[0] || '';
-  if (primeiro) return texto.replace(/\[nome\]/g, primeiro);
-  return texto
-    .replace(/^\[nome\],\s*/gm, '')
-    .replace(/,?\s*\[nome\]/g, '');
+  if (primeiro) t = t.replace(/\[nome\]/g, primeiro);
+  else t = t.replace(/^\[nome\],\s*/gm, '').replace(/,?\s*\[nome\]/g, '');
+  const modelo = nomeModelo(lead);
+  if (modelo) t = t.replace(/\[modelo\]/g, modelo);
+  else t = t.replace(/do seu \[modelo\]/g, 'da sua joia').replace(/do \[modelo\]/g, 'da sua joia').replace(/\[modelo\]/g, 'joia');
+  const vence = venceProposta(lead);
+  if (vence) t = t.replace(/\[data\]/g, formatarData(vence));
+  t = t.replace(/\[nova data\]/g, formatarData(somarDias(hojeISO(), VALIDADE_PROPOSTA)));
+  const ultima = ultimaDataContato(lead);
+  if (ultima) {
+    const d = diasEntre(ultima, hojeISO());
+    if (d > 0) t = t.replace(/\[tempo\]/g, d === 1 ? '1 dia' : `${d} dias`);
+  }
+  return t;
 }
 
 // A mensagem que este lead deve receber agora: a do contexto (se houver) ou a próxima da trilha.
 function proximaMensagemDoLead(lead){
   const fu = Number(lead.followUp) || 0;
+  if (comTiago(lead) && !lead.contexto) return '';
   if (lead.contexto) return preencherNome(textoContexto(lead.contexto), lead);
   const trilha = trilhaDoLead(lead);
   if (!trilha || fu >= FOLLOWUP_MAX) return '';
@@ -1263,6 +1468,7 @@ function acaoFizHoje(lead){
 
 function acaoCopiar(lead){
   const texto = proximaMensagemDoLead(lead);
+  if (!texto && comTiago(lead)) { mostrarToast('Projeto com o Tiago: escreva a mensagem na hora'); return; }
   if (!texto) { mostrarToast('Sem mensagem para este lead'); return; }
   copiarTexto(texto).then(() => mostrarToast('Mensagem copiada'))
     .catch(() => mostrarToast('Não consegui copiar, selecione o texto à mão'));
@@ -1301,7 +1507,7 @@ function renderizarBoardFollowup(){
       mensagemBox.placeholder = `Mensagem da tentativa ${proxima}...`;
       mensagemBox.value = textoMensagem(trilha.id, proxima);
       mensagemBox.rows = 6;
-      mensagemBox.addEventListener('change', () => salvarMensagemFollowup(`${trilha.id}__${proxima}`, mensagemBox.value));
+      mensagemBox.addEventListener('change', () => salvarMensagemFollowup(chaveMensagem(trilha.id, proxima), mensagemBox.value));
       coluna.appendChild(mensagemBox);
     } else {
       const nota = document.createElement('div');
@@ -1416,10 +1622,24 @@ function criarCard(lead, etapa, opcoes = {}){
     else if (s.tipo !== 'fim') chipPrazo = `<span class="chip-prazo prazo-${s.tipo}">${textoPrazo(s)}</span>`;
   }
 
+  // Atendimento, reunião e validade da proposta
+  let infoTiago = '';
+  if (comTiago(lead)) {
+    if (reuniaoPendente(lead)) infoTiago = `<div class="linha-alerta">Confirmar reunião de ${formatarData(lead.reuniaoData)}</div>`;
+    else if (lead.reuniaoStatus === 'agendada') infoTiago = `<div class="linha-info">Reunião agendada${lead.reuniaoData ? ` para ${formatarData(lead.reuniaoData)}` : ''}</div>`;
+    else if (lead.reuniaoStatus === 'realizada') infoTiago = `<div class="linha-ok">Reunião realizada${lead.reuniaoData ? ` em ${formatarData(lead.reuniaoData)}` : ''}</div>`;
+    else if (lead.atendimento === 'transferido') infoTiago = '<div class="linha-alerta">Agendar reunião com o Tiago</div>';
+  }
+  const val = situacaoValidade(lead);
+  const infoValidade = val ? `<div class="linha-validade ${val.classe}">${esc(val.texto)}</div>` : '';
+  const joia = [nomeModelo(lead), lead.pedra, lead.tom].filter(Boolean).join(' · ');
+  const chipTiago = lead.atendimento === 'transferido' ? '<span class="chip-tiago">Lohana → Tiago</span>' : lead.atendimento === 'tiago' ? '<span class="chip-tiago">Tiago</span>' : '';
+
   const contextoNome = lead.contexto ? (CONTEXTOS.find(c => c.id === lead.contexto) || {}).nome : '';
   const tags = [];
   if (contextoNome) tags.push(`Contexto: ${contextoNome}`);
   if (lead.retornoCombinado) tags.push(`Retorno combinado: ${formatarData(lead.retornoCombinado)}`);
+  if (comTiago(lead) && !lead.contexto) tags.push('Projeto com o Tiago: mensagem escrita na hora');
 
   let acoes = '';
   if (modo === 'followup' && fu < FOLLOWUP_MAX) {
@@ -1438,12 +1658,16 @@ function criarCard(lead, etapa, opcoes = {}){
     ${mostrarEtapa ? `<div class="etapa-origem">${etapa.id === 'cancelado' ? 'Cancelado pelo cliente' : 'Parou em: ' + etapa.nome}</div>` : ''}
     ${lead.observacoes ? `<div class="obs-preview">${esc(lead.observacoes)}</div>` : ''}
     ${lead.valorEstimado ? `<div class="valor-estimado">${esc(lead.valorEstimado)}</div>` : ''}
-    ${lead.origem ? `<div class="chip-origem">Origem: ${esc(lead.origem)}</div>` : ''}
+    ${joia ? `<div class="linha-info">${esc(joia)}</div>` : ''}
+    ${infoValidade}
+    ${infoTiago}
+    ${origemRotulo(lead) ? `<div class="chip-origem">Origem: ${esc(origemRotulo(lead))}</div>` : ''}
     ${modo === 'followup' ? linhaFU : ''}
     ${modo === 'followup' ? tags.map(t => `<div class="tag-contexto">${esc(t)}</div>`).join('') : ''}
     <div class="linha-baixo">
       ${link ? `<a class="telefone-link" href="${link}" target="_blank" rel="noopener" onclick="event.stopPropagation();">WhatsApp</a>` : '<span></span>'}
       <span class="marcadores">
+        ${chipTiago}
         ${lead.emPotencial ? '<span class="marcador">Em potencial</span>' : ''}
         ${modo === 'followup' ? chipPrazo : rotuloFollowup}
       </span>
@@ -1462,10 +1686,93 @@ function preencherSelectEtapas(){
   document.getElementById('campo-etapa').innerHTML = TODAS_ETAPAS.map(e => `<option value="${e.id}">${e.nome}</option>`).join('');
 }
 
-function preencherSelectOrigem(){
-  const opcoes = ['<option value="">Selecione...</option>'];
-  ORIGENS.forEach(o => opcoes.push(`<option value="${o}">${o}</option>`));
-  document.getElementById('campo-origem').innerHTML = opcoes.join('');
+// ---------- Origem no formulário ----------
+let origemSel = { cat: '', det: '', modelo: '', texto: '' };
+let atendimentoSel = 'lohana';
+let leadNovoNoModal = false;
+
+function chipsHTML(lista, ativo, attr){
+  return lista.map(v => `<button type="button" class="chip-sel${v === ativo ? ' ativo' : ''}" ${attr}="${esc(v)}">${esc(v)}</button>`).join('');
+}
+function renderizarOrigemModal(){
+  document.getElementById('origem-cats').innerHTML = ORIGEM_CATS.map(c =>
+    `<button type="button" class="chip-sel${c.id === origemSel.cat ? ' ativo' : ''}" data-cat="${c.id}">${c.nome}</button>`).join('')
+    + (origemSel.cat === CAT_NAO_IDENTIFICADO.id ? `<button type="button" class="chip-sel ativo" data-cat="${CAT_NAO_IDENTIFICADO.id}">${CAT_NAO_IDENTIFICADO.nome}</button>` : '');
+  const box = document.getElementById('origem-detalhe');
+  const c = origemSel.cat;
+  let html = '';
+  if (c === 'site' || c === 'instagram') {
+    const cat = ORIGEM_CATS.find(x => x.id === c);
+    html = `<div class="chips-sel">${chipsHTML(cat.dets, origemSel.det, 'data-det')}</div>`;
+    if (c === 'site' && origemSel.det === DET_PAGINA_MODELO) {
+      html += `<div class="sub-origem"><div class="dica-sub">Qual modelo do site?</div><div class="chips-sel">${chipsHTML(MODELOS_SITE, origemSel.modelo, 'data-mod')}</div></div>`;
+    }
+  } else if (c === 'criativo') {
+    html = `<div class="chips-sel">${chipsHTML(criativosDisponiveis(), origemSel.det, 'data-det')}</div>
+      <div class="linha-novo"><input type="text" id="novo-criativo" placeholder="Novo criativo (ex.: Vídeo do Tiago)"><button type="button" class="btn" data-acao-origem="novo-criativo">Adicionar</button></div>`;
+  } else if (c === 'indicacao') {
+    html = `<input type="text" id="origem-texto" value="${esc(origemSel.texto)}" placeholder="Quem indicou (opcional)">`;
+  } else if (c === 'personalizado') {
+    html = `<input type="text" id="origem-texto" list="lista-personalizados" value="${esc(origemSel.det)}" placeholder="Escreva a origem (ex.: veio do site, provável anúncio)">
+      <datalist id="lista-personalizados">${(configOrigens.personalizados || []).map(v => `<option value="${esc(v)}">`).join('')}</datalist>
+      ${(configOrigens.personalizados || []).length ? `<div class="sub-origem"><div class="dica-sub">Já usadas</div><div class="chips-sel">${chipsHTML(configOrigens.personalizados, origemSel.det, 'data-det')}</div></div>` : ''}`;
+  } else if (c === CAT_NAO_IDENTIFICADO.id) {
+    html = '<div class="dica-sub" style="font-size:11.5px;color:var(--text-muted);margin-top:6px;">Lead antigo sem origem identificada. Escolha uma categoria acima para atualizar.</div>';
+  }
+  box.innerHTML = html ? `<div class="sub-origem">${html}</div>` : '';
+}
+function aoEscolherOrigem(e){
+  const b = e.target.closest('[data-cat],[data-det],[data-mod],[data-acao-origem]');
+  if (!b) return;
+  if (b.dataset.cat) {
+    if (origemSel.cat !== b.dataset.cat) origemSel = { cat: b.dataset.cat, det: '', modelo: '', texto: '' };
+  } else if (b.dataset.det !== undefined && b.hasAttribute('data-det')) {
+    origemSel.det = b.dataset.det;
+    if (origemSel.det !== DET_PAGINA_MODELO) origemSel.modelo = '';
+    // Lead novo vindo do questionário já respondeu: entra direto em Entendimento do projeto.
+    const etapa = document.getElementById('campo-etapa');
+    if (leadNovoNoModal && origemSel.cat === 'site' && origemSel.det === DET_QUESTIONARIO && etapa.value === 'qualificacao') {
+      etapa.value = 'entendimento';
+      mostrarToast('Veio do questionário: etapa ajustada para Entendimento do projeto');
+    }
+  } else if (b.dataset.mod) {
+    origemSel.modelo = b.dataset.mod;
+    const campoModelo = document.getElementById('campo-modelo');
+    if (!campoModelo.value) campoModelo.value = b.dataset.mod;
+  } else if (b.dataset.acaoOrigem === 'novo-criativo') {
+    const nome = document.getElementById('novo-criativo').value.trim();
+    if (!nome) return;
+    if (!criativosDisponiveis().includes(nome)) salvarListaOrigem('criativos', nome);
+    origemSel.det = nome;
+  }
+  renderizarOrigemModal();
+}
+function lerTextoOrigem(){
+  const el = document.getElementById('origem-texto');
+  if (!el) return;
+  if (origemSel.cat === 'indicacao') origemSel.texto = el.value.trim();
+  if (origemSel.cat === 'personalizado') origemSel.det = el.value.trim();
+}
+function iniciarConfigOrigens(){
+  db.collection(COLLECTION_CONFIG).doc(DOC_ORIGENS).onSnapshot(doc => {
+    const d = doc.exists ? doc.data() : {};
+    configOrigens = { criativos: d.criativos || [], personalizados: d.personalizados || [] };
+  }, err => alert('Não consegui carregar as origens: ' + err.message));
+}
+function salvarListaOrigem(campo, valor){
+  const lista = [...(configOrigens[campo] || [])];
+  if (lista.includes(valor)) return;
+  lista.push(valor);
+  configOrigens[campo] = lista;
+  db.collection(COLLECTION_CONFIG).doc(DOC_ORIGENS).set({ [campo]: lista }, { merge: true })
+    .catch(err => alert('Não consegui salvar essa origem: ' + err.message));
+}
+
+// ---------- Atendimento no formulário ----------
+function renderizarAtendimentoModal(){
+  document.getElementById('atendimento-chips').innerHTML = ATENDIMENTOS.map(a =>
+    `<button type="button" class="chip-sel${a.id === atendimentoSel ? ' ativo' : ''}" data-at="${a.id}">${a.nome}</button>`).join('');
+  document.getElementById('bloco-reuniao').style.display = atendimentoSel === 'lohana' ? 'none' : 'grid';
 }
 
 function preencherSelectFollowup(){
@@ -1511,6 +1818,9 @@ function atualizarVisibilidadeValorEstimado(){
   const etapa = document.getElementById('campo-etapa').value;
   const mostrar = etapa === 'cotacao_enviada' || etapa === 'venda_semi';
   document.getElementById('linha-valor-estimado').style.display = mostrar ? 'block' : 'none';
+  document.getElementById('linha-proposta').style.display = etapa === 'cotacao_enviada' ? 'block' : 'none';
+  const campoProposta = document.getElementById('campo-proposta-em');
+  if (etapa === 'cotacao_enviada' && !campoProposta.value) campoProposta.value = hojeISO();
 }
 
 function preencherSelectContexto(){
@@ -1528,7 +1838,7 @@ function montarTimeline(followUps, numeroAtual){
     const linha = document.createElement('div');
     linha.className = 'linha-tl' + (k > numeroAtual ? ' inativa' : '');
     linha.dataset.n = k;
-    linha.innerHTML = `<span>${k === FOLLOWUP_ENCERRAMENTO ? 'FU7' : 'FU' + k}</span><input type="date" value="${e ? e.data : ''}">`;
+    linha.innerHTML = `<span>${k === FOLLOWUP_ENCERRAMENTO ? 'Enc.' : 'FU' + k}</span><input type="date" value="${e ? e.data : ''}">`;
     const input = linha.querySelector('input');
     input.dataset.dataOriginal = e ? e.data : '';
     input.dataset.hora = e ? (e.hora || '') : '';
@@ -1555,7 +1865,17 @@ function abrirModalNovo(){
   document.getElementById('campo-telefone').value = '';
   document.getElementById('campo-data').value = hojeISO();
   document.getElementById('campo-etapa').value = 'qualificacao';
-  document.getElementById('campo-origem').value = '';
+  leadNovoNoModal = true;
+  origemSel = { cat: '', det: '', modelo: '', texto: '' };
+  atendimentoSel = 'lohana';
+  document.getElementById('campo-reuniao-status').value = '';
+  document.getElementById('campo-reuniao-data').value = '';
+  document.getElementById('campo-modelo').value = '';
+  document.getElementById('campo-pedra').value = '';
+  document.getElementById('campo-tom').value = '';
+  document.getElementById('campo-proposta-em').value = '';
+  renderizarOrigemModal();
+  renderizarAtendimentoModal();
   document.getElementById('campo-valor-estimado').value = '';
   document.getElementById('campo-potencial').checked = false;
   document.getElementById('campo-followup').value = '0';
@@ -1579,7 +1899,20 @@ function abrirModalEdicao(id){
   document.getElementById('campo-telefone').value = lead.telefone ? formatarTelefone(lead.telefone) : '';
   document.getElementById('campo-data').value = lead.dataEntrada || '';
   document.getElementById('campo-etapa').value = lead.etapa;
-  document.getElementById('campo-origem').value = lead.origem || '';
+  leadNovoNoModal = false;
+  const catAtual = origemCatDe(lead);
+  origemSel = lead.origemCat
+    ? { cat: lead.origemCat, det: lead.origemDet || '', modelo: lead.origemModelo || '', texto: lead.origemTexto || '' }
+    : { cat: catAtual, det: catAtual === 'criativo' ? lead.origem : '', modelo: '', texto: '' };
+  atendimentoSel = lead.atendimento || 'lohana';
+  document.getElementById('campo-reuniao-status').value = lead.reuniaoStatus || '';
+  document.getElementById('campo-reuniao-data').value = lead.reuniaoData || '';
+  document.getElementById('campo-modelo').value = lead.modelo || '';
+  document.getElementById('campo-pedra').value = lead.pedra || '';
+  document.getElementById('campo-tom').value = lead.tom || '';
+  document.getElementById('campo-proposta-em').value = lead.propostaEm || '';
+  renderizarOrigemModal();
+  renderizarAtendimentoModal();
   document.getElementById('campo-valor-estimado').value = lead.valorEstimado || '';
   document.getElementById('campo-potencial').checked = !!lead.emPotencial;
   document.getElementById('campo-followup').value = String(lead.followUp || 0);
@@ -1617,7 +1950,20 @@ function salvarLeadAtual(){
   lead.nome = nome;
   lead.telefone = telefoneDigits;
   lead.dataEntrada = document.getElementById('campo-data').value;
-  lead.origem = document.getElementById('campo-origem').value;
+  lerTextoOrigem();
+  if (origemSel.cat && origemSel.cat !== CAT_NAO_IDENTIFICADO.id) {
+    lead.origemCat = origemSel.cat;
+    lead.origemDet = origemSel.det || '';
+    lead.origemModelo = origemSel.det === DET_PAGINA_MODELO ? (origemSel.modelo || '') : '';
+    lead.origemTexto = origemSel.cat === 'indicacao' ? (origemSel.texto || '') : '';
+    if (origemSel.cat === 'personalizado' && origemSel.det) salvarListaOrigem('personalizados', origemSel.det);
+  }
+  lead.atendimento = atendimentoSel;
+  lead.reuniaoStatus = atendimentoSel === 'lohana' ? '' : document.getElementById('campo-reuniao-status').value;
+  lead.reuniaoData = atendimentoSel === 'lohana' ? '' : document.getElementById('campo-reuniao-data').value;
+  lead.modelo = document.getElementById('campo-modelo').value.trim();
+  lead.pedra = document.getElementById('campo-pedra').value;
+  lead.tom = document.getElementById('campo-tom').value;
   lead.valorEstimado = document.getElementById('campo-valor-estimado').value.trim();
   lead.emPotencial = document.getElementById('campo-potencial').checked;
   lead.observacoes = document.getElementById('campo-obs').value.trim();
@@ -1655,6 +2001,10 @@ function salvarLeadAtual(){
     lead.followUps = entradas.sort((a, b) => a.n - b.n);
     lead.contexto = (n > anterior && contextoEscolhido === ((base && base.contexto) || '')) ? '' : contextoEscolhido;
   }
+
+  // Data da proposta: a do formulário vale (a troca de etapa já põe hoje; você pode corrigir).
+  const propostaForm = document.getElementById('campo-proposta-em').value;
+  if (lead.etapa === 'cotacao_enviada' && propostaForm) lead.propostaEm = propostaForm;
 
   persistirLead(lead);
   mostrarToast(avisoZerou ? 'Lead atualizado. Etapa nova, follow-up recomeçou do zero' : (idLeadAberto ? 'Lead atualizado' : 'Lead adicionado'));
@@ -1696,7 +2046,7 @@ const DEGRAUS_FUNIL = [
   { nome: 'Leads recebidos',                      min: 0, cor: '#8a8275' },
   { nome: 'Responderam (saíram da Qualificação)', min: 1, cor: '#6fa8d8' },
   { nome: 'Conversa se desenvolveu (inspirações)', min: 2, cor: '#b08fcb' },
-  { nome: 'Chegaram à cotação',                   min: 3, cor: '#e0916b' },
+  { nome: 'Chegaram à proposta',                  min: 3, cor: '#e0916b' },
   { nome: 'Chegaram à venda semi-aprovada',       min: 4, cor: '#c4a77d' },
   { nome: 'Fecharam (produção ou entregue)',      min: 5, cor: '#4fae7c' },
 ];
@@ -1830,14 +2180,37 @@ function calcularRelatorio(){
     { rot: 'Leads recebidos',              val: totalLeads,        sub: '',                                         cor: '#8a8275', f: 'todos' },
     { rot: 'Responderam',                  val: responderam,       sub: `${qualidade.pctResponderam}%`,             cor: '#6fa8d8', f: 'rank:1' },
     { rot: 'Conversa não se desenvolveu',  val: naoDesenvolveu,    sub: `${qualidade.pctNaoDesenvolveu}%`,          cor: '#c46a5e', f: 'grupo:parou' },
-    { rot: 'Chegaram à cotação',           val: degraus[3].qtd,    sub: `${degraus[3].pctTotal}%`,                  cor: '#e0916b', f: 'rank:3' },
+    { rot: 'Chegaram à proposta',          val: degraus[3].qtd,    sub: `${degraus[3].pctTotal}%`,                  cor: '#e0916b', f: 'rank:3' },
     { rot: 'Vendas fechadas',              val: degraus[5].qtd,    sub: `${degraus[5].pctTotal}%`,                  cor: '#4fae7c', f: 'rank:5' },
   ];
 
-  // Por anel / criativo de origem
+  // Por origem (detalhe) e por categoria
   const mapaOrigem = {};
+  const mapaCat = {};
   base.forEach(l => {
-    const nome = l.origem || ORIGEM_VAZIA;
+    const cid = origemCatDe(l);
+    const nomeC = cid ? nomeCat(cid) : ORIGEM_VAZIA;
+    const c = mapaCat[nomeC] || (mapaCat[nomeC] = { nome: nomeC, qtd: 0, g: { sem_resposta: 0, uma_resposta: 0, desenvolveu: 0, cancelado: 0 }, cotacao: 0, vendas: 0 });
+    c.qtd++;
+    c.g[grupoDoLead(l)]++;
+    if (ETAPAS_CHEGARAM_COTACAO.includes(l.etapa)) c.cotacao++;
+    if (ETAPAS_VENDA_FECHADA.includes(l.etapa)) c.vendas++;
+  });
+  const porCategoria = Object.values(mapaCat).sort((a, b) => b.qtd - a.qtd);
+
+  // Tipo de atendimento: transferido para o Tiago = projeto do zero
+  const porAtendimento = ATENDIMENTOS.map(a => {
+    const doTipo = base.filter(l => (l.atendimento || 'lohana') === a.id);
+    return {
+      nome: a.relatorio, qtd: doTipo.length,
+      cotacao: doTipo.filter(l => ETAPAS_CHEGARAM_COTACAO.includes(l.etapa)).length,
+      vendas: doTipo.filter(l => ETAPAS_VENDA_FECHADA.includes(l.etapa)).length,
+      reunioes: doTipo.filter(l => l.reuniaoStatus === 'realizada').length,
+    };
+  });
+
+  base.forEach(l => {
+    const nome = origemRelatorio(l);
     const o = mapaOrigem[nome] || (mapaOrigem[nome] = { nome, qtd: 0, g: { sem_resposta: 0, uma_resposta: 0, desenvolveu: 0, cancelado: 0 }, cotacao: 0, vendas: 0 });
     o.qtd++;
     o.g[grupoDoLead(l)]++;
@@ -1875,7 +2248,7 @@ function calcularRelatorio(){
     if (h.total > 0) {
       totalTent += h.total;
       comTent++;
-      const chave = h.total >= 7 ? '7' : String(h.total);
+      const chave = h.total >= FOLLOWUP_MAX ? String(FOLLOWUP_MAX) : String(h.total);
       distTent[chave] = (distTent[chave] || 0) + 1;
       const datas = Object.values(h.slots).sort();
       if (datas.length && l.dataEntrada) {
@@ -1898,8 +2271,8 @@ function calcularRelatorio(){
     media: comTent ? totalTent / comTent : 0,
     latenciaMedia: nLat ? somaLat / nLat : null,
     nLat,
-    distribuicao: ['1', '2', '3', '4', '5', '6', '7'].map(k => ({
-      rot: k === '1' ? '1 tentativa' : k === '7' ? '7 ou mais' : `${k} tentativas`,
+    distribuicao: Array.from({ length: FOLLOWUP_MAX }, (_, i) => String(i + 1)).map(k => ({
+      rot: k === '1' ? '1 tentativa' : k === String(FOLLOWUP_MAX) ? `${k} ou mais` : `${k} tentativas`,
       qtd: distTent[k] || 0,
     })),
     respondeuApos: Object.keys(respondeuApos).map(Number).sort((a, b) => a - b).map(n => ({ n, rot: `Responderam após a tentativa ${n}`, qtd: respondeuApos[n] })),
@@ -1915,8 +2288,9 @@ function calcularRelatorio(){
         nome: nomeLimpo || 'Sem nome',
         nomeTela: nomeLimpo || formatarTelefone(l.telefone) || 'Sem nome',
         chegada: l.dataEntrada || '',
-        origem: l.origem || '',
-        origemNome: l.origem || ORIGEM_VAZIA,
+        origem: origemRotulo(l),
+        origemNome: origemRelatorio(l),
+        origemCat: origemCatDe(l) ? nomeCat(origemCatDe(l)) : ORIGEM_VAZIA,
         semana: l.dataEntrada ? inicioSemana(l.dataEntrada) : '',
         etapa: (TODAS_ETAPAS.find(e => e.id === l.etapa) || { nome: l.etapa }).nome,
         grupo: grupoDoLead(l),
@@ -1931,26 +2305,26 @@ function calcularRelatorio(){
   const sugestoes = [];
   const maiorTravado = travados[0];
   if (maiorTravado && maiorTravado.qtd >= 3) sugestoes.push(`"${maiorTravado.etapa.nome}" concentra o maior número de leads parados, vale priorizar esse grupo.`);
-  if (valorEsfriado > 0) sugestoes.push(`${formatarReais(valorEsfriado)} em cotações já entraram em follow-up sem fechar, esse é o valor mais urgente de retomar.`);
+  if (valorEsfriado > 0) sugestoes.push(`${formatarReais(valorEsfriado)} em propostas já entraram em follow-up sem fechar, esse é o valor mais urgente de retomar.`);
   if (valorPedido > 0) sugestoes.push(`${formatarReais(valorPedido)} em vendas semi-aprovadas ainda não fechadas, considere confirmar esses com prioridade.`);
   const semOrigem = mapaOrigem[ORIGEM_VAZIA] ? mapaOrigem[ORIGEM_VAZIA].qtd : 0;
-  if (semOrigem > 0 && semOrigem < totalLeads) sugestoes.push(`${semOrigem} lead${semOrigem > 1 ? 's' : ''} sem origem registrada, preencher o anel de origem deixa a leitura por criativo mais confiável.`);
+  if (semOrigem > 0 && semOrigem < totalLeads) sugestoes.push(`${semOrigem} lead${semOrigem > 1 ? 's' : ''} sem origem registrada, preencher a origem deixa a leitura por origem mais confiável.`);
   if (naoDesenvolveu > 0) sugestoes.push(`A conversa não se desenvolveu em ${naoDesenvolveu} de ${totalLeads} leads (${qualidade.pctNaoDesenvolveu}%): ${qualidade.sem} ${pl(qualidade.sem, 'nunca respondeu', 'nunca responderam')} e ${qualidade.uma} ${pl(qualidade.uma, 'respondeu', 'responderam')} só uma vez. Esse é o principal ponto de qualidade para levar ao tráfego pago.`);
   const origensComDado = porOrigem.filter(o => o.nome !== ORIGEM_VAZIA && o.nome !== ORIGEM_NAO_IDENTIFICADO && o.qtd >= 3);
   if (origensComDado.length >= 2) {
     const melhorCot = [...origensComDado].sort((a, b) => (b.cotacao / b.qtd) - (a.cotacao / a.qtd))[0];
-    sugestoes.push(`"${melhorCot.nome}" tem a melhor taxa de chegada à cotação (${porcento(melhorCot.cotacao, melhorCot.qtd)}%) entre os criativos com 3 leads ou mais.`);
+    sugestoes.push(`"${melhorCot.nome}" tem a melhor taxa de chegada à proposta (${porcento(melhorCot.cotacao, melhorCot.qtd)}%) entre as origens com 3 leads ou mais.`);
     const porDesenv = [...origensComDado].sort((a, b) => (b.g.desenvolveu / b.qtd) - (a.g.desenvolveu / a.qtd));
     const melhorD = porDesenv[0], piorD = porDesenv[porDesenv.length - 1];
     if (porcento(melhorD.g.desenvolveu, melhorD.qtd) !== porcento(piorD.g.desenvolveu, piorD.qtd)) {
-      sugestoes.push(`Conversas desenvolvidas por criativo: "${melhorD.nome}" tem a maior taxa (${porcento(melhorD.g.desenvolveu, melhorD.qtd)}%) e "${piorD.nome}" a menor (${porcento(piorD.g.desenvolveu, piorD.qtd)}%), entre os criativos com 3 leads ou mais.`);
+      sugestoes.push(`Conversas desenvolvidas por origem: "${melhorD.nome}" tem a maior taxa (${porcento(melhorD.g.desenvolveu, melhorD.qtd)}%) e "${piorD.nome}" a menor (${porcento(piorD.g.desenvolveu, piorD.qtd)}%), entre as origens com 3 leads ou mais.`);
     }
   }
   if (sugestoes.length === 0) sugestoes.push('Sem pontos de atenção fora do comum nesse período.');
 
   return {
     total, totalLeads, porEtapa, travados, origens: porOrigem, semanas, mediaSemana, semData,
-    qualidade, kpis, followups, linhasLeads, sugestoes,
+    qualidade, kpis, followups, linhasLeads, sugestoes, porCategoria, porAtendimento,
     valorCotacao, valorPedido, valorEsfriado, valorEncerrado,
     encerradosTotal, encerradosSemQualificacao, pctSemQualificacao,
   };
@@ -1962,7 +2336,7 @@ function linhasQualidade(r){
     `Taxa de resposta: ${q.responderam} de ${r.totalLeads} leads responderam (${q.pctResponderam}%).`,
     `Conversa não se desenvolveu: ${q.naoDesenvolveu} de ${r.totalLeads} leads (${q.pctNaoDesenvolveu}%), sendo ${q.sem} ${pl(q.sem, 'que nunca respondeu', 'que nunca responderam')} (Qualificação) e ${q.uma} ${pl(q.uma, 'que respondeu', 'que responderam')} só uma vez (Entendimento do projeto).`,
   ];
-  if (q.sem > 0) out.push(`Dos que nunca responderam, ${q.semEncerrados} ${pl(q.semEncerrados, 'já foi encerrado', 'já foram encerrados')} após as 7 tentativas de contato e ${q.aindaTentando} ainda ${pl(q.aindaTentando, 'está', 'estão')} em tentativa.`);
+  if (q.sem > 0) out.push(`Dos que nunca responderam, ${q.semEncerrados} ${pl(q.semEncerrados, 'já foi encerrado', 'já foram encerrados')} após as ${FOLLOWUP_MAX} tentativas de contato e ${q.aindaTentando} ainda ${pl(q.aindaTentando, 'está', 'estão')} em tentativa.`);
   return out;
 }
 
@@ -1986,6 +2360,7 @@ function predicadoFiltro(f){
   if (tipo === 'grupo') return v === 'parou' ? (x => x.grupo === 'sem_resposta' || x.grupo === 'uma_resposta') : (x => x.grupo === v);
   if (tipo === 'rank') return x => x.rank >= Number(v);
   if (tipo === 'origem') return x => x.origemNome === v;
+  if (tipo === 'cat') return x => x.origemCat === v;
   if (tipo === 'semana') return x => x.semana === v;
   return () => true;
 }
@@ -1996,6 +2371,7 @@ function nomeFiltro(f){
   if (tipo === 'grupo') return v === 'parou' ? 'Conversa não se desenvolveu (nunca responderam + responderam só uma vez)' : (GRUPOS.find(g => g.id === v) || { nome: v }).nome;
   if (tipo === 'rank') return (DEGRAUS_FUNIL.find(d => d.min === Number(v)) || { nome: v }).nome;
   if (tipo === 'origem') return `Origem: ${v}`;
+  if (tipo === 'cat') return `Origem: ${v}`;
   if (tipo === 'semana') return `Semana de ${formatarDataCurta(v)} a ${formatarDataCurta(somarDias(v, 6))}`;
   return '';
 }
@@ -2051,7 +2427,7 @@ function htmlTabelaGrupos(linhas, rotuloPrimeira, vazio){
   const gruposCol = GRUPOS.slice(0, 3);
   const cab = `<tr><th>${rotuloPrimeira}</th><th>Leads</th>${
     gruposCol.map(g => `<th><span class="ponto-leg" style="background:${g.cor};"></span>${g.curto}</th>`).join('')
-  }<th>Chegaram à cotação</th>${linhas[0].vendas !== undefined ? '<th>Vendas</th>' : ''}<th>Distribuição</th></tr>`;
+  }<th>Chegaram à proposta</th>${linhas[0].vendas !== undefined ? '<th>Vendas</th>' : ''}<th>Distribuição</th></tr>`;
   const corpo = linhas.map(l => `<tr class="clicavel" data-filtro="${esc(l.filtro)}" title="Clique para ver só esses leads na lista">
     <td class="nome-col">${esc(l.rot)}</td><td>${l.qtd}</td>
     ${gruposCol.map(g => `<td>${l.g[g.id]} (${porcento(l.g[g.id], l.qtd)}%)</td>`).join('')}
@@ -2059,6 +2435,13 @@ function htmlTabelaGrupos(linhas, rotuloPrimeira, vazio){
     <td style="min-width:110px;">${l.qtd ? barraEmpilhada(l.g, l.qtd, false) : '<span class="vazio-col">sem leads</span>'}</td>
   </tr>`).join('');
   return `<div class="tabela-wrap"><table class="tabela-fu tabela-grupos"><thead>${cab}</thead><tbody>${corpo}</tbody></table></div>`;
+}
+
+function htmlTabelaAtendimento(linhas){
+  const cab = '<tr><th>Atendimento</th><th>Leads</th><th>Chegaram à proposta</th><th>Vendas</th><th>Reuniões realizadas</th></tr>';
+  const corpo = linhas.map(a => `<tr><td class="nome-col">${esc(a.nome)}</td><td>${a.qtd}</td><td>${a.cotacao} (${porcento(a.cotacao, a.qtd)}%)</td><td>${a.vendas}</td><td>${a.nome.startsWith('Lohana (') ? '·' : a.reunioes}</td></tr>`).join('');
+  return `<div class="tabela-wrap"><table class="tabela-fu"><thead>${cab}</thead><tbody>${corpo}</tbody></table></div>
+    <div class="relatorio-nota">Projetos do zero são os transferidos para o Tiago. Personalizações em cima de modelos do atelier ficam com a Lohana.</div>`;
 }
 
 function renderizarRelatorioNaTela(r){
@@ -2090,10 +2473,14 @@ function renderizarRelatorioNaTela(r){
     + linhasQualidade(r).map(t => `<div class="relatorio-linha">${t}</div>`).join('')
     + `<div class="relatorio-nota">${NOTA_QUALIDADE}</div>`;
 
-  // Por criativo
+  // Por categoria e por origem
+  document.getElementById('relatorio-categorias').innerHTML = htmlTabelaGrupos(
+    r.porCategoria.map(o => ({ rot: o.nome, filtro: `cat:${o.nome}`, qtd: o.qtd, g: o.g, cot: o.cotacao, vendas: o.vendas })),
+    'Categoria', 'Nenhum lead nesse período.');
+  document.getElementById('relatorio-atendimento').innerHTML = htmlTabelaAtendimento(r.porAtendimento);
   document.getElementById('relatorio-origens').innerHTML = htmlTabelaGrupos(
     r.origens.map(o => ({ rot: o.nome, filtro: `origem:${o.nome}`, qtd: o.qtd, g: o.g, cot: o.cotacao, vendas: o.vendas })),
-    'Anel / criativo', 'Nenhum lead nesse período.');
+    'Origem', 'Nenhum lead nesse período.');
 
   // Por semana
   document.getElementById('relatorio-semanas').innerHTML =
@@ -2134,10 +2521,10 @@ function renderizarRelatorioNaTela(r){
     : '<div class="relatorio-linha">Nada acumulado fora do comum nesse período.</div>';
 
   document.getElementById('relatorio-valores').innerHTML = `
-    <div class="relatorio-linha">Em cotação enviada: ${formatarReais(r.valorCotacao)}</div>
+    <div class="relatorio-linha">Em proposta enviada: ${formatarReais(r.valorCotacao)}</div>
     <div class="relatorio-linha">Em venda semi-aprovada (ainda não fechada): ${formatarReais(r.valorPedido)}</div>
-    <div class="relatorio-linha">Cotações já em follow-up, esfriando: ${formatarReais(r.valorEsfriado)}</div>
-    <div class="relatorio-linha">Cotações e pedidos já encerrados (fora do funil): ${formatarReais(r.valorEncerrado)}</div>
+    <div class="relatorio-linha">Propostas já em follow-up, esfriando: ${formatarReais(r.valorEsfriado)}</div>
+    <div class="relatorio-linha">Propostas e pedidos já encerrados (fora do funil): ${formatarReais(r.valorEncerrado)}</div>
   `;
 
   document.getElementById('relatorio-sugestoes').innerHTML = r.sugestoes.map(s => `<div class="relatorio-linha">${s}</div>`).join('');
@@ -2301,7 +2688,7 @@ function baixarRelatorioPDF(){
   // Tabela por origem ou por semana, com cabeçalhos coloridos e barra empilhada na última coluna
   const tabelaGrupos = (primeira, linhas, larguras, comVendas) => {
     const nGrupos = 3;
-    const cab = [primeira, 'Leads', ...GRUPOS.slice(0, nGrupos).map(g => g.curto), 'Chegaram à cotação', ...(comVendas ? ['Vendas'] : []), 'Distribuição'];
+    const cab = [primeira, 'Leads', ...GRUPOS.slice(0, nGrupos).map(g => g.curto), 'Chegaram à proposta', ...(comVendas ? ['Vendas'] : []), 'Distribuição'];
     const corpo = linhas.map(l => [
       l.rot, String(l.qtd),
       ...GRUPOS.slice(0, nGrupos).map(g => `${l.g[g.id]} (${porcento(l.g[g.id], l.qtd)}%)`),
@@ -2378,9 +2765,20 @@ function baixarRelatorioPDF(){
   par(NOTA_QUALIDADE, 8, true);
 
   // ---------- Por criativo ----------
-  secao('Qualidade por anel / criativo de origem');
+  secao('Origem por categoria');
   legenda(itensLegendaGrupos(false));
-  tabelaGrupos('Anel / criativo',
+  tabelaGrupos('Categoria',
+    r.porCategoria.map(o => ({ rot: o.nome, qtd: o.qtd, g: o.g, cot: o.cotacao, vendas: o.vendas })),
+    [76, 32, 64, 64, 64, 58, 34, 121], true);
+
+  secao('Tipo de atendimento');
+  tabela(['Atendimento', 'Leads', 'Chegaram à proposta', 'Vendas', 'Reuniões realizadas'],
+    r.porAtendimento.map(a => [a.nome, String(a.qtd), `${a.cotacao} (${porcento(a.cotacao, a.qtd)}%)`, String(a.vendas), a.nome.startsWith('Lohana (') ? '-' : String(a.reunioes)]));
+  par('Projetos do zero são os transferidos para o Tiago. Personalizações em cima de modelos do atelier ficam com a Lohana.', 8, true);
+
+  secao('Qualidade por origem (detalhe)');
+  legenda(itensLegendaGrupos(false));
+  tabelaGrupos('Origem',
     r.origens.map(o => ({ rot: o.nome, qtd: o.qtd, g: o.g, cot: o.cotacao, vendas: o.vendas })),
     [76, 32, 64, 64, 64, 58, 34, 121], true);
 
@@ -2434,10 +2832,10 @@ function baixarRelatorioPDF(){
     else r.travados.forEach(t => par(`${t.etapa.nome}: ${t.qtd} lead(s)${t.diasParado !== null ? `, o mais antigo há ${t.diasParado} dia(s)` : ''}`));
 
     secao('Valor parado (R$)');
-    par(`Em cotação enviada: ${formatarReais(r.valorCotacao)}`);
+    par(`Em proposta enviada: ${formatarReais(r.valorCotacao)}`);
     par(`Em venda semi-aprovada: ${formatarReais(r.valorPedido)}`);
-    par(`Cotações esfriando em follow-up: ${formatarReais(r.valorEsfriado)}`);
-    par(`Cotações e pedidos já encerrados (fora do funil): ${formatarReais(r.valorEncerrado)}`);
+    par(`Propostas esfriando em follow-up: ${formatarReais(r.valorEsfriado)}`);
+    par(`Propostas e pedidos já encerrados (fora do funil): ${formatarReais(r.valorEncerrado)}`);
 
     secao('Sugestões');
     r.sugestoes.forEach(s => par(s));
@@ -2587,7 +2985,16 @@ function baixarCSVFollowups(){
 }
 
 preencherSelectEtapas();
-preencherSelectOrigem();
+document.getElementById('lista-modelos').innerHTML = MODELOS_LISTA.map(m => `<option value="${esc(m)}">`).join('');
+document.getElementById('origem-cats').addEventListener('click', aoEscolherOrigem);
+document.getElementById('origem-detalhe').addEventListener('click', aoEscolherOrigem);
+document.getElementById('origem-detalhe').addEventListener('input', lerTextoOrigem);
+document.getElementById('atendimento-chips').addEventListener('click', e => {
+  const b = e.target.closest('[data-at]');
+  if (!b) return;
+  atendimentoSel = b.dataset.at;
+  renderizarAtendimentoModal();
+});
 preencherSelectFollowup();
 preencherSelectContexto();
 ativarArrastarScroll(document.getElementById('board'));
@@ -2631,6 +3038,7 @@ document.getElementById('modal-relatorio-fundo').addEventListener('click', (e) =
 svAcesso.liberado(() => {
   iniciarLeads();
   iniciarConfigFollowup();
+  iniciarConfigOrigens();
 });
 </script>
 </body>
