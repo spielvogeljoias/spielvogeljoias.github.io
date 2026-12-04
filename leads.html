@@ -305,6 +305,10 @@
   .validade-ok { color: #3d8a63; }
   .validade-perto { color: #b5822a; }
   .validade-vencida { color: #b5502f; }
+  .lista-propostas { display: flex; flex-direction: column; gap: 6px; }
+  .item-proposta { font-size: 12.5px; color: var(--text-secondary); background: var(--bg-elevated-2); border: 1px solid var(--border); border-radius: var(--raio); padding: 8px 10px; line-height: 1.45; }
+  .item-proposta strong { color: var(--text); }
+  .item-proposta .tipo-prop { font-size: 10.5px; font-weight: 700; color: var(--gold); text-transform: uppercase; letter-spacing: 0.4px; }
 
   @media (max-width: 600px) {
     .linha-tres, .linha-dois { grid-template-columns: 1fr; }
@@ -488,6 +492,11 @@
     <div class="field">
       <label for="campo-retorno">Retorno combinado para (opcional)</label>
       <input type="date" id="campo-retorno">
+    </div>
+
+    <div class="field" id="bloco-propostas" style="display:none;">
+      <label>Propostas enviadas (do gerador)</label>
+      <div class="lista-propostas" id="lista-propostas"></div>
     </div>
 
     <div class="field">
@@ -739,6 +748,31 @@ function reuniaoPendente(l){
 // VALIDADE DA PROPOSTA
 // ============================================================
 const VALIDADE_PROPOSTA = 10;
+
+// Propostas registradas pelo gerador (coleção propostas_historico), agrupadas pelo id do lead.
+let propostasPorLead = {};
+function iniciarPropostas(){
+  db.collection('propostas_historico').onSnapshot(snap => {
+    const mapa = {};
+    snap.docs.forEach(d => {
+      const h = d.data();
+      if (!h.leadId) return;
+      (mapa[h.leadId] = mapa[h.leadId] || []).push(h);
+    });
+    Object.values(mapa).forEach(l => l.sort((a, b) => String(b.criadoEmISO || '').localeCompare(String(a.criadoEmISO || ''))));
+    propostasPorLead = mapa;
+    renderizarTudo();
+  }, err => console.error('Histórico de propostas:', err));
+}
+function reaisCurto(v){ return (v || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+function textoProposta(h){
+  const tipo = h.tipo === 'ajuste' ? 'Imagem de ajuste' : 'PDF';
+  const modelos = (h.modelos || []).map(m => {
+    const ops = (m.opcoes || []).map(o => `${o.pedra}${o.parcela ? `: ${h.parcelas}x de R$ ${reaisCurto(o.parcela)}` : ''}`).join(' · ');
+    return `<strong>${esc(m.modelo)}</strong> (ouro ${esc(m.quilate)} ${esc(m.tom)})${ops ? `<br>${esc(ops)}` : ''}`;
+  }).join('<br>');
+  return `<div class="item-proposta"><span class="tipo-prop">${tipo}</span> · ${formatarData(h.data)} · válida até ${formatarData(h.venceEm)}<br>${modelos}</div>`;
+}
 function venceProposta(l){ return l.propostaEm ? somarDias(l.propostaEm, VALIDADE_PROPOSTA) : ''; }
 function situacaoValidade(l){
   if (l.etapa !== 'cotacao_enviada' || !l.propostaEm) return null;
@@ -1633,6 +1667,8 @@ function criarCard(lead, etapa, opcoes = {}){
   const val = situacaoValidade(lead);
   const infoValidade = val ? `<div class="linha-validade ${val.classe}">${esc(val.texto)}</div>` : '';
   const joia = [nomeModelo(lead), lead.pedra, lead.tom].filter(Boolean).join(' · ');
+  const props = propostasPorLead[lead.id] || [];
+  const infoPropostas = props.length ? `<div class="linha-info">${props.length} proposta${props.length === 1 ? '' : 's'} no histórico · última ${formatarData(props[0].data)}</div>` : '';
   const chipTiago = lead.atendimento === 'transferido' ? '<span class="chip-tiago">Lohana → Tiago</span>' : lead.atendimento === 'tiago' ? '<span class="chip-tiago">Tiago</span>' : '';
 
   const contextoNome = lead.contexto ? (CONTEXTOS.find(c => c.id === lead.contexto) || {}).nome : '';
@@ -1660,6 +1696,7 @@ function criarCard(lead, etapa, opcoes = {}){
     ${lead.valorEstimado ? `<div class="valor-estimado">${esc(lead.valorEstimado)}</div>` : ''}
     ${joia ? `<div class="linha-info">${esc(joia)}</div>` : ''}
     ${infoValidade}
+    ${infoPropostas}
     ${infoTiago}
     ${origemRotulo(lead) ? `<div class="chip-origem">Origem: ${esc(origemRotulo(lead))}</div>` : ''}
     ${modo === 'followup' ? linhaFU : ''}
@@ -1876,6 +1913,7 @@ function abrirModalNovo(){
   document.getElementById('campo-proposta-em').value = '';
   renderizarOrigemModal();
   renderizarAtendimentoModal();
+  document.getElementById('bloco-propostas').style.display = 'none';
   document.getElementById('campo-valor-estimado').value = '';
   document.getElementById('campo-potencial').checked = false;
   document.getElementById('campo-followup').value = '0';
@@ -1913,6 +1951,9 @@ function abrirModalEdicao(id){
   document.getElementById('campo-proposta-em').value = lead.propostaEm || '';
   renderizarOrigemModal();
   renderizarAtendimentoModal();
+  const listaProps = propostasPorLead[lead.id] || [];
+  document.getElementById('bloco-propostas').style.display = listaProps.length ? 'block' : 'none';
+  document.getElementById('lista-propostas').innerHTML = listaProps.map(textoProposta).join('');
   document.getElementById('campo-valor-estimado').value = lead.valorEstimado || '';
   document.getElementById('campo-potencial').checked = !!lead.emPotencial;
   document.getElementById('campo-followup').value = String(lead.followUp || 0);
@@ -3039,6 +3080,7 @@ svAcesso.liberado(() => {
   iniciarLeads();
   iniciarConfigFollowup();
   iniciarConfigOrigens();
+  iniciarPropostas();
 });
 </script>
 </body>
