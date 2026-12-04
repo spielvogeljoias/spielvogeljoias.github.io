@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Spielvogel Joias — Painel interno</title>
+<title>Painel interno · Atelier Tiago Spielvogel</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="tema.css">
@@ -18,12 +18,12 @@
   .menu a {
     display: flex; align-items: center; justify-content: space-between; gap: 16px;
     padding: 20px 24px; text-decoration: none;
-    background: var(--bg-elevated); border: 1px solid var(--border); border-radius: 16px;
+    background: var(--bg-elevated); border: 1px solid var(--border); border-radius: var(--raio);
     color: var(--text); transition: border-color .15s, transform .15s;
   }
   .menu a:hover { border-color: var(--gold); transform: translateY(-1px); }
   .menu a:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
-  .menu .titulo { display: block; font-family: var(--font-display); font-weight: 700; font-size: 28px; line-height: 1.1; }
+  .menu .titulo { display: block; font-family: var(--font-display); font-weight: 400; font-size: 28px; line-height: 1.1; }
   .menu .desc { display: block; margin-top: 4px; font-size: 13.5px; color: var(--text-secondary); }
   .menu .seta { color: var(--gold); font-size: 20px; flex: none; }
   @media (max-width: 480px) { .menu a { padding: 18px 18px; } .menu .titulo { font-size: 25px; } }
@@ -32,7 +32,7 @@
 <body>
 
 <main class="entrada">
-  <img class="entrada-logo" src="logo.png" alt="Spielvogel Joias">
+  <img class="entrada-logo" src="logo.png" alt="Atelier Tiago Spielvogel">
   <p class="entrada-sub">Painel interno</p>
 
   <nav class="menu" aria-label="Ferramentas">

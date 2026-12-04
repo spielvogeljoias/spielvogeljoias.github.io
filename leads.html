@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Leads — Spielvogel Joias</title>
+<title>Leads · Atelier Tiago Spielvogel</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="tema.css">
@@ -42,7 +42,7 @@
 
   .resumo { display: flex; gap: 36px; padding: 2px 0 22px; flex-wrap: wrap; }
   .resumo .item { display: flex; flex-direction: column; gap: 2px; }
-  .resumo .item .valor { font-family: var(--font-display); font-size: 34px; line-height: 1; font-weight: 700; color: var(--text); }
+  .resumo .item .valor { font-family: var(--font-display); font-size: 34px; line-height: 1; font-weight: 400; color: var(--text); }
   .resumo .item .rotulo { font-size: 12.5px; color: var(--text-secondary); }
 
   .toolbar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; gap: 12px; flex-wrap: wrap; }
@@ -52,14 +52,14 @@
   .busca-icone { font-size: 14px; opacity: 0.7; }
   .busca-linha .search-input {
     width: 100%; background: var(--bg-elevated-2); border: 1px solid var(--border);
-    color: var(--text); padding: 10px 14px; border-radius: 12px; font-family: var(--font-body); font-size: 14px;
+    color: var(--text); padding: 10px 14px; border-radius: var(--raio); font-family: var(--font-body); font-size: 14px;
   }
   .busca-linha .search-input:focus { outline: none; border-color: var(--gold); }
 
   #banner-firebase {
     display: none; margin-bottom: 14px; padding: 10px 14px;
     background: color-mix(in srgb, var(--gold) 12%, transparent); border: 1px solid var(--gold);
-    border-radius: 12px; font-size: 13px; color: var(--gold);
+    border-radius: var(--raio); font-size: 13px; color: var(--gold);
   }
 
   .board { display: flex; gap: 10px; overflow-x: auto; cursor: grab; }
@@ -67,7 +67,7 @@
 
   .coluna {
     flex: 0 0 200px; display: flex; flex-direction: column;
-    background: var(--bg-elevated); border: 1px solid var(--border); border-radius: 16px;
+    background: var(--bg-elevated); border: 1px solid var(--border); border-radius: var(--raio);
     overflow: hidden;
   }
   .coluna.coluna-encerrada-inicio { margin-left: 16px; }
@@ -75,7 +75,7 @@
   .coluna.coluna-finalizadas .coluna-corpo { background: color-mix(in srgb, var(--fase-finalizada) 9%, transparent); }
 
   .coluna-header { padding: 12px 13px 10px; display: flex; align-items: flex-start; justify-content: space-between; gap: 6px; border-top: 4px solid var(--cor, var(--border)); }
-  .coluna-header .nome-etapa { font-family: var(--font-display); font-size: 18px; font-weight: 700; line-height: 1.1; color: var(--text); }
+  .coluna-header .nome-etapa { font-family: var(--font-display); font-size: 18px; font-weight: 400; line-height: 1.1; color: var(--text); }
   .coluna-header .contagem {
     font-size: 11px; font-weight: 700; color: var(--text-secondary);
     background: var(--bg-elevated-2); border: 1px solid var(--border); padding: 1px 8px; border-radius: 999px; flex-shrink: 0;
@@ -83,7 +83,7 @@
 
   .coluna-corpo { padding: 9px; display: flex; flex-direction: column; gap: 8px; min-height: 50px; }
 
-  .card { background: var(--bg-elevated-2); border: 1px solid var(--border); border-radius: 12px; padding: 10px 11px; cursor: pointer; }
+  .card { background: var(--bg-elevated-2); border: 1px solid var(--border); border-radius: var(--raio); padding: 10px 11px; cursor: pointer; }
   .card:hover { border-color: var(--gold); }
   .card .linha-topo { display: flex; align-items: center; gap: 5px; }
   .card .ponto { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
@@ -113,7 +113,7 @@
   .filtro-campo label { font-size: 12px; color: var(--text-secondary); }
   .filtro-campo input[type="date"] {
     background: var(--bg-elevated-2); border: 1px solid var(--border); color: var(--text);
-    padding: 8px 11px; border-radius: 10px; font-family: var(--font-body); font-size: 13px;
+    padding: 8px 11px; border-radius: var(--raio); font-family: var(--font-body); font-size: 13px;
   }
   .filtro-campo input[type="date"]:focus { outline: none; border-color: var(--gold); }
   .rotulo-periodo { font-size: 12px; color: var(--text-muted); padding-bottom: 8px; }
@@ -133,12 +133,12 @@
   .nota-coluna {
     margin: 0 9px 8px; padding: 7px 9px; font-size: 11.5px; line-height: 1.4;
     color: var(--text-secondary); background: var(--bg-elevated-2);
-    border: 1px dashed var(--border); border-radius: 10px;
+    border: 1px dashed var(--border); border-radius: var(--raio);
   }
   .followup-mensagem {
     margin: 0 9px 8px; width: calc(100% - 18px); min-height: 54px; resize: vertical;
     background: var(--bg-elevated-2); border: 1px solid var(--border); color: var(--text);
-    padding: 8px 10px; border-radius: 10px; font-family: var(--font-body); font-size: 12px; line-height: 1.45;
+    padding: 8px 10px; border-radius: var(--raio); font-family: var(--font-body); font-size: 12px; line-height: 1.45;
   }
   .followup-mensagem:focus { outline: none; border-color: var(--gold); }
   .followup-mensagem::placeholder { color: var(--text-muted); }
@@ -148,7 +148,7 @@
   /* ---------- Aba "Em potencial" ---------- */
   .secoes-potencial { display: flex; flex-direction: column; gap: 20px; }
   .secao-titulo {
-    display: flex; align-items: center; gap: 8px; font-family: var(--font-display); font-size: 22px; font-weight: 700; color: var(--text);
+    display: flex; align-items: center; gap: 8px; font-family: var(--font-display); font-size: 22px; font-weight: 400; color: var(--text);
     margin-bottom: 9px;
   }
   .secao-titulo .contagem { font-family: var(--font-body); font-size: 12px; color: var(--text-muted); font-weight: 500; }
@@ -163,18 +163,18 @@
   .legenda-item { display: flex; align-items: center; gap: 6px; }
   .legenda-cor { width: 10px; height: 10px; border-radius: 2px; flex-shrink: 0; }
   .relatorio-bloco { margin-bottom: 16px; }
-  .relatorio-bloco h3 { font-size: 20px; color: var(--text); margin: 0 0 8px; font-family: var(--font-display); font-weight: 700; }
+  .relatorio-bloco h3 { font-size: 20px; color: var(--text); margin: 0 0 8px; font-family: var(--font-display); font-weight: 400; }
   .relatorio-linha { font-size: 12.5px; color: var(--text-secondary); margin-bottom: 5px; line-height: 1.5; }
 
   /* ---------- Relatório interativo ---------- */
   .kpis { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; margin-bottom: 22px; }
   .kpi {
     background: var(--bg-elevated-2); border: 1px solid var(--border); border-left: 5px solid var(--cor);
-    border-radius: 12px; padding: 11px 13px; cursor: pointer; text-align: left;
+    border-radius: var(--raio); padding: 11px 13px; cursor: pointer; text-align: left;
     font-family: var(--font-body); color: var(--text);
   }
   .kpi:hover, .kpi.ativo-filtro { border-color: var(--gold); border-left-color: var(--cor); }
-  .kpi .kpi-valor { font-family: var(--font-display); font-size: 30px; font-weight: 700; line-height: 1; }
+  .kpi .kpi-valor { font-family: var(--font-display); font-size: 30px; font-weight: 400; line-height: 1; }
   .kpi .kpi-sub { font-size: 12.5px; color: var(--text-secondary); margin-left: 7px; font-weight: 600; }
   .kpi .kpi-rot { font-size: 11.5px; color: var(--text-secondary); margin-top: 5px; }
 
@@ -182,7 +182,7 @@
   .relatorio-dica { font-size: 11.5px; color: var(--text-muted); margin-bottom: 6px; }
   .relatorio-nota { font-size: 11.5px; color: var(--text-muted); line-height: 1.45; margin-top: 8px; }
 
-  .funil-linha { display: grid; grid-template-columns: 250px 1fr 230px; gap: 12px; align-items: center; margin-bottom: 4px; padding: 4px 6px; border-radius: 8px; font-size: 12.5px; color: var(--text-secondary); }
+  .funil-linha { display: grid; grid-template-columns: 250px 1fr 230px; gap: 12px; align-items: center; margin-bottom: 4px; padding: 4px 6px; border-radius: var(--raio); font-size: 12.5px; color: var(--text-secondary); }
   .funil-barra { height: 10px; background: var(--bg-elevated-2); border: 1px solid var(--border); border-radius: 999px; overflow: hidden; }
   .funil-barra span { display: block; height: 100%; }
   .funil-num { text-align: right; }
@@ -219,7 +219,7 @@
   #banner-teste {
     display: none; margin-bottom: 14px; padding: 10px 14px;
     background: color-mix(in srgb, #6fa8d8 14%, transparent); border: 1px solid #6fa8d8;
-    border-radius: 12px; font-size: 13px; color: var(--text);
+    border-radius: var(--raio); font-size: 13px; color: var(--text);
   }
 
   /* ---------- Trilhas do follow-up ---------- */
@@ -252,7 +252,7 @@
   .card-acoes button {
     flex: 1; font-family: var(--font-body); font-size: 11.5px; font-weight: 600; cursor: pointer;
     background: transparent; border: 1px solid var(--border); color: var(--text-secondary);
-    padding: 5px 4px; border-radius: 8px;
+    padding: 5px 4px; border-radius: var(--raio);
   }
   .card-acoes button:hover { border-color: var(--gold); color: var(--gold); }
   .card-acoes button.fiz { border-color: var(--gold-soft); color: var(--gold); }
@@ -269,7 +269,7 @@
 
   /* ---------- Relatório de follow-ups ---------- */
   .modal-fu { max-width: 1040px; }
-  .tabela-wrap { overflow-x: auto; margin-bottom: 16px; border: 1px solid var(--border); border-radius: 12px; max-height: 46vh; overflow-y: auto; }
+  .tabela-wrap { overflow-x: auto; margin-bottom: 16px; border: 1px solid var(--border); border-radius: var(--raio); max-height: 46vh; overflow-y: auto; }
   .tabela-fu { border-collapse: collapse; width: 100%; font-size: 12px; }
   .tabela-fu th, .tabela-fu td { padding: 7px 9px; text-align: left; white-space: nowrap; border-bottom: 1px solid var(--border); }
   .tabela-fu th { position: sticky; top: 0; background: var(--bg-elevated-2); color: var(--text); font-weight: 600; font-size: 11.5px; }
@@ -278,7 +278,7 @@
   .tabela-fu td.vazio-col { color: var(--text-muted); }
   .resumo-fu { display: flex; gap: 22px; flex-wrap: wrap; margin: 12px 0 14px; }
   .resumo-fu .item { display: flex; flex-direction: column; gap: 2px; }
-  .resumo-fu .item .valor { font-family: var(--font-display); font-size: 28px; line-height: 1; font-weight: 700; color: var(--text); }
+  .resumo-fu .item .valor { font-family: var(--font-display); font-size: 28px; line-height: 1; font-weight: 400; color: var(--text); }
   .resumo-fu .item .rotulo { font-size: 11.5px; color: var(--text-secondary); }
 
   @media (max-width: 600px) {
@@ -298,7 +298,7 @@
 <body>
 
 <nav class="sv-nav">
-  <a class="sv-nav-brand" href="entrada.html"><img src="logo.png" alt="Spielvogel Joias"></a>
+  <a class="sv-nav-brand" href="entrada.html"><img src="logo.png" alt="Atelier Tiago Spielvogel"></a>
   <div class="sv-nav-links">
     <a href="index.html">Painel de Encomendas</a>
     <a href="tabela-precos.html">Tabela de Preços</a>
@@ -309,7 +309,7 @@
 </nav>
 <main>
   <header class="page-head">
-    <p class="page-eyebrow">Spielvogel Joias</p>
+    <p class="page-eyebrow">Atelier Tiago Spielvogel</p>
     <h1 class="page-title">Leads</h1>
   </header>
   <div class="resumo" id="resumo"></div>

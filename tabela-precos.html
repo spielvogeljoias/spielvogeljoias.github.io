@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Spielvogel Joias — Tabela de Preços</title>
+<title>Tabela de Preços · Atelier Tiago Spielvogel</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="tema.css">
@@ -17,13 +17,13 @@
 
   .search-input {
     flex: 1; min-width: 200px; background: var(--bg-elevated); border: 1px solid var(--border);
-    color: var(--text); padding: 11px 16px; border-radius: 12px; font-family: var(--font-body); font-size: 14.5px;
+    color: var(--text); padding: 11px 16px; border-radius: var(--raio); font-family: var(--font-body); font-size: 14.5px;
   }
   .search-input::placeholder { color: var(--text-muted); }
   .search-input:focus { outline: none; border-color: var(--gold); }
 
-  .group { background: var(--bg-elevated); border: 1px solid var(--border); border-radius: 16px; margin-bottom: 16px; overflow: hidden; }
-  .group-header { font-family: var(--font-display); font-weight: 700; font-size: 26px; line-height: 1.1; color: var(--text); padding: 16px 20px 12px; }
+  .group { background: var(--bg-elevated); border: 1px solid var(--border); border-radius: var(--raio); margin-bottom: 16px; overflow: hidden; }
+  .group-header { font-family: var(--font-display); font-weight: 400; font-size: 26px; line-height: 1.1; color: var(--text); padding: 16px 20px 12px; }
 
   .entry-row {
     display: flex; align-items: flex-start; justify-content: space-between; gap: 14px;
@@ -31,7 +31,7 @@
   }
   .entry-row:hover { background: color-mix(in srgb, var(--gold) 7%, transparent); }
 
-  .entry-photo { width: 56px; height: 56px; border-radius: 10px; overflow: hidden; flex-shrink: 0; background: var(--border); cursor: zoom-in; }
+  .entry-photo { width: 56px; height: 56px; border-radius: var(--raio); overflow: hidden; flex-shrink: 0; background: var(--border); cursor: zoom-in; }
   .entry-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
 
   .entry-info { flex: 1; min-width: 0; }
@@ -40,7 +40,7 @@
   .link-3d { display: inline-block; font-size: 13px; color: var(--gold); text-decoration: none; margin-top: 2px; }
   .link-3d:hover { text-decoration: underline; }
   .margin-note { font-size: 12.5px; color: var(--text-muted); font-style: italic; margin: 6px 0 0; }
-  .entry-price { font-family: var(--font-display); font-weight: 700; font-size: 24px; line-height: 1.1; color: var(--gold); white-space: nowrap; padding-top: 1px; }
+  .entry-price { font-family: var(--font-display); font-weight: 400; font-size: 24px; line-height: 1.1; color: var(--gold); white-space: nowrap; padding-top: 1px; }
 
   .empty-state { text-align: center; color: var(--text-muted); padding: 60px 20px; font-size: 14.5px; }
 
@@ -48,7 +48,7 @@
   .field-row .field { flex: 1; }
   .photo-preview { display: flex; margin-bottom: 8px; }
   .photo-placeholder {
-    width: 100%; border: 1px dashed var(--border); border-radius: 10px; padding: 16px 10px;
+    width: 100%; border: 1px dashed var(--border); border-radius: var(--raio); padding: 16px 10px;
     text-align: center; font-size: 12.5px; color: var(--text-muted);
   }
 
@@ -63,7 +63,7 @@
 <body>
 
 <nav class="sv-nav">
-  <a class="sv-nav-brand" href="entrada.html"><img src="logo.png" alt="Spielvogel Joias"></a>
+  <a class="sv-nav-brand" href="entrada.html"><img src="logo.png" alt="Atelier Tiago Spielvogel"></a>
   <div class="sv-nav-links">
     <a href="index.html">Painel de Encomendas</a>
     <a href="tabela-precos.html" class="ativo">Tabela de Preços</a>
@@ -75,7 +75,7 @@
 
 <main>
   <header class="page-head">
-    <p class="page-eyebrow">Spielvogel Joias</p>
+    <p class="page-eyebrow">Atelier Tiago Spielvogel</p>
     <h1 class="page-title">Tabela de valores</h1>
   </header>
   <div class="toolbar">

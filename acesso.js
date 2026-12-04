@@ -16,25 +16,25 @@
   var estilo = document.createElement('style');
   estilo.textContent =
     'html.sv-trancado body > *:not(.sv-acesso){display:none !important}' +
-    '.sv-acesso{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;padding:24px;background:var(--bg,#131615);font-family:var(--font-body,system-ui,sans-serif);color:var(--text,#e8ebe8)}' +
+    '.sv-acesso{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;padding:24px;background:var(--bg,#F6F5F3);font-family:var(--font-body,system-ui,sans-serif);color:var(--text,#373632)}' +
     '.sv-acesso.oculto{display:none}' +
     '.sv-acesso-caixa{width:100%;max-width:360px;text-align:center}' +
     '.sv-acesso-logo{height:38px;display:block;margin:0 auto;filter:var(--logo-filter,none)}' +
-    '.sv-acesso-rotulo{font-size:11px;letter-spacing:2px;color:var(--gold,#d8a76a);margin-top:10px}' +
-    '.sv-acesso-linha{width:40px;height:1px;background:var(--border,#2c322f);margin:24px auto}' +
+    '.sv-acesso-rotulo{font-size:11px;letter-spacing:2px;color:var(--gold,#A0714F);margin-top:10px}' +
+    '.sv-acesso-linha{width:40px;height:1px;background:var(--border,#E7E4E0);margin:24px auto}' +
     '.sv-acesso-titulo{font-family:var(--font-display,Georgia,serif);font-size:26px;margin:0 0 10px}' +
-    '.sv-acesso-texto{font-size:14px;line-height:1.6;color:var(--text-secondary,#a2a9a5);margin:0 0 24px}' +
-    '.sv-acesso-texto b{color:var(--text,#e8ebe8);font-weight:500;word-break:break-all}' +
-    '.sv-acesso-google{display:inline-flex;align-items:center;gap:10px;background:#fff;color:#1e2321;border:1px solid #d9d7d1;border-radius:8px;padding:12px 22px;font:500 15px var(--font-body,system-ui,sans-serif);cursor:pointer}' +
+    '.sv-acesso-texto{font-size:14px;line-height:1.6;color:var(--text-secondary,#6E6A66);margin:0 0 24px}' +
+    '.sv-acesso-texto b{color:var(--text,#373632);font-weight:500;word-break:break-all}' +
+    '.sv-acesso-google{display:inline-flex;align-items:center;gap:10px;background:#fff;color:#1e2321;border:1px solid #d9d7d1;border-radius:2px;padding:12px 22px;font:500 15px var(--font-body,system-ui,sans-serif);cursor:pointer}' +
     '.sv-acesso-google svg{width:18px;height:18px}' +
-    '.sv-acesso-outra{background:transparent;border:1px solid var(--gold,#d8a76a);color:var(--gold,#d8a76a);border-radius:8px;padding:10px 20px;font:15px var(--font-body,system-ui,sans-serif);cursor:pointer}' +
-    '.sv-acesso-cadeado{width:52px;height:52px;border-radius:50%;border:1px solid var(--danger,#e0786b);color:var(--danger,#e0786b);display:flex;align-items:center;justify-content:center;margin:0 auto 18px}' +
-    '.sv-acesso-nota{font-size:12px;color:var(--text-muted,#7d8580);margin:20px 0 0}' +
-    '.sv-acesso-erro{font-size:13px;color:var(--danger,#e0786b);margin:16px 0 0;min-height:1em}' +
+    '.sv-acesso-outra{background:transparent;border:1px solid var(--gold,#A0714F);color:var(--gold,#A0714F);border-radius:2px;padding:10px 20px;font:15px var(--font-body,system-ui,sans-serif);cursor:pointer}' +
+    '.sv-acesso-cadeado{width:52px;height:52px;border-radius:50%;border:1px solid var(--danger,#B0552F);color:var(--danger,#B0552F);display:flex;align-items:center;justify-content:center;margin:0 auto 18px}' +
+    '.sv-acesso-nota{font-size:12px;color:var(--text-muted,#8A847D);margin:20px 0 0}' +
+    '.sv-acesso-erro{font-size:13px;color:var(--danger,#B0552F);margin:16px 0 0;min-height:1em}' +
     '.sv-conta{display:flex;align-items:center;gap:8px;margin-left:12px}' +
-    '.sv-conta-inicial{width:28px;height:28px;border-radius:50%;background:var(--bg-elevated-2,#232825);color:var(--gold,#d8a76a);font-size:12px;display:flex;align-items:center;justify-content:center;text-transform:uppercase}' +
-    '.sv-conta-sair{background:transparent;border:1px solid var(--border,#2c322f);color:var(--text-secondary,#a2a9a5);border-radius:8px;padding:5px 12px;font:12px var(--font-body,system-ui,sans-serif);cursor:pointer}' +
-    '.sv-conta-sair:hover{color:var(--text,#e8ebe8)}';
+    '.sv-conta-inicial{width:28px;height:28px;border-radius:50%;background:var(--bg-elevated-2,#F6F5F3);color:var(--gold,#A0714F);font-size:12px;display:flex;align-items:center;justify-content:center;text-transform:uppercase}' +
+    '.sv-conta-sair{background:transparent;border:1px solid var(--border,#E7E4E0);color:var(--text-secondary,#6E6A66);border-radius:2px;padding:5px 12px;font:12px var(--font-body,system-ui,sans-serif);cursor:pointer}' +
+    '.sv-conta-sair:hover{color:var(--text,#373632)}';
   (document.head || raiz).appendChild(estilo);
 
   var LOGO_GOOGLE =

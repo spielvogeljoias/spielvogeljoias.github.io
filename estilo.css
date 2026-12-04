@@ -25,8 +25,8 @@ body {
   text-transform: uppercase; color: var(--gold);
 }
 .page-title {
-  margin: 0; font-family: var(--font-display); font-weight: 700;
-  font-size: 38px; line-height: 1.05; letter-spacing: 0.005em; color: var(--text);
+  margin: 0; font-family: var(--font-display); font-weight: 400;
+  font-size: 38px; line-height: 1.08; letter-spacing: -0.005em; color: var(--text);
 }
 
 /* ============================================================
@@ -40,12 +40,12 @@ body {
   background: var(--bg-elevated);
   color: var(--text);
   padding: 9px 18px;
-  border-radius: 10px;
+  border-radius: var(--raio);
   cursor: pointer;
   white-space: nowrap;
 }
 .btn:hover { border-color: var(--gold); color: var(--gold); }
-.btn-solid { background: var(--gold); border-color: var(--gold); color: var(--on-gold); }
+.btn-solid { background: var(--gold); border-color: var(--gold); color: var(--on-gold); text-transform: uppercase; letter-spacing: .12em; font-size: 12.5px; }
 .btn-solid:hover { background: var(--gold-hover); border-color: var(--gold-hover); color: var(--on-gold); }
 .btn-text {
   border: none;
@@ -55,7 +55,7 @@ body {
   font-size: 13.5px;
   font-weight: 500;
   padding: 6px 10px;
-  border-radius: 8px;
+  border-radius: var(--raio);
   cursor: pointer;
 }
 .btn-text:hover { color: var(--gold); background: none; }
@@ -80,7 +80,7 @@ body {
 .modal {
   background: var(--bg-elevated);
   border: 1px solid var(--border);
-  border-radius: 16px;
+  border-radius: var(--raio);
   width: 100%;
   max-width: 480px;
   max-height: 90vh;
@@ -90,7 +90,7 @@ body {
 }
 .modal h2 {
   font-family: var(--font-display);
-  font-weight: 700;
+  font-weight: 400;
   color: var(--text);
   margin: 0 0 20px;
   font-size: 28px;
@@ -116,7 +116,7 @@ body {
   border: 1px solid var(--border);
   color: var(--text);
   padding: 9px 12px;
-  border-radius: 10px;
+  border-radius: var(--raio);
   font-family: var(--font-body);
   font-size: 14px;
 }
@@ -143,7 +143,7 @@ body {
   position: relative;
   width: 78px;
   height: 78px;
-  border-radius: 10px;
+  border-radius: var(--raio);
   overflow: hidden;
   border: 1px solid var(--border);
   cursor: zoom-in;
@@ -166,7 +166,7 @@ body {
 .lightbox.aberto { display: flex; }
 .lightbox img {
   max-width: 100%; max-height: 100%; object-fit: contain;
-  border-radius: 8px;
+  border-radius: var(--raio);
   filter: none;
 }
 .lightbox .lightbox-fechar {
@@ -184,7 +184,7 @@ body {
 .toast {
   position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%);
   background: var(--gold); color: var(--on-gold);
-  padding: 10px 20px; border-radius: 10px;
+  padding: 10px 20px; border-radius: var(--raio);
   font-size: 13.5px; font-weight: 600;
   z-index: 200; opacity: 0; pointer-events: none; transition: opacity 0.25s;
 }
@@ -193,5 +193,5 @@ body {
 /* Barra de rolagem discreta */
 ::-webkit-scrollbar { height: 10px; width: 10px; }
 ::-webkit-scrollbar-track { background: transparent; }
-::-webkit-scrollbar-thumb { background: var(--border); border-radius: 6px; }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: var(--raio); }
 ::-webkit-scrollbar-thumb:hover { background: var(--gold-soft); }

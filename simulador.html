@@ -1,97 +1,109 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Simulador de atendimento</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex">
+<title>Simulador de atendimento · Atelier Tiago Spielvogel</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="tema.css">
+<link rel="stylesheet" href="estilo.css">
 <script src="tema.js"></script>
-<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;600&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
+<script src="acesso.js"></script>
+<script src="modelos-painel.js"></script>
 <style>
-/* VOICE work tool, calm and elegant, for daily sales use
-   IDEA a WhatsApp conversation rehearsed at the atelier's desk
-   PICTURE the live chat itself, green bubbles ready to copy
-   COLOUR atelier paper ground, near-black ink, caramel #A0714F; WhatsApp greens in the chat
-   TYPE Playfair Display + Source Sans 3 (atelier brand)
-   LAYOUT laptop: side panel with profiles and data, chat on the right; phone: chat first, panel behind a button */
-:root{color-scheme:light dark;--sm-bg:light-dark(#f7f2eb,#15120f);--sm-ink:light-dark(#1f1a16,#efe7dd);--sm-muted:light-dark(#6b6058,#a99d92);--sm-car:#a0714f;--sm-car2:light-dark(#efe2d5,#2b211a);--sm-line:light-dark(#e2d7ca,#2f2822);--sm-chat:light-dark(#efeae2,#0b141a);--sm-out:light-dark(#d9fdd3,#005c4b);--sm-in:light-dark(#ffffff,#202c33);--sm-wa:light-dark(#111b21,#e9edef);--sm-bar:light-dark(#f0f2f5,#202c33)}
-:root[data-theme=light]{color-scheme:light}
-:root[data-theme=dark]{color-scheme:dark}
-*{box-sizing:border-box;min-width:0}
-html,body{height:100%;margin:0}
-body{display:flex;flex-direction:column}
-.sv-nav{flex:none}
-body{background:var(--sm-bg);color:var(--sm-ink);font:16px/1.5 "Source Sans 3",system-ui,sans-serif;overflow:hidden}
-button,select,input{font:inherit;color:inherit}
-.app{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr)}
-.top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 16px;border-bottom:1px solid var(--sm-line)}
-.top b{font:600 20px/1.1 "Playfair Display",Georgia,serif}
-.tbtn{min-height:44px;padding:8px 14px;border-radius:22px;border:1px solid var(--sm-car);background:transparent;cursor:pointer}
-aside{display:none;overflow-y:auto;max-height:62vh;padding:18px 16px 24px;border-bottom:1px solid var(--sm-line)}
-aside.open{display:block}
-.brand{color:var(--sm-car);font-weight:700;font-size:14px}
-h1{font:600 32px/1.05 "Playfair Display",Georgia,serif;letter-spacing:-.02em;margin:4px 0 8px}
-h2{font-size:16px;margin:22px 0 8px}
-.lead{color:var(--sm-muted);margin:0;font-size:15px}
-.prof{display:grid;gap:6px}
-.prof button{min-height:44px;text-align:left;padding:9px 12px;border-radius:10px;border:1px solid var(--sm-line);background:transparent;cursor:pointer}
-.prof button[aria-pressed=true]{border-color:var(--sm-car);background:var(--sm-car2);font-weight:600}
-.prof small{display:block;color:var(--sm-muted);font-weight:400;font-size:13px}
-label{display:block;font-size:14px;font-weight:600;margin:10px 0 4px}
-input[type=text],select{width:100%;min-height:44px;font-size:16px;padding:8px 10px;border-radius:8px;border:1px solid var(--sm-line);background:light-dark(#fff,#1d1915)}
-.row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
-.chk{display:flex;align-items:center;gap:8px;font-weight:400;margin-top:12px}
-.chk input{width:20px;height:20px;accent-color:var(--sm-car)}
-.rules{margin:0;padding-left:18px;font-size:14px;color:var(--sm-muted)}
-.rules li{margin:4px 0}
-main{display:grid;grid-template-rows:auto auto auto minmax(0,1fr) auto;min-height:0;height:100%}
-.convs{display:flex;gap:6px;overflow-x:auto;padding:8px 12px;border-bottom:1px solid var(--sm-line);background:var(--sm-bg);scrollbar-width:thin}
-.cv{flex:none;display:flex;align-items:center;border:1px solid var(--sm-line);border-radius:22px;max-width:220px}
-.cv.on{border-color:var(--sm-car);background:var(--sm-car2)}
-.cv button{min-height:44px;border:0;background:transparent;cursor:pointer;font-size:14px;color:var(--sm-ink)}
-.cv .ab{padding:5px 2px 5px 14px;text-align:left;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.cv small{display:block;color:var(--sm-muted);font-size:12px;font-weight:400;line-height:1.15}
-.cv .x{padding:5px 12px 5px 8px;font-size:18px;color:var(--sm-muted)}
-.nova{flex:none;min-height:44px;padding:6px 16px;border-radius:22px;border:1px dashed var(--sm-car);background:transparent;cursor:pointer;font-size:14px;font-weight:700;color:var(--sm-car)}
-.cv button:focus-visible,.nova:focus-visible{outline:2px solid var(--sm-car);outline-offset:2px}
-.wa{display:flex;align-items:center;gap:10px;padding:8px 16px;background:var(--sm-bar);color:var(--sm-wa)}
-.av{width:40px;height:40px;border-radius:50%;background:var(--sm-car);color:#fff;display:grid;place-items:center;font-weight:700;flex:none}
-.wa b{display:block;font-size:16px}
-.wa span{font-size:13px;color:var(--sm-muted)}
-.etapas{display:flex;gap:6px;overflow-x:auto;padding:8px 16px;border-bottom:1px solid var(--sm-line);scrollbar-width:none}
-.etapas span{flex:none;font-size:13px;padding:4px 10px;border-radius:12px;color:var(--sm-muted);border:1px solid var(--sm-line)}
-.etapas span.on{background:var(--sm-car);border-color:var(--sm-car);color:#fff;font-weight:600}
-.etapas span.done{color:var(--sm-ink)}
-.chat{overflow-y:auto;background:var(--sm-chat);padding:16px max(12px,3vw) 24px}
-.b{max-width:min(86%,540px);padding:8px 10px 6px;border-radius:10px;margin:6px 0;white-space:pre-wrap;overflow-wrap:anywhere;font-size:15.5px;line-height:1.42;color:var(--sm-wa);box-shadow:0 1px .5px rgba(0,0,0,.15)}
-.b.out{background:var(--sm-out);margin-left:auto;border-top-right-radius:2px}
-.b.in{background:var(--sm-in);border-top-left-radius:2px}
-.cp{display:block;margin:6px 0 0 auto;min-height:32px;padding:4px 12px;border-radius:16px;border:1px solid light-dark(rgba(0,0,0,.18),rgba(255,255,255,.3));background:light-dark(rgba(255,255,255,.55),rgba(0,0,0,.2));color:var(--sm-wa);font-size:13px;font-weight:600;cursor:pointer}
-.cp.ok{background:var(--sm-car);border-color:var(--sm-car);color:#fff}
-.note{margin:14px auto;max-width:460px;background:var(--sm-car2);border-left:3px solid var(--sm-car);color:var(--sm-ink);padding:8px 12px;border-radius:8px;font-size:14px}
-.note b{color:var(--sm-car)}
-.foot{border-top:1px solid var(--sm-line);padding:10px 16px 14px;max-height:44vh;overflow-y:auto;background:var(--sm-bg)}
-.foot p{margin:0 0 8px;font-size:14px;font-weight:600}
-.ops{display:flex;flex-wrap:wrap;gap:8px}
-.op{min-height:44px;padding:9px 14px;border-radius:22px;border:1px solid var(--sm-car);background:transparent;cursor:pointer;text-align:left}
-.op:hover,.tbtn:hover,.prof button:hover{background:var(--sm-car2)}
-.op:focus-visible,.tbtn:focus-visible,.cp:focus-visible,.prof button:focus-visible,.ctl:focus-visible{outline:2px solid var(--sm-car);outline-offset:2px}
-.ctls{display:flex;gap:8px;margin-top:10px}
-.ctl{min-height:40px;padding:6px 14px;border-radius:20px;border:1px solid var(--sm-line);background:transparent;cursor:pointer;font-size:14px}
-.fim{font-size:14px;color:var(--sm-muted);margin:0}
-@media(min-width:900px){
-.app{grid-template-columns:330px minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
-.top{display:none}
-aside{display:block;max-height:none;height:100%;border-bottom:0;border-right:1px solid var(--sm-line);padding:26px 22px}
+/* VISUAL: o mesmo do gerador de proposta e do site. Formulário à esquerda, conversa à direita.
+   Os balões da Lohana são cartões brancos com fio terracota; as respostas do cliente ficam em botões. */
+body { background: var(--bg); }
+.app { display: grid; grid-template-columns: 380px minmax(0, 1fr); min-height: calc(100vh - 51px); }
+.lado { background: #fff; border-right: 1px solid var(--border); padding: 0 0 32px; overflow-y: auto; height: calc(100vh - 51px); position: sticky; top: 0; }
+.lado-top { padding: 22px 26px 18px; border-top: 4px solid var(--gold); border-bottom: 1px solid var(--border); }
+.rotulo { font-size: 11.5px; letter-spacing: .16em; text-transform: uppercase; color: var(--gold); font-weight: 600; margin: 0 0 10px; }
+.lado-top h1 { font-family: var(--font-display); font-weight: 400; font-size: 30px; line-height: 1.1; margin: 0 0 8px; }
+.lado-top p { margin: 0; font-size: 14px; color: var(--text-secondary); line-height: 1.5; }
+.bloco { padding: 20px 26px 8px; border-bottom: 1px solid var(--border); }
+.bloco:last-child { border-bottom: 0; }
+.perfis { display: grid; gap: 8px; margin-bottom: 14px; }
+.perfil { text-align: left; background: #fff; border: 1px solid var(--border); border-radius: var(--raio); padding: 11px 14px; cursor: pointer; font: inherit; color: var(--text); }
+.perfil b { display: block; font-weight: 600; font-size: 14.5px; }
+.perfil span { display: block; font-size: 12.5px; color: var(--text-secondary); margin-top: 2px; }
+.perfil:hover { border-color: var(--gold); }
+.perfil[aria-pressed="true"] { border-color: var(--gold); background: #FBF6F2; box-shadow: inset 3px 0 0 var(--gold); }
+label.f { display: block; margin-bottom: 14px; }
+label.f > span { display: block; font-size: 13px; color: var(--text-secondary); margin-bottom: 4px; }
+input[type=text], input[type=number], select, textarea { width: 100%; border: 1px solid #D9D5D0; background: #fff; padding: 9px 11px; font: inherit; font-size: 15px; color: var(--text); border-radius: 0; }
+textarea { resize: vertical; min-height: 90px; line-height: 1.45; }
+input:focus, select:focus, textarea:focus { outline: 2px solid var(--gold); outline-offset: -1px; border-color: var(--gold); }
+.duo { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.dica { font-size: 13px; color: var(--text-secondary); margin: -4px 0 14px; line-height: 1.45; }
+.aviso { margin: 0 0 14px; padding: 10px 12px; background: #FBF3EE; border-left: 3px solid var(--danger); font-size: 13.5px; color: #6B3A22; line-height: 1.45; }
+.aviso[hidden] { display: none; }
+.btn-p { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 46px; background: var(--gold); border: 1px solid var(--gold); color: #fff; font: 600 12.5px/1.2 var(--font-body); letter-spacing: .14em; text-transform: uppercase; cursor: pointer; border-radius: 0; }
+.btn-p:hover { background: var(--text); border-color: var(--text); }
+.btn-l { background: #fff; color: var(--text); border: 1px solid #D9D5D0; min-height: 40px; padding: 0 16px; font: 600 12px/1.2 var(--font-body); letter-spacing: .12em; text-transform: uppercase; cursor: pointer; border-radius: 0; }
+.btn-l:hover { border-color: var(--text); }
+.lembretes { margin: 0 0 14px; padding-left: 18px; font-size: 13px; color: var(--text-secondary); line-height: 1.55; }
+
+/* conversa */
+.mesa { display: flex; flex-direction: column; min-width: 0; }
+.convs { display: flex; gap: 8px; flex-wrap: wrap; padding: 16px 28px; border-bottom: 1px solid var(--border); background: #fff; }
+.cv { display: flex; align-items: stretch; border: 1px solid var(--border); background: #fff; }
+.cv.on { border-color: var(--gold); box-shadow: inset 0 -2px 0 var(--gold); }
+.cv .ab { border: 0; background: none; padding: 8px 12px; text-align: left; cursor: pointer; font: inherit; color: var(--text); }
+.cv .ab b { display: block; font-size: 14px; font-weight: 600; }
+.cv .ab small { display: block; font-size: 11.5px; color: var(--text-secondary); }
+.cv .x { border: 0; border-left: 1px solid var(--border); background: none; color: var(--text-muted); padding: 0 10px; cursor: pointer; font-size: 13px; }
+.cv .x.certeza { color: var(--danger); font-weight: 600; }
+.nova { border: 1px dashed var(--gold); background: none; color: var(--gold); padding: 8px 14px; cursor: pointer; font: 600 12px/1.2 var(--font-body); letter-spacing: .12em; text-transform: uppercase; }
+.chat { flex: 1; padding: 28px 28px 12px; display: flex; flex-direction: column; gap: 14px; max-width: 860px; width: 100%; margin: 0 auto; }
+.msg { align-self: flex-end; width: min(600px, 100%); background: #fff; border: 1px solid var(--border); border-left: 3px solid var(--gold); padding: 14px 18px 12px; }
+.msg .tipo { font-size: 10.5px; letter-spacing: .18em; text-transform: uppercase; color: var(--gold); font-weight: 600; margin: 0 0 8px; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.msg .txt { white-space: pre-wrap; font-size: 15px; line-height: 1.55; color: var(--text); overflow-wrap: anywhere; }
+.msg.audio { border-left-color: var(--text); background: #FCFBFA; }
+.msg.audio .tipo { color: var(--text); }
+.msg.audio .txt { font-family: var(--font-display); font-size: 16.5px; line-height: 1.6; }
+.msg.ia { border-left-color: var(--gold-soft); }
+.copiar { border: 1px solid #D9D5D0; background: #fff; color: var(--text); padding: 5px 12px; font: 600 11px/1.2 var(--font-body); letter-spacing: .12em; text-transform: uppercase; cursor: pointer; }
+.copiar:hover { border-color: var(--gold); color: var(--gold); }
+.copiar.ok { border-color: #2E8B57; color: #2E8B57; }
+.cli { align-self: flex-start; max-width: 80%; background: #ECEAE6; padding: 8px 14px; font-size: 14px; color: var(--text); }
+.cli small { display: block; font-size: 10.5px; letter-spacing: .16em; text-transform: uppercase; color: var(--text-secondary); margin-bottom: 2px; }
+.nota { align-self: stretch; font-size: 13.5px; color: var(--text-secondary); border-top: 1px dashed #D9D5D0; border-bottom: 1px dashed #D9D5D0; padding: 9px 2px; line-height: 1.5; }
+.nota b { color: var(--text); font-weight: 600; }
+.vazio { margin: 60px auto; max-width: 440px; text-align: center; color: var(--text-secondary); }
+.vazio h2 { font-family: var(--font-display); font-weight: 400; font-size: 28px; color: var(--text); margin: 0 0 8px; }
+.pe { position: sticky; bottom: 0; background: #fff; border-top: 1px solid var(--border); padding: 16px 28px 18px; }
+.pe-in { max-width: 860px; margin: 0 auto; }
+.pe p.q { margin: 0 0 10px; font-size: 11.5px; letter-spacing: .16em; text-transform: uppercase; color: var(--gold); font-weight: 600; }
+.ops { display: flex; flex-wrap: wrap; gap: 8px; }
+.op { background: #fff; border: 1px solid var(--gold); color: var(--text); padding: 9px 14px; cursor: pointer; font: inherit; font-size: 14.5px; border-radius: 0; text-align: left; }
+.op:hover { background: #FBF6F2; }
+.op.sec { border-color: #D9D5D0; color: var(--text-secondary); }
+.linha { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 10px; }
+.linha input { max-width: 200px; }
+.grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px; margin-bottom: 10px; max-height: 240px; overflow-y: auto; }
+.grade label { display: flex; gap: 8px; align-items: center; border: 1px solid var(--border); padding: 7px 10px; font-size: 14px; cursor: pointer; background: #fff; }
+.grade label:has(input:checked) { border-color: var(--gold); background: #FBF6F2; }
+.grade input { accent-color: var(--gold); width: 16px; height: 16px; }
+.controles { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+.controles button { background: none; border: 0; color: var(--text-secondary); font: inherit; font-size: 13px; cursor: pointer; padding: 4px 0; text-decoration: underline; text-underline-offset: 3px; margin-right: 12px; }
+.controles button:hover { color: var(--gold); }
+.topo-mob { display: none; }
+@media (max-width: 900px) {
+  .app { grid-template-columns: 1fr; }
+  .lado { position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--border); }
+  .lado.fechado .bloco { display: none; }
+  .topo-mob { display: block; margin-top: 12px; }
+  .chat { padding: 20px 16px 12px; }
+  .convs, .pe { padding-left: 16px; padding-right: 16px; }
+  .lado-top, .bloco { padding-left: 16px; padding-right: 16px; }
 }
-@media(prefers-reduced-motion:no-preference){.b,.note{animation:pop .18s ease-out}@keyframes pop{from{opacity:0;transform:translateY(4px)}}}
 </style>
 </head>
 <body>
 <nav class="sv-nav">
-  <a class="sv-nav-brand" href="entrada.html"><img src="logo.png" alt="Spielvogel Joias"></a>
+  <a class="sv-nav-brand" href="entrada.html"><img src="logo.png" alt="Atelier Tiago Spielvogel"></a>
   <div class="sv-nav-links">
     <a href="index.html">Painel de Encomendas</a>
     <a href="tabela-precos.html">Tabela de Preços</a>
@@ -100,257 +112,609 @@ aside{display:block;max-height:none;height:100%;border-bottom:0;border-right:1px
     <a href="proposta/">Propostas</a>
   </div>
 </nav>
+
 <div class="app">
-<div class="top"><b>Simulador</b><button class="tbtn" id="tg" aria-expanded="false">Perfil e dados</button></div>
-<aside id="side">
-<div class="brand">Atelier Tiago Spielvogel</div>
-<h1>Simulador de atendimento</h1>
-<p class="lead">Versão provisória, para a qualificação manual no WhatsApp enquanto o site e o questionário não estão no ar. Toque na resposta do cliente e copie os balões verdes. Use "+ Nova conversa" para atender vários clientes ao mesmo tempo.</p>
-<h2>Perfil do cliente</h2>
-<div class="prof" id="prof"></div>
-<h2>Dados desta conversa</h2>
-<label for="f-nome">Nome do cliente</label>
-<input type="text" id="f-nome">
-<div class="row2">
-<div><label for="f-gen">Cliente</label><select id="f-gen"><option value="m">Ele</option><option value="f">Ela</option></select></div>
-<div><label for="f-tempo">Sem resposta há</label><input type="text" id="f-tempo"></div>
+  <aside class="lado" id="lado">
+    <div class="lado-top">
+      <p class="rotulo">Atelier Tiago Spielvogel</p>
+      <h1>Simulador de atendimento</h1>
+      <p>Escolha como o cliente chegou, preencha os dados e toque na resposta dele. Copie os cartões e cole no WhatsApp.</p>
+      <button class="btn-l topo-mob" id="abreLado" type="button" aria-expanded="true">Esconder os dados</button>
+    </div>
+    <div class="bloco">
+      <p class="rotulo">Como o cliente chegou</p>
+      <div class="perfis" id="perfis"></div>
+    </div>
+    <div class="bloco" id="dados"></div>
+    <div class="bloco">
+      <p class="rotulo">Pergunta fora do roteiro</p>
+      <p class="dica">Cole a pergunta ou a objeção do cliente. A resposta segue o jeito de atender do atelier e o que está no site.</p>
+      <label class="f"><span>O que o cliente escreveu</span><textarea id="livre" placeholder="Ex.: vocês entregam em Portugal?"></textarea></label>
+      <label class="f"><span>Responder em</span><select id="livreFmt"><option value="msg">Mensagem escrita</option><option value="audio">Áudio (texto para gravar)</option></select></label>
+      <button class="btn-p" id="livreBtn" type="button">Gerar resposta</button>
+      <p class="dica" id="livreInfo" style="margin-top:10px"></p>
+    </div>
+    <div class="bloco">
+      <p class="rotulo">Lembretes</p>
+      <ul class="lembretes">
+        <li>Uma pergunta por mensagem.</li>
+        <li>Pedras sempre nesta ordem: diamante natural, lab grown, moissanite.</li>
+        <li>Valor só aparece no caminho de "quanto custa", nunca no início.</li>
+        <li>Prazo com menos de 10 dias: confirmar com o Tiago antes de prometer.</li>
+        <li>Follow-ups ficam no CRM (Leads).</li>
+      </ul>
+    </div>
+  </aside>
+
+  <section class="mesa">
+    <div class="convs" id="convs" aria-label="Conversas abertas"></div>
+    <div class="chat" id="chat" aria-live="polite"></div>
+    <div class="pe" id="pe"><div class="pe-in" id="peIn"></div></div>
+  </section>
 </div>
-<label for="f-mod">Modelo do anúncio</label>
-<select id="f-mod"></select>
-<label for="f-saud">Saudação</label>
-<select id="f-saud"><option value="auto">Automática pelo horário</option><option>Bom dia</option><option>Boa tarde</option><option>Boa noite</option></select>
-<label class="chk" for="f-black"><input type="checkbox" id="f-black">Condição Black (12x sem acréscimos)</label>
-<h2>Lembretes rápidos</h2>
-<ul class="rules">
-<li>Uma pergunta por mensagem, seguindo a ordem do projeto.</li>
-<li>Pedras sempre nesta ordem: diamante natural, lab grown, moissanite. Lab grown só no Sechs, Laub, Oval e Marquise.</li>
-<li>Só ouro, em 18k ou 10k. O Sechs tradicional não sai em 10k; para algo mais acessível, Sechs 2.</li>
-<li>Prazo com menos de 10 dias: confirmar com o Tiago antes de prometer.</li>
-<li>Sem pergunta de investimento no início da conversa.</li>
-</ul>
-</aside>
-<main>
-<div class="convs" id="convs" aria-label="Conversas abertas"></div>
-<div class="wa"><div class="av" id="av">G</div><div><b id="wn">Gustavo</b><span id="we">Abertura</span></div></div>
-<div class="etapas" id="et"></div>
-<div class="chat" id="chat" aria-live="polite"></div>
-<div class="foot" id="foot"></div>
-</main>
-</div>
+
 <script>
 {
-const LAB=['Sechs','Laub','Oval','Marquise'];
-const MODELOS=['Sechs','Ziel','Laub','Oval','Marquise','Glanz','Vier','Drei Steine','Klassiker','Lidi','Wellen','Zyclus','Flügel'];
-const ETAPAS=['Abertura','Qualificação','Modelos','Projeto','Cotação','Fechamento','Follow-up','Encerramento'];
-const H='*Lohana Zanetti:*\n\n';
-const sd=c=>{if(c.saud!=='auto')return c.saud;const h=new Date().getHours();return h<12?'Bom dia':h<18?'Boa tarde':'Boa noite'};
-const bv=c=>c.gen==='f'?'bem-vinda':'bem-vindo';
-const jt=c=>c.gen==='f'?'juntas':'juntos';
-const lab=c=>LAB.includes(c.modelo);
-const pd=c=>lab(c)?'diamante natural, lab grown e moissanite':'diamante natural e moissanite';
-const anel=c=>c.modelo==='personalizado'?'seu anel personalizado':'Anel '+c.modelo;
-const emb=c=>c.modelo==='Sechs'?'O Anel Sechs é a joia mais emblemática do atelier.':'';
-const parc=c=>c.black?'12x sem acréscimos':'10x sem juros';
-const ocTxt=c=>c.oc==='noivado'?'um pedido de noivado':c.oc==='aliancas'?(c.tipo==='namoro'?'as alianças de namoro':'as alianças de casamento'):'um momento especial';
-const ocLine=c=>c.oc==='outra'?`${c.nome}, que alegria saber que você está pensando em uma joia tão especial 🤍`:`${c.nome}, vi que a sua joia é para ${ocTxt(c)}! Fazer parte de um dos "sins" mais importantes da vida de alguém é um privilégio para nós 🤍`;
-const estSel=c=>c.estilo==='nao'?'. Como você ainda não definiu o estilo, separei modelos variados para você se inspirar.':c.estilo?`, com uma pegada mais ${c.estilo}, como você comentou.`:', para você se inspirar.';
-const estAl=c=>c.estilo==='nao'?'. Como vocês ainda não definiram o estilo, separei modelos variados para vocês se inspirarem.':c.estilo?`, com uma pegada mais ${c.estilo}, como você comentou.`:' para vocês se inspirarem.';
-const DIAS=['domingo','segunda','terça','quarta','quinta','sexta','sábado'];
-const dia2=()=>{const d=new Date();d.setDate(d.getDate()+2);let w=d.getDay();if(w===0||w===6)w=1;return (w===0||w===6?'no ':'na ')+DIAS[w]};
-const m=f=>({t:'m',f});
-const n=f=>({t:'n',f:typeof f==='string'?()=>f:f});
-const posPrazo=c=>c.prazoAntes?(c.oc==='aliancas'?'al_modelos':'selecao'):'cot_prep';
-const tonNext=c=>(c.multi||c.prazoAntes)?'cot_prep':'prazo';
-const saud=c=>H+`${sd(c)}, ${c.nome}!! Que alegria falar com você, aqui é a Lohana.\n\nSeja muito ${bv(c)} ao *Atelier Tiago Spielvogel* ✨`;
-const pergSel=c=>H+(c.oc==='noivado'?'Qual desses modelos você já consegue imaginar na mão da sua futura noiva?':'Qual desses modelos mais chamou a sua atenção?')+'\n\nE se você já tiver alguma inspiração, pode me mandar também, que o Tiago adapta para o seu projeto.';
-const VID=n('<b>Para você:</b> enviar os vídeos da seleção (Drei Steine, Glanz, Laub, Lidi, Oval, Sechs, Vier, Ziel e Klassiker). O Marquise não entra.');
-
-const QUALI=[
-{r:'Noivado',c:'É para um pedido de noivado',ir:c=>c.semModelo?'noivado_l':'noivado',set:{oc:'noivado'}},
-{r:'Alianças (casamento ou namoro)',c:'Na verdade queria alianças de casamento',ir:'aliancas',set:{oc:'aliancas'}},
-{r:'Sem ocasião, só gostou',c:'Não, apenas gostei do modelo',ir:c=>c.semModelo?'sem_oc_l':'sem_ocasiao',set:{oc:'outra'}},
-{r:'Pede o valor',c:'Qual o valor?',ir:c=>c.semModelo?'valor_sel':'valor'},
-{r:'Pede catálogo',c:'Tem catálogo? Pode me mandar todos os modelos?',ir:'catalogo'},
-{r:'Pede em prata',c:'Vocês fazem em prata?',ir:'prata'},
-{r:'Não respondeu',ir:'fu_q1'}];
-const PEDRA=[
-{r:'Diamante natural',c:'Diamante natural',ir:'quilates',set:{pedra:'natural'}},
-{r:'Lab grown',c:'Lab grown',ir:'quilates',set:{pedra:'lab'},se:lab},
-{r:'Moissanite',c:'Moissanite',ir:'quilates',set:{pedra:'moissanite'}},
-{r:'Não sabe a diferença',c:'Qual a diferença entre elas?',ir:'pedra_dif'},
-{r:'Quer o valor de cada pedra',c:'Me dá um exemplo de valor com cada pedra?',ir:'cada_pedra'},
-{r:'Não respondeu',ir:'fu_q1'}];
-const PRAZO=[
-{r:'Sem pressa (mais de 30 dias)',c:'Não tenho pressa',ir:posPrazo},
-{r:'Data entre 10 e 30 dias',c:'Precisaria para daqui umas três semanas',ir:'prazo_ajuste'},
-{r:'Urgente (menos de 10 dias)',c:'Preciso para o início do mês que vem',ir:'prazo_urgente'},
-{r:'Não respondeu',ir:'fu_q1'}];
-const TONS=[
-{r:'Ouro amarelo',c:'Ouro amarelo',ir:tonNext,set:{ouro:'amarelo'}},
-{r:'Ouro branco',c:'Ouro branco',ir:tonNext,set:{ouro:'branco'}},
-{r:'Ouro rosé',c:'Ouro rosé',ir:tonNext,set:{ouro:'rosé'}},
-{r:'Pergunta 10k x 18k no branco',c:'No ouro branco, a cor muda do 10k para o 18k?',ir:'ouro_dif',set:{volta:'ton'}},
-{r:'Pede em prata',c:'Dá para fazer em prata?',ir:'prata'}];
-const COT=[
-{r:'Gostou e pergunta o pagamento',c:'Gostei! Como fica o pagamento?',ir:'pagamento'},
-{r:'Quer conhecer o atelier (segurança)',c:'Gostaria de saber mais sobre vocês, é só uma questão de segurança',ir:'seguranca'},
-{r:'Achou o valor alto',c:'Ficou um pouco acima do que eu pensava',ir:'ajuste'},
-{r:'Vai avaliar ou conversar com alguém',c:'Vou conversar com a minha noiva e te retorno',ir:'avaliar'},
-{r:'Não respondeu (4 a 5 dias)',ir:'fu_c1'},
-{r:'Desistiu ou fechou em outro lugar',c:'Optamos por outro fornecedor, obrigado pelo atendimento',ir:'encerrar'}];
-const SEL=[
-{r:'Escolheu um modelo',c:'Gostei desse aqui',ir:'escolha'},
-{r:'Pede o valor',c:'Poderia me passar os valores?',ir:'valor_sel'},
-{r:'Mandou inspiração de fora',c:'Vi esse modelo em outro site, vocês fazem parecido?',ir:'inspiracao'},
-{r:'Não respondeu',ir:'fu_q1'}];
-const fuc=(lista,prox)=>({e:'Follow-up',it:[n(c=>`<b>Para você:</b> lead que recebeu cotação e está sem resposta há ${c.tempo}. Os motivos variam a cada tentativa; "o investimento em si" fica sempre.`),m(c=>H+`${sd(c)}, ${c.nome}! Faz ${c.tempo} que não conversamos, então estou retomando para saber as suas impressões.\n\nÀs vezes o que pesa é ${lista}.\n\nQual dessas coisas ainda está pesando para você?\n\nQuero entender para a gente avançar.`)],
-op:[{r:'Respondeu: pesou o valor',c:'O que pesou foi o valor',ir:'ajuste'},{r:'Respondeu: quer ajustar algo',c:'Queria mudar a pedra',ir:'pedra'},{r:'Seguiu sem resposta',ir:prox},{r:'Pediu para parar',c:'Não preciso mais, obrigado',ir:'encerrar'}]});
-
-const N={
-inicio:{e:'Abertura',it:[m(saud),m(c=>H+`Me conta um pouquinho mais sobre o seu projeto? Assim eu consigo pensar nas possibilidades ideais junto com você.\n\nO ${anel(c)} é para alguma ocasião especial?`)],op:QUALI},
-inicio_t:{e:'Abertura',it:[n('<b>Para você:</b> o Tiago já se apresentou; a partir daqui, você assume.'),m(c=>H+`${sd(c)}, ${c.nome}! Que alegria falar com você, aqui é a Lohana. Faço parte da equipe do Tiago e, a partir de agora, sou eu quem vai acompanhar o seu atendimento.\n\nO ${anel(c)} é para alguma ocasião especial?`)],op:QUALI},
-inicio_v:{e:'Abertura',it:[n('<b>Para você:</b> cliente que clicou no anúncio pela segunda vez.'),m(c=>H+`${sd(c)}, ${c.nome}! Que alegria ter você de volta, aqui é a Lohana.\n\nMe conta um pouquinho mais sobre o seu projeto? O ${anel(c)} é para alguma ocasião especial?`)],op:QUALI},
-inicio_q:{e:'Abertura',on:c=>{c.semModelo=true},it:[m(saud),n('<b>Para você:</b> lead da landing que chegou com as respostas ("Quero ajuda para escolher uma joia com segurança"). Coloque o nome no painel. O que ele marcou na ocasião?')],op:[{r:'Noivado',ir:'q_prazo',set:{oc:'noivado'}},{r:'Aliança de casamento',ir:'q_prazo',set:{oc:'aliancas'}},{r:'Aliança de namoro',ir:'q_prazo',set:{oc:'aliancas',tipo:'namoro'}},{r:'Outra ocasião',ir:'q_prazo',set:{oc:'outra'}}]},
-q_prazo:{e:'Abertura',it:[n('<b>Para você:</b> e no prazo?')],op:[{r:'Tenho urgência',ir:'q_estilo',set:{urg:true}},{r:'1 a 3 meses',ir:'q_estilo',set:{urg:false,prazoTxt:'1 a 3 meses'}},{r:'3 a 6 meses',ir:'q_estilo',set:{urg:false,prazoTxt:'3 a 6 meses'}},{r:'Mais de 6 meses',ir:'q_estilo',set:{urg:false,prazoTxt:'mais de 6 meses'}}]},
-q_estilo:{e:'Abertura',it:[n('<b>Para você:</b> e no estilo?')],op:[{r:'Clássico',ir:'q2',set:{estilo:'clássica'}},{r:'Moderno',ir:'q2',set:{estilo:'moderna'}},{r:'Delicado',ir:'q2',set:{estilo:'delicada'}},{r:'Ainda não sei',ir:'q2',set:{estilo:'nao'}}]},
-q2:{e:'Qualificação',on:c=>{c.prazoAntes=true},auto:c=>c.urg?null:posPrazo(c),it:[n('<b>Para você:</b> use o investimento marcado só como referência para escolher os modelos, sem citar o valor.'),m(c=>H+ocLine(c)+(c.urg?'':`\n\nVi também que o seu prazo é de ${c.prazoTxt}, então temos tempo para pensar em cada detalhe com calma.`)),m(c=>c.urg?H+`${c.nome}, vi que você colocou também que tem urgência no prazo. Qual seria uma data aproximada para ter a joia em mãos?`:'')],op:PRAZO},
-inicio_m:{e:'Abertura',on:c=>{c.semModelo=true},it:[n('<b>Para você:</b> lead da landing que chegou com "Quero ajuda para escolher uma joia para um momento importante", sem respostas.'),m(saud),m(c=>H+`Que alegria saber que você está buscando uma joia para um momento tão importante!\n\nMe conta um pouquinho mais sobre o seu projeto? Que momento especial é esse?`)],op:QUALI},
-noivado_l:{e:'Qualificação',auto:'selecao',it:[m(c=>H+`Que lindo, ${c.nome}! Fazer parte de um pedido de noivado é um privilégio para nós 🤍`)]},
-sem_oc_l:{e:'Qualificação',auto:'selecao',it:[m(c=>H+`Perfeito, ${c.nome}! Aqui cada joia é criada sob medida pelo Tiago, por isso não trabalhamos com valores prontos. Antes da cotação, iniciamos ${jt(c)} o seu projeto, definindo o modelo, a pedra, o tamanho, a tonalidade do ouro e o prazo.\n\nCom essas informações, preparamos uma proposta personalizada para você.`)]},
-noivado:{e:'Qualificação',it:[m(c=>H+`Que lindo, ${c.nome}! Fazer parte de um pedido de noivado é um privilégio para nós 🤍${emb(c)?'\n\n'+emb(c):''}\n\nO ${anel(c)} é a sua escolha principal ou você gostaria de conhecer outras criações do Tiago também?`)],
-op:[{r:'Quer esse modelo',c:'Quero esse mesmo',ir:'pedra'},{r:'Quer ver outros',c:'Quero ver outros também',ir:'selecao'},{r:'Pede o valor',c:'Qual o valor dele?',ir:'valor'},{r:'Mandou inspiração de fora',c:'Vi esse modelo em outro site, vocês fazem?',ir:'inspiracao'},{r:'Não respondeu',ir:'fu_q1'}]},
-sem_ocasiao:{e:'Qualificação',it:[m(c=>H+`Perfeito, ${c.nome}!${emb(c)?' '+emb(c):''}\n\nAqui cada joia é criada sob medida pelo Tiago, por isso não trabalhamos com valores prontos. Antes da cotação, iniciamos ${jt(c)} o seu projeto, definindo a pedra, o tamanho, a tonalidade do ouro e o prazo.\n\nCom essas informações, preparamos uma proposta personalizada para você.\n\nPara começar, você já tem preferência entre ${pd(c)}?`)],op:PEDRA},
-valor:{e:'Qualificação',it:[m(c=>H+`Claro, ${c.nome}! Como cada joia é criada sob medida pelo Tiago, nós não temos valores tabelados. O valor é montado para o seu projeto, a partir das suas escolhas.\n\nAntes da cotação, iniciamos ${jt(c)} esse projeto, definindo o modelo, a pedra, o tamanho, a tonalidade do ouro e o prazo. Com essas informações, preparamos uma proposta personalizada para você!\n\nPara começar, você já tem preferência entre ${pd(c)}?`)],op:PEDRA},
-valor_sel:{e:'Modelos',it:[m(c=>H+`Claro, ${c.nome}! Como cada joia é criada sob medida pelo Tiago, nós não temos valores tabelados. O valor é montado para o seu projeto, a partir das suas escolhas.\n\nAntes da cotação, iniciamos ${jt(c)} esse projeto, definindo o modelo, a pedra, o tamanho, a tonalidade do ouro e o prazo. Com essas informações, preparamos uma proposta personalizada para você!\n\nPara começar, qual desses modelos mais chamou a sua atenção?`)],op:[{r:'Escolheu um modelo',c:'Este aqui',ir:'escolha'},{r:'Não respondeu',ir:'fu_q1'}]},
-catalogo:{e:'Modelos',it:[m(c=>H+`${sd(c)}, ${c.nome}! Nós não temos um catálogo propriamente dito, porque cada joia é criada sob medida pelo Tiago, de acordo com o projeto de cada cliente.\n\nMas vou te apresentar uma seleção dos nossos best sellers para você se inspirar.`),VID,m(pergSel)],op:SEL},
-selecao:{e:'Modelos',it:[m(c=>H+`Vou te mostrar uma seleção dos nossos best sellers, criações autorais do Tiago${estSel(c)}`),VID,m(pergSel)],op:SEL},
-escolha:{e:'Modelos',it:[n('<b>Para você:</b> qual modelo o cliente escolheu? Toque no nome.')],op:MODELOS.slice(0,9).map(x=>({r:x,ir:'modelo_ok',set:{modelo:x}}))},
-modelo_ok:{e:'Projeto',it:[m(c=>H+`Ótima escolha, ${c.nome}! O ${anel(c)} é delicado e marcante ao mesmo tempo.${emb(c)?' '+emb(c):''}\n\nAgora, para seguirmos com o seu projeto: você já tem preferência entre ${pd(c)}?`)],op:PEDRA},
-inspiracao:{e:'Modelos',it:[m(c=>H+`Que inspiração linda, ${c.nome}! O Tiago consegue criar uma proposta personalizada para você com base nesse modelo, com o olhar autoral dele.\n\nPara começar, você já tem preferência entre diamante natural e moissanite?`)],op:PEDRA.filter(o=>!o.se).map(o=>({...o,set:{...(o.set||{}),modelo:'personalizado'}}))},
-prata:{e:'Qualificação',it:[m(c=>H+`Fazemos joias lindas para esse momento, ${c.nome}! Só um ponto importante: aqui no atelier trabalhamos exclusivamente com ouro, em 18k ou 10k. Por isso não fazemos em prata.\n\nSe a ideia é ter um visual claro, prateado, o ouro branco chega exatamente nesse resultado. E o 10k é a opção mais acessível.\n\nPodemos seguir com o seu projeto em ouro?`)],
-op:[{r:'Topou em ouro',c:'Pode ser em ouro sim',ir:c=>c.pedra?tonNext(c):(c.semModelo?'selecao':'pedra'),set:{ouro:'branco'}},{r:'Pergunta 10k x 18k no branco',c:'No ouro branco, a cor muda do 10k para o 18k?',ir:'ouro_dif'},{r:'Só queria prata',c:'Ah, queria em prata mesmo',ir:'enc_prata'}]},
-ouro_dif:{e:'Projeto',it:[m(c=>H+`Ótima pergunta, ${c.nome}! Existe sim uma leve diferença, mas no ouro branco ela é bem menor do que seria no ouro amarelo.\n\nO ouro branco é uma liga, ouro puro misturado com metais brancos. O 18k tem mais ouro na composição (75%), então a cor de base dele é um pouquinho mais quente. O 10k tem menos ouro, então a base fica um pouco mais clara, puxando para o acinzentado.\n\nNa prática, o ouro branco recebe o banho de ródio, que deixa a joia com aquele branco bem brilhante. Então, quando a joia fica pronta, a diferença é bem sutil. Ela aparece mais com o tempo de uso, conforme o banho vai suavizando.\n\nQuer que eu te mande um vídeo de cada um para você comparar?`),n('<b>Para você:</b> o Sechs tradicional não é feito em 10k.')],
-op:[{r:'Entendeu, segue o projeto',c:'Entendi, pode mandar!',ir:c=>(c.volta==='ton'||c.pedra)?tonNext(c):'pedra',set:{ouro:'branco'}}]},
-enc_prata:{e:'Encerramento',it:[m(c=>H+`Entendo, ${c.nome}! Obrigada pelo carinho com o nosso trabalho.\n\nSe um dia você quiser uma joia em ouro, feita sob medida pelo Tiago, as portas do atelier estão sempre abertas para você ✨`)],op:[]},
-aliancas:{e:'Qualificação',on:c=>{c.prazoAntes=true},it:[m(c=>H+`Que alegria, ${c.nome}! Fazemos sim alianças de compromisso, tanto de namoro quanto de casamento, e cada par é feito sob medida pelo Tiago para o casal.\n\nSó para você já saber desde o início, todas as nossas joias são feitas exclusivamente em ouro, não trabalhamos com prata.\n\nPara quando vocês gostariam de ter as alianças?`)],op:PRAZO},
-al_modelos:{e:'Modelos',it:[m(c=>H+`Vou te mostrar alguns modelos autorais do Tiago${estAl(c)}`),n('<b>Para você:</b> enviar os vídeos das alianças autorais.'),m(c=>H+`Qual desses modelos mais combina com vocês dois?\n\nE se vocês já tiverem alguma inspiração, pode me mandar também, que o Tiago adapta para o projeto de vocês.`)],
-op:[{r:'Escolheu um modelo',c:'Gostamos desse',ir:'tonalidade'},{r:'Mandou inspiração',c:'Vimos esse modelo, vocês fazem parecido?',ir:'tonalidade'},{r:'Pede o valor',c:'Qual o valor?',ir:'valor_al'},{r:'Não respondeu',ir:'fu_q1'}]},
-valor_al:{e:'Modelos',it:[m(c=>H+`Claro, ${c.nome}! Como cada par é criado sob medida pelo Tiago, nós não temos valores tabelados. O valor é montado para o projeto de vocês, a partir das suas escolhas.\n\nAntes da cotação, definimos ${jt(c)} o modelo, a tonalidade do ouro e os detalhes de cada aliança. Com essas informações, preparamos uma proposta personalizada para vocês!\n\nPara começar, qual desses modelos mais combina com vocês dois?`)],op:[{r:'Escolheu um modelo',c:'Gostamos desse',ir:'tonalidade'},{r:'Não respondeu',ir:'fu_q1'}]},
-pedra_dif:{e:'Projeto',it:[m(c=>H+`Claro! Te explico rapidinho:\n\n• *Diamante natural:* formado na natureza, é a pedra mais valorizada. Acima de 30 pontos, acompanha certificado GIA.\n${lab(c)?'• *Lab grown:* é um diamante de verdade, com a mesma composição do natural, mas criado em laboratório. Fica no meio do caminho em valor.\n':''}• *Moissanite:* outra pedra, com muito brilho e alta resistência, e a opção mais acessível. Acima de 3 mm, acompanha certificado GRA.\n\nQual delas combina mais com o que você imagina?`)],op:PEDRA.filter(o=>o.ir!=='pedra_dif')},
-cada_pedra:{e:'Cotação',on:c=>{c.multi=true},it:[m(c=>H+`Combinado, ${c.nome}! Vou preparar uma proposta personalizada do ${anel(c)} com ${lab(c)?'as três pedras':'as duas pedras'}, para você comparar lado a lado.\n\nPara eu já montar certinho, qual tonalidade de ouro você imagina para ele?`)],op:TONS},
-quilates:{e:'Projeto',it:[m(c=>H+`Ótimo! E o tamanho da pedra central, você já tem uma ideia de quantos quilates imagina?\n\nSe ainda não tiver, sem problema, te mostro algumas referências de tamanho.`)],
-op:[{r:'Já sabe o tamanho',c:'Pensei em uns 50 pontos',ir:'tonalidade'},{r:'Quer referências',c:'Não sei, pode me mostrar?',ir:'quil_ref'},{r:'Não respondeu',ir:'fu_q1'}]},
-quil_ref:{e:'Projeto',it:[n('<b>Para você:</b> enviar as referências de tamanho da pedra.'),m(c=>H+`Te mandei algumas referências. Qual desses tamanhos mais combina com o que você imagina?`)],op:[{r:'Escolheu um tamanho',c:'Gostei desse',ir:'tonalidade'}]},
-tonalidade:{e:'Projeto',it:[m(c=>H+(c.oc==='aliancas'?`Ótima escolha! Para seguirmos com o projeto de vocês: vocês imaginam as alianças em ouro amarelo, branco ou rosé?`:`Perfeito! E a tonalidade do ouro, você imagina em ouro amarelo, branco ou rosé?`))],op:TONS},
-prazo:{e:'Projeto',it:[m(c=>H+`E para quando você gostaria de ter a joia em mãos? Se tiver uma data aproximada, me conta, que eu organizo o seu projeto a partir dela.`)],op:PRAZO},
-prazo_ajuste:{e:'Projeto',auto:posPrazo,it:[n('<b>Para você:</b> a partir de 10 dias até a data, você decide sozinha.'),m(c=>H+`Conseguimos sim! O nosso prazo padrão é de 30 dias, porque o atelier tem vários projetos em paralelo e o Tiago começa e termina uma joia de cada vez. Mas esse prazo pode ser ajustado para a sua data.`)]},
-prazo_urgente:{e:'Projeto',it:[n('<b>Para você:</b> menos de 10 dias até a data. Confirme com o Tiago antes de prometer.'),m(c=>H+`Entendi, ${c.nome}! O prazo está apertado, então vou verificar agora mesmo com o Tiago como encaixar o seu projeto. Já te dou um retorno, combinado?`)],
-op:[{r:'Tiago confirmou',ir:'prazo_ok'},{r:'Não dá tempo',ir:'prazo_nao'}]},
-prazo_ok:{e:'Projeto',auto:posPrazo,it:[m(c=>H+`Boa notícia: conseguimos! Só precisamos avançar com o seu projeto até amanhã para garantir a data.`)]},
-prazo_nao:{e:'Projeto',it:[m(c=>H+`${c.nome}, conversei com o Tiago e, para fazer a sua joia com o cuidado que ela merece, não conseguiríamos entregar até essa data.\n\nSe a data tiver alguma flexibilidade, seguimos com o seu projeto com todo o carinho. Existe essa possibilidade?`)],
-op:[{r:'A data é flexível',c:'Consigo esperar um pouco mais',ir:posPrazo},{r:'Não é flexível',c:'Infelizmente preciso para essa data',ir:'encerrar'}]},
-cot_prep:{e:'Cotação',it:[m(c=>H+`Perfeito, ${c.nome}! Já tenho tudo o que preciso. Vou preparar a sua proposta personalizada e logo te apresento aqui 😊`)],op:[{r:'Enviar proposta com várias opções',ir:'cot_varias'},{r:'Enviar proposta com uma opção',ir:'cot_uma'}]},
-cot_menu:{e:'Cotação',it:[n('<b>Para você:</b> como a proposta foi montada?')],op:[{r:'Várias opções (ex: pedras)',ir:'cot_varias'},{r:'Uma opção',ir:'cot_uma'}]},
-cot_varias:{e:'Cotação',it:[n('<b>Para você:</b> enviar o PDF da proposta.'),m(c=>H+`Aqui está a sua proposta, ${c.nome}! ✨\n\nNela você encontra as opções lado a lado, para comparar com calma.\n\nMe conta, qual delas está falando mais alto no seu coração?\n\nSe estiver em dúvida entre duas, te ajudo a comparar.`)],op:COT},
-cot_uma:{e:'Cotação',it:[n('<b>Para você:</b> enviar o PDF da proposta.'),m(c=>H+`Aqui está a sua proposta, ${c.nome}! ✨\n\nNela estão todos os detalhes do seu projeto, pensado pelo Tiago para você.\n\nFicou dentro do que você imaginava? Tem algo que você gostaria de ajustar?`)],op:COT},
-ajuste:{e:'Cotação',it:[m(c=>H+`Entendo, ${c.nome}, e obrigada por me contar. Como o projeto é sob medida, dá para ajustar alguns pontos para chegar mais perto do que você planejou, como o tamanho da pedra, a pedra escolhida ou o ouro 10k.\n\nQual valor você gostaria de investir? Assim vejo com o Tiago a melhor forma de chegar nele.`),n('<b>Para você:</b> no Sechs, a opção mais acessível é o Sechs 2.')],
-op:[{r:'Passou o valor',c:'Queria ficar mais perto de um valor menor',ir:'cot_prep'},{r:'Não respondeu',ir:'fu_c1'}]},
-avaliar:{e:'Cotação',it:[m(c=>H+`Claro, fique à vontade para analisar com calma.\n\nPara eu me organizar sem te incomodar, quero combinar um momento para o seu retorno. Até quando você acredita que consegue me retornar? Ou, se preferir, eu mesma te chamo amanhã ou ${dia2()}.\n\nComo prefere, ${c.nome}?`)],op:[{r:'Combinou uma data',c:'Pode me chamar amanhã',ir:'fu_avaliando'},{r:'Respondeu antes',c:'Já conversamos, queria ajustar uma coisa',ir:'ajuste'}]},
-fu_avaliando:{e:'Follow-up',it:[m(c=>H+`${sd(c)}, ${c.nome}! Espero que esteja tudo bem por aí.\n\nEstou retomando para saber se vocês conseguiram conversar com calma sobre a proposta.\n\nTem algo na cotação que você gostaria de ajustar?`)],op:COT.filter(o=>o.ir!=='avaliar')},
-pagamento:{e:'Fechamento',it:[m(c=>H+`Que bom que você gostou, ${c.nome}! Estas são as condições:\n\n• Cartão em até ${parc(c)}\n• Pix à vista com 10% de desconto\n• Ou as duas juntas: uma parte no Pix, com 10% de desconto sobre esse valor, e o restante em até ${parc(c)} no cartão\n\nQual dessas formas fica melhor para você?`)],
-op:[{r:'Escolheu a forma',c:'Vou fazer uma parte no Pix e o resto no cartão',ir:'termo'},{r:'Inseguro para pagar',c:'Como sei que a compra é segura?',ir:'seguranca'},{r:'Não respondeu',ir:'fu_c1'}]},
-seguranca:{e:'Fechamento',it:[m(c=>H+`Claro, ${c.nome}! Faz todo sentido querer conhecer melhor quem vai criar uma joia tão importante.\n\nO Atelier Tiago Spielvogel fica em Xaxim, Santa Catarina, ao lado de Chapecó. O Tiago trabalha com joias há mais de 20 anos, começou na bancada aos 12, e em 2020 criou o próprio atelier para acompanhar de perto cada cliente e cada história.\n\nO atendimento no atelier é com hora marcada, e enviamos para todo o Brasil e também para o exterior.\n\nSobre a segurança da compra:\n• Antes de qualquer pagamento, preenchemos um termo assinado digitalmente por você e pelo Tiago\n• A joia acompanha certificado de autenticidade do ouro, com garantia vitalícia do metal\n• O diamante natural acima de 30 pontos acompanha certificado GIA, e a moissanite acima de 3 mm, certificado GRA\n• O envio é rastreado e com seguro\n\nO nosso Instagram também é verificado: @atelier.tiagospielvogel\n\nE, se você quiser, podemos fazer uma chamada de vídeo para te mostrar o nosso espaço e a bancada onde o Tiago vai criar a sua joia.\n\nQual dia e horário ficam melhores para você?`)],
-op:[{r:'Marcou a chamada',c:'Amanhã eu consigo',ir:'chamada'},{r:'Ficou seguro e quer seguir',c:'Perfeito, vamos seguir',ir:'pagamento'}]},
-chamada:{e:'Fechamento',it:[m(c=>H+`Perfeito! Qual período você prefere, manhã ou tarde?`)],op:[{r:'Chamada feita, seguir',ir:'pagamento'}]},
-termo:{e:'Fechamento',it:[n('<b>Para você:</b> entrada mínima de 30%. A joia só é enviada 100% quitada. Desistência nos 30 dias de fabricação: o cliente paga 50%.'),m(c=>H+`Perfeito, ${c.nome}! O próximo passo é o termo do seu projeto. Nele ficam todos os detalhes da joia, o prazo e a forma de pagamento, e ele é assinado digitalmente por você e pelo Tiago. O pagamento só acontece depois dessa assinatura.\n\nPara preencher o termo, vou precisar de alguns dados seus. Podemos seguir assim?`)],op:[{r:'Termo assinado e pago',ir:'producao'}]},
-producao:{e:'Fechamento',it:[m(c=>H+`Tudo certo, ${c.nome}! O seu projeto já está com o Tiago na bancada ✨\n\nVou te atualizando a cada etapa. Ficou alguma dúvida?`)],op:[{r:'Joia entregue',ir:'pos'}]},
-pos:{e:'Encerramento',it:[m(c=>H+(c.oc==='noivado'?`Oiee ${c.nome}, ${sd(c).toLowerCase()}!! 😊\n\nE aí, como foi o pedido? Deu tudo certo?\n\nEstamos aqui ansiosas para saber! ✨`:`Oiee ${c.nome}, ${sd(c).toLowerCase()}!! 😊\n\nA sua joia chegou direitinho? O que você achou dela?`))],op:[]},
-encerrar:{e:'Encerramento',it:[m(c=>H+`${c.nome}, eu que agradeço pela sua confiança e pelo carinho com o nosso trabalho.\n\nEntendo totalmente, e desejo que tudo dê muito certo para você.\n\nQuando quiser criar uma joia sob medida com o Tiago, as portas do atelier estão sempre abertas para você ✨`)],op:[]},
-fu_menu:{e:'Follow-up',it:[n('<b>Para você:</b> qual é a situação do lead?')],op:[{r:'Parado antes da cotação',ir:'fu_q1'},{r:'Sumiu depois da cotação',ir:'fu_c1'},{r:'Disse que ia avaliar',ir:'fu_avaliando'}]},
-fu_q1:{e:'Follow-up',it:[n(c=>`<b>Para você:</b> lead parado antes da cotação, sem resposta há ${c.tempo}. Mensagem sem nome, ocasião e modelo.`),m(c=>H+`Oi! Faz ${c.tempo} que não conversamos, então estou retomando para saber as suas impressões.\n\nVocê ainda está em busca dessa joia?\n\nSe sim, vamos retomar essa busca juntos? 😊`)],
-op:[{r:'Respondeu que sim',c:'Oi! Ainda estou sim',ir:c=>c.oc?(c.oc==='aliancas'?'al_modelos':'selecao'):'retoma'},{r:'Pediu para parar',c:'Não preciso mais, obrigado',ir:'encerrar'},{r:'Seguiu sem resposta até o 7º',ir:'fu_q_fim'}]},
-retoma:{e:'Qualificação',it:[m(c=>H+`Que bom! Então me conta um pouquinho mais sobre o seu projeto: essa joia seria para alguma ocasião especial?`)],op:QUALI.filter(o=>o.ir!=='fu_q1')},
-fu_q_fim:{e:'Encerramento',it:[n('<b>Para você:</b> follow-up de encerramento (7º).'),m(c=>H+`Oi! Como não conseguimos conversar nos últimos dias, vou encerrar o seu atendimento por aqui.\n\nSe em algum momento você quiser retomar a busca pela sua joia, é só me chamar. As portas do atelier estão sempre abertas para você ✨`)],op:[]},
-fu_c1:fuc('o atendimento, algum ponto que ficou pouco claro, a forma de pagamento ou o investimento em si','fu_c2'),
-fu_c2:fuc('o prazo, a segurança na compra, a escolha da pedra ou o investimento em si','fu_c3'),
-fu_c3:fuc('a confiança no processo, o momento de decidir, alguma dúvida sobre a joia ou o investimento em si','fu_c_fim'),
-fu_c_fim:{e:'Encerramento',it:[n('<b>Para você:</b> follow-up de encerramento (7º) para quem recebeu cotação.'),m(c=>H+`${sd(c)}, ${c.nome}! Como não conseguimos conversar, vou encerrar o seu atendimento por aqui, mas a sua proposta continua guardada.\n\nQuando quiser retomar o seu projeto com o Tiago, é só me chamar. As portas do atelier estão sempre abertas para você ✨`)],op:[]}
+/* ===== AJUSTES (pode editar aqui) ===== */
+const AJUSTES = {
+  site: 'ateliertiagospielvogel.com',
+  /* endereço do arquivo ia.php na Hostinger. Vazio = o botão copia o pedido pronto para colar no Claude. */
+  iaUrl: '',
+  /* valores de partida, usados só se a tabela do banco não carregar */
+  piso10k: 1690
 };
-N.pedra={e:'Projeto',it:[m(c=>H+`Perfeito! Para seguirmos com o seu projeto, você já tem preferência entre ${pd(c)}?`)],op:PEDRA};
+const BASE_SITE = "Garantia e cuidados · Atelier Tiago Spielvogel\nAtendimento\nGarantia e cuidados\nCada joia do atelier é criada para acompanhar você por toda a vida, e o nosso cuidado continua muito depois da entrega.\nFicou alguma dúvida? Veja as \nperguntas frequentes\n ou fale com a gente pelo \nWhatsApp\n.\nSuporte para toda a vida\nToda joia do atelier tem suporte vitalício: limpeza, polimento e revisão das garras são sempre gratuitos.\nRecomendamos uma manutenção preventiva pelo menos uma vez ao ano. Ela mantém as garras firmes, preserva o brilho e protege a pedra no uso de todos os dias.\nGarantia\nA garantia legal, prevista no Código de Defesa do Consumidor, é de 90 dias a partir do recebimento e cobre defeitos de fabricação e do material.\nAlém dela, o atelier acompanha a sua joia muito depois desse prazo. Não estão cobertos danos causados por queda, impacto, contato com produtos químicos ou reparos feitos por outros profissionais.\nReposição de pedras\nSe uma pedra se soltar no primeiro mês após o recebimento, fazemos a reposição sem custo.\nDepois desse período, a garantia continua sob análise técnica, sem prazo fixo. Se as garras estiverem intactas e não houver sinal de mau uso, a reposição também é feita sem custo. Nos demais casos, preparamos um orçamento para você.\nAjuste de tamanho\nO primeiro ajuste de tamanho é gratuito durante um ano após o recebimento.\nE se o seu anel de noivado mudar de dedo por causa do casamento, o ajuste também é gratuito, mesmo depois desse prazo, quando as alianças forem feitas no atelier. Acompanhamos vocês do pedido até depois do sim.\nAjustes em meias alianças e alianças inteiras dependem do modelo e são avaliados caso a caso. Ainda não sabe o seu tamanho? Veja \ncomo medir o seu anel\n.\nOuro branco\nO ouro branco recebe um banho de ródio, que realça o brilho e deixa a joia mais clara. Com o uso, é natural que esse banho se desgaste, principalmente em anéis e alianças. Fazemos a reaplicação do ródio sob orçamento.\nComo enviar a sua joia para manutenção\nFale com a gente pelo WhatsApp.\nOrientamos como embalar e enviar a joia com segurança.\nO envio até o atelier fica por sua conta, e a devolução da joia até você fica por nossa conta, com rastreio e seguro.\nCuidados no dia a dia\nLimpe com uma flanela macia e seca, sem produtos químicos. Guarde cada joia separada, para que uma não risque a outra. Tenha cuidado redobrado em esportes, piscina e mar.\nPerguntas frequentes\nSaiba tudo sobre o atelier\nO atelier tem espaço físico?\nSim. Recebemos você com hora marcada no atelier, em Xaxim, Santa Catarina. Atendemos também todo o Brasil pelo WhatsApp, sempre com pessoas de verdade, que acompanham o seu projeto do início ao fim.\nQual é o prazo de produção?\nCada joia é feita sob medida, e o prazo varia de acordo com o modelo, a partir de 15 dias.\nÉ possível produzir com um prazo menor?\nSim. Conforme a agenda do atelier, conseguimos atender prazos especiais. Fale com a gente para conferirmos a disponibilidade para a sua data.\nO frete é cobrado?\nNão. O frete é por nossa conta, para todo o Brasil.\nO envio é seguro?\nSim. Toda joia segue com rastreio e seguro, e a responsabilidade é nossa até a joia chegar às suas mãos.\nA joia vem em embalagem de presente?\nSim. Toda joia vai na embalagem exclusiva do atelier, com o certificado de garantia e de autenticidade do ouro e um perfume especial que completa a experiência.\nDiamantes naturais acima de 30 pontos, lab grown a partir de 1 quilate e moissanites a partir de 3 mm acompanham também o certificado da pedra: GIA, IGI ou GRA.\nE você recebe um cashback de 15% para usar nas próximas compras durante um ano.\nAs joias são de ouro maciço?\nSim. O atelier trabalha somente com ouro maciço, nunca banhado, em 18K ou 10K, nas tonalidades amarela, branca ou rosé.\nPosso usar o meu próprio ouro na joia?\nSim. Trabalhamos de duas formas:\nAvaliação e cashback.\n Quando o seu ouro chega ao atelier, fazemos os testes, conferimos o peso e compramos o metal. O valor dele vira um cashback, usado no investimento da sua joia. A joia é feita com o ouro do atelier e acompanha o certificado de autenticidade e a garantia vitalícia do ouro.\nOuro por ouro.\n Usamos exatamente a quantidade de metal que você nos envia, nem mais nem menos. Como a joia é feita com o seu metal, ela não acompanha o certificado de autenticidade nem a garantia do teor do ouro.\nFale com a gente pelo \nWhatsApp\n para escolher a forma ideal para o seu projeto.\nComo sei o tamanho do meu anel?\nPreparamos um guia com duas formas simples de medir em casa: \ncomo medir o seu anel\n. E o primeiro ajuste de tamanho é gratuito durante um ano.\nNão encontrou a sua pergunta? \nFale com a gente pelo WhatsApp\n.\n\nCertificados das pedras · Atelier Tiago Spielvogel\nAtendimento\nCertificados das pedras\nO certificado é o documento que comprova o que a sua pedra é. Ele é emitido por um laboratório independente, que analisa a pedra e registra as características dela: o tipo, o tamanho, a cor e a pureza.\nAssim, você sabe exatamente o que está recebendo, e a pedra tem um registro para toda a vida.\nGIA\nDiamante natural acima de 30 pontos\nO Gemological Institute of America é o laboratório mais respeitado do mundo para diamantes. Foi o GIA que criou os 4Cs, a escala usada até hoje para classificar a qualidade de um diamante.\nIGI\nLab grown a partir de 1 quilate\nO International Gemological Institute é referência na certificação de diamantes criados em laboratório, com a mesma análise dos 4Cs usada nos diamantes naturais.\nGRA\nMoissanite a partir de 3 mm\nO certificado GRA comprova que a pedra é uma moissanite e registra o tamanho, a cor e a pureza dela. Cada certificado tem um número único e um QR Code para consulta.\nPasso a passo\nComo conferir o certificado\nEncontre o número do certificado.\n Ele aparece em destaque no documento que acompanha a sua joia.\nAbra a consulta do laboratório.\n No certificado GRA, basta apontar a câmera do celular para o QR Code. Nos certificados GIA e IGI, a consulta é feita pelo número, no site do laboratório.\nConfira os dados.\n As informações da consulta devem ser as mesmas do documento: tipo de pedra, tamanho, cor e pureza.\nAlém do certificado da pedra, toda joia do atelier acompanha o certificado de autenticidade do ouro e de garantia.\nQuer entender o certificado da sua pedra? \nFale com a gente pelo WhatsApp\n.\n\nComo medir o seu anel · Atelier Tiago Spielvogel\nAtendimento\nComo medir o seu anel\nNo Brasil, o tamanho do anel é chamado de aro. Você pode descobrir o seu em casa, de duas formas simples. Se quiser, também conferimos a medida com você antes de a joia ser feita.\n1\nCom um anel que você já usa\nEscolha um anel que fique confortável no dedo em que a nova joia será usada.\nColoque o anel sobre uma régua e meça o diâmetro de dentro, de uma borda interna à outra, sem contar o metal.\nProcure a medida na coluna de diâmetro da tabela abaixo.\n2\nCom um barbante ou uma tira de papel\nDê uma volta no dedo com o barbante, na base do dedo, sem apertar.\nMarque com uma caneta o ponto em que o barbante se encontra.\nEstique o barbante sobre uma régua e meça até a marca, em milímetros.\nProcure a medida na coluna de circunferência da tabela abaixo.\nTabela de aros\nPadrão brasileiro de numeração de anéis.\nMeça no fim do dia, quando os dedos estão um pouco mais inchados.\nEvite medir com os dedos frios, porque eles ficam mais finos.\nMeça duas ou três vezes para confirmar.\nSe ficar entre dois tamanhos, escolha o maior.\nO anel precisa passar pela junta do dedo, então confira se ele entra e sai sem forçar.\nO primeiro ajuste de tamanho é gratuito durante um ano. \nPrecisa de ajuda para medir?\nAro\nCircunferência\nDiâmetro\n10\n47 mm\n15 mm\n11\n48 mm\n15,25 mm\n12\n49,5 mm\n15,7 mm\n13\n51 mm\n16,2 mm\n14\n52 mm\n16,5 mm\n15\n53 mm\n16,75 mm\n16\n54 mm\n17,15 mm\n17\n55 mm\n17,5 mm\n18\n56 mm\n17,75 mm\n19\n57 mm\n18,1 mm\n20\n58 mm\n18,4 mm\n21\n59,4 mm\n18,95 mm\n22\n61 mm\n19,4 mm\n23\n61,6 mm\n19,6 mm\n24\n63 mm\n20 mm\n25\n64 mm\n20,35 mm\n26\n65 mm\n20,65 mm\n27\n66 mm\n21 mm\n28\n67 mm\n21,3 mm\n29\n68 mm\n21,65 mm\n30\n69 mm\n21,9 mm";
 
-const PERFIS=[
-{id:'anuncio',t:'Novo lead do anúncio',s:'Clicou no criativo de um anel',ini:'inicio'},
-{id:'quest',t:'Landing com respostas',s:'"...escolher uma joia com segurança"',ini:'inicio_q'},
-{id:'momento',t:'Landing: momento importante',s:'"...joia para um momento importante"',ini:'inicio_m'},
-{id:'tiago',t:'O Tiago iniciou',s:'Você assume a conversa',ini:'inicio_t'},
-{id:'volta',t:'Voltou pelo anúncio',s:'Segundo clique, sem resposta antes',ini:'inicio_v'},
-{id:'cot',t:'Cotação pronta',s:'Envio da proposta e fechamento',ini:'cot_menu'},
-{id:'fu',t:'Follow-ups',s:'Lead sem resposta',ini:'fu_menu'}];
+/* ===== dados fixos ===== */
+const MODELOS = (window.SV_MODELOS || []).filter(m => !m.alianca);
+const CATALOGO = window.SV_CATALOGO || [];
+const ORDEM = ['natural', 'lab', 'moissanite'];
+const PEDRA = { natural: 'diamante natural', lab: 'diamante lab grown', moissanite: 'moissanite' };
+const PEDRA_CURTA = { natural: 'diamante natural', lab: 'lab grown', moissanite: 'moissanite' };
+const JOIAS = ['Anel de noivado', 'Alianças', 'Anel de formatura', 'Anel', 'Outra joia'];
+const OCASIOES_Q = ['Pedido de noivado', 'Casamento', 'Bodas', 'Presente', 'Celebração pessoal', 'Uso no dia a dia', 'Outra'];
+const OCASIOES = ['Pedido de noivado', 'Casamento', 'Bodas', 'Formatura', 'Presente', 'Celebração pessoal', 'Uso no dia a dia', 'Outra'];
+const PRAZOS = ['15 a 20 dias', '21 a 30 dias', '31 a 45 dias', '46 a 60 dias'];
+const INVEST = [['Até R$ 1.600', 1600], ['R$ 1.601 a R$ 3.000', 3000], ['R$ 3.001 a R$ 5.000', 5000], ['R$ 5.001 a R$ 8.000', 8000], ['R$ 8.001 a R$ 12.000', 12000], ['R$ 12.001 a R$ 20.000', 20000], ['Mais de R$ 20.000', 1e9]];
+const INVEST_AL = [['Até R$ 3.500', 3500], ['R$ 3.501 a R$ 5.000', 5000], ['R$ 5.001 a R$ 10.000', 10000], ['R$ 10.001 a R$ 15.000', 15000], ['R$ 15.001 a R$ 20.000', 20000], ['Mais de R$ 20.000', 1e9]];
+const PERFIS = [
+  { id: 'site', nome: 'Site com modelo escolhido', sub: 'Chegou com modelo, pedra e ouro' },
+  { id: 'quest', nome: 'Questionário sem modelo', sub: 'Ocasião, prazo e investimento preenchidos' },
+  { id: 'anuncio', nome: 'Anúncio', sub: '"Quero mais informações sobre o anel"' },
+  { id: 'valor', nome: 'Quanto custa?', sub: 'Pediu valor logo de cara' },
+  { id: 'catalogo', nome: 'Pediu catálogo', sub: 'Quer ver todos os modelos' },
+  { id: 'prata', nome: 'Pergunta se fazem em prata', sub: 'Só ouro, 18k ou 10k' }
+];
 
-const DEF={nome:'Gustavo',gen:'m',tempo:'5 dias',modelo:'Ziel',saud:'auto',black:true};
-const KEY='sim-atelier-v2';
-let convs=[],cur=0,txts={};
-const $=id=>document.getElementById(id);
-const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
-const fmt=s=>esc(s).replace(/\*([^*\n]+)\*/g,'<b>$1</b>');
-const res=(ir,c)=>typeof ir==='function'?ir(c):ir;
-const cv=()=>convs[cur];
-const iniOf=p=>(PERFIS.find(x=>x.id===p)||PERFIS[0]).ini;
-const ctxOf=v=>{const c={...v.base};for(const s of v.steps){Object.assign(c,s.set||{});const nd=N[s.id];if(nd&&nd.on)nd.on(c)}return c};
-const ctxAt=()=>ctxOf(cv());
-const opsOf=(nd,c)=>(nd&&nd.op||[]).filter(o=>!o.se||o.se(c));
-const etapaOf=v=>(N[v.steps[v.steps.length-1].id]||{}).e||'Abertura';
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({convs,cur}))}catch(e){}};
+/* ===== utilidades ===== */
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const ler = k => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
+const guardar = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* sem armazenamento: vale só até fechar a página */ } };
+const uid = () => Math.random().toString(36).slice(2, 9);
+const reais = v => 'R$ ' + Number(v).toLocaleString('pt-BR', { maximumFractionDigits: 0 });
+const lista = a => a.length < 2 ? (a[0] || '') : a.slice(0, -1).join(', ') + ' e ' + a[a.length - 1];
+const mod = id => MODELOS.find(m => m.id === id) || (window.SV_MODELOS || []).find(m => m.id === id);
+const anel = id => 'Anel ' + (mod(id) ? mod(id).nome : id);
+const W = t => '*Lohana Zanetti:*\n\n' + t;
+const lerNum = s => { s = String(s || '').replace(/[R$\s]/g, ''); if (s.includes(',')) s = s.replace(/\./g, '').replace(',', '.'); else s = s.replace(/\.(?=\d{3}\b)/g, ''); const v = parseFloat(s); return isFinite(v) ? v : 0; };
 
-function runAuto(){const v=cv();for(let i=0;i<10;i++){const nd=N[v.steps[v.steps.length-1].id];if(!nd||!nd.auto)break;const nx=res(nd.auto,ctxAt());if(!nx)break;v.steps.push({id:nx,auto:true})}}
-function start(p){const v=cv();v.perfil=p;v.steps=[{id:iniOf(p)}];runAuto();render()}
-function nova(){const prev=cv()?cv().base:DEF;convs.push({base:{...DEF,saud:prev.saud,black:prev.black,tempo:prev.tempo,nome:'Cliente '+(convs.length+1)},perfil:'anuncio',steps:[{id:'inicio'}]});cur=convs.length-1;fillForm();render();
-if(window.innerWidth<900){$('side').classList.add('open');$('tg').setAttribute('aria-expanded','true')}$('f-nome').focus();$('f-nome').select()}
-function fechar(i){convs.splice(i,1);if(!convs.length){convs=[];cur=0;nova();return}if(cur>=convs.length)cur=convs.length-1;else if(i<cur)cur--;fillForm();render()}
-function choose(i){const v=cv();const c=ctxAt();const nd=N[v.steps[v.steps.length-1].id];const o=opsOf(nd,c)[i];if(!o)return;v.steps.push({id:res(o.ir,c),cl:o.c||'',set:o.set});runAuto();render()}
-function back(){const v=cv();if(v.steps.length<2)return;while(v.steps.length>1&&v.steps[v.steps.length-1].auto)v.steps.pop();if(v.steps.length>1)v.steps.pop();render()}
-
-function render(){
-const v=cv();let h='';const c={...v.base};txts={};
-v.steps.forEach((s,i)=>{
-if(s.cl)h+=`<div class="b in">${fmt(s.cl)}</div>`;
-Object.assign(c,s.set||{});const nd=N[s.id];if(!nd){h+=`<div class="note">Etapa não encontrada.</div>`;return}
-if(nd.on)nd.on(c);
-nd.it.forEach((it,j)=>{const t=it.f(c);if(!t)return;if(it.t==='m'){const k=i+'-'+j;txts[k]=t;h+=`<div class="b out">${fmt(t)}<button class="cp" data-k="${k}">Copiar</button></div>`}else h+=`<div class="note">${t}</div>`});
-});
-$('chat').innerHTML=h;
-const nd=N[v.steps[v.steps.length-1].id]||{};const ops=opsOf(nd,c);
-const et=nd.e||'Abertura';const ix=ETAPAS.indexOf(et);
-$('et').innerHTML=ETAPAS.map((x,i)=>`<span class="${i===ix?'on':i<ix?'done':''}">${x}</span>`).join('');
-const on=$('et').querySelector('.on');if(on)on.scrollIntoView({block:'nearest',inline:'center'});
-$('wn').textContent=v.base.nome||'Cliente';$('av').textContent=(v.base.nome||'C').trim().charAt(0).toUpperCase();$('we').textContent='Etapa: '+et;
-$('foot').innerHTML=(ops.length?`<p>Como o cliente respondeu?</p><div class="ops">${ops.map((o,i)=>`<button class="op" data-i="${i}">${esc(o.r)}</button>`).join('')}</div>`:`<p class="fim">Fim deste caminho. Volte uma etapa ou escolha outro perfil.</p>`)+`<div class="ctls"><button class="ctl" id="bk"${v.steps.length<2?' disabled':''}>Voltar uma etapa</button><button class="ctl" id="rs">Recomeçar</button></div>`;
-$('convs').innerHTML=convs.map((x,i)=>`<div class="cv${i===cur?' on':''}"><button class="ab" data-c="${i}" aria-current="${i===cur}">${esc(x.base.nome||'Cliente')}<small>${etapaOf(x)}</small></button><button class="x" data-x="${i}" aria-label="Fechar conversa com ${esc(x.base.nome||'cliente')}">×</button></div>`).join('')+`<button class="nova" id="nv">+ Nova conversa</button>`;
-const ac=$('convs').querySelector('.cv.on');if(ac)ac.scrollIntoView({block:'nearest',inline:'nearest'});
-document.querySelectorAll('#prof button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.p===v.perfil));
-const ch=$('chat');ch.scrollTop=ch.scrollHeight;
-save();
+/* ===== valores (mesma tabela do gerador de proposta) ===== */
+let VALORES = (ler('proposta-valores-v1') || []).filter(r => r && r.v);
+let valoresOk = VALORES.length > 0;
+function linhas(m) {
+  const base = CATALOGO.filter(c => c.m === m).map(c => ({ ...c }));
+  VALORES.filter(v => v.m === m).forEach(v => {
+    const i = base.findIndex(c => c.p === v.p && c.k === v.k && c.t === v.t && !c.v);
+    if (i >= 0) base[i].v = Number(v.v) || 0; else base.push({ ...v, v: Number(v.v) || 0 });
+  });
+  return base.filter(r => ORDEM.includes(r.p));
+}
+const pedrasDe = m => ORDEM.filter(p => linhas(m).some(r => r.p === p));
+const comValor = m => linhas(m).filter(r => r.v > 0);
+const minimo = (m, filtro) => { const r = comValor(m).filter(filtro || (() => true)).sort((a, b) => a.v - b.v)[0]; return r || null; };
+const piso10 = () => { const v = MODELOS.map(m => minimo(m.id, r => r.k === '10K')).filter(Boolean).map(r => r.v); return v.length ? Math.min(...v) : AJUSTES.piso10k; };
+function cabeNo(max) {
+  return MODELOS.map(m => ({ m, r: minimo(m.id) })).filter(x => x.r && x.r.v <= max).sort((a, b) => a.r.v - b.r.v);
 }
 
-async function copy(k,btn){const t=txts[k];if(t==null)return;let ok=false;
-try{await navigator.clipboard.writeText(t);ok=true}catch(e){try{const a=document.createElement('textarea');a.value=t;a.style.position='fixed';a.style.opacity='0';document.body.appendChild(a);a.select();ok=document.execCommand('copy');a.remove()}catch(e2){}}
-btn.textContent=ok?'Copiado':'Selecione e copie';btn.classList.toggle('ok',ok);setTimeout(()=>{btn.textContent='Copiar';btn.classList.remove('ok')},1600)}
+/* ===== conversas ===== */
+const CHAVE = 'sv-simulador-v2';
+const novaConversa = () => ({ id: uid(), d: { entrada: '', nome: '', gen: 'm', para: 'ela', saud: 'auto', fmt: 'msg', modelo: 'sechs', ouro: 'branco', k: '18K', pedra: 'lab', joia: 'Anel de noivado', ocasiao: 'Pedido de noivado', prazo: '21 a 30 dias', invest: 3 }, h: [], extras: [] });
+let estado = ler(CHAVE);
+if (!estado || !Array.isArray(estado.convs) || !estado.convs.length) estado = { cur: 0, convs: [novaConversa()] };
+const conv = () => estado.convs[estado.cur] || estado.convs[0];
+const salvar = () => guardar(CHAVE, estado);
 
-function fillForm(){const b=cv().base;$('f-nome').value=b.nome;$('f-gen').value=b.gen;$('f-tempo').value=b.tempo;$('f-mod').value=b.modelo;$('f-saud').value=b.saud;$('f-black').checked=b.black}
-$('prof').innerHTML=PERFIS.map(p=>`<button data-p="${p.id}" aria-pressed="false">${p.t}<small>${p.s}</small></button>`).join('');
-$('f-mod').innerHTML=MODELOS.map(x=>`<option>${x}</option>`).join('');
-const upd=()=>{cv().base={nome:$('f-nome').value.trim()||'Cliente',gen:$('f-gen').value,tempo:$('f-tempo').value.trim()||'alguns dias',modelo:$('f-mod').value,saud:$('f-saud').value,black:$('f-black').checked};render()};
-['f-nome','f-tempo'].forEach(id=>$(id).addEventListener('input',upd));
-['f-gen','f-mod','f-saud','f-black'].forEach(id=>$(id).addEventListener('change',upd));
-$('prof').addEventListener('click',e=>{const b=e.target.closest('button');if(b){start(b.dataset.p);$('side').classList.remove('open');$('tg').setAttribute('aria-expanded','false')}});
-$('chat').addEventListener('click',e=>{const b=e.target.closest('.cp');if(b)copy(b.dataset.k,b)});
-$('foot').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='bk')back();else if(b.id==='rs')start(cv().perfil);else if(b.dataset.i!=null)choose(+b.dataset.i)});
-$('convs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='nv')nova();else if(b.dataset.x!=null)fechar(+b.dataset.x);else if(b.dataset.c!=null){cur=+b.dataset.c;fillForm();render()}});
-$('tg').addEventListener('click',()=>{const o=$('side').classList.toggle('open');$('tg').setAttribute('aria-expanded',o)});
-try{const d=JSON.parse(localStorage.getItem(KEY)||'null');if(d&&Array.isArray(d.convs)&&d.convs.length){convs=d.convs.filter(x=>x&&x.base&&Array.isArray(x.steps)&&x.steps.length&&x.steps.every(s=>N[s.id]));cur=Math.min(d.cur|0,Math.max(convs.length-1,0))}}catch(e){}
-if(!convs.length){convs=[{base:{...DEF},perfil:'anuncio',steps:[{id:'inicio'}]}];cur=0}
-fillForm();render();
+/* ===== textos que mudam com os dados ===== */
+function saudacao(d) {
+  if (d.saud !== 'auto') return d.saud;
+  const h = new Date().getHours();
+  return h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite';
+}
+const nomeC = S => (S.nome || '').trim().split(/\s+/)[0] || '[nome]';
+const vc = S => ({ o: S.gen === 'f' ? 'a' : 'o' });
+const dela = S => S.para === 'ele' ? 'dele' : 'dela';
+const pedraTxt = (S, p) => PEDRA[p] || p;
+const ouroTxt = S => 'ouro ' + S.k.toLowerCase() + ' ' + S.ouro;
+const outraTon = S => S.ouro === 'branco' ? 'amarelo' : 'branco';
+function saudar(S) {
+  return { t: 'msg', txt: W(`${saudacao(S)}, ${nomeC(S)}! Que alegria falar com você, aqui é a Lohana.\n\nSeja muito bem-vind${vc(S).o} ao *Atelier Tiago Spielvogel* ✨`) };
+}
+function celebrar(S) {
+  return { t: 'msg', txt: W(`Que notícia linda, ${nomeC(S)}! Nós ficamos muito felizes em participar de momentos tão especiais. Fazer parte de um dos "sins" mais importantes da vida de alguém é um privilégio para o atelier 🤍`) };
+}
+const ehSim = oc => oc === 'Pedido de noivado' || oc === 'Casamento';
+function sobreOcasiao(S) {
+  const oc = S.ocasiao;
+  return ({
+    'Pedido de noivado': 'Que alegria saber que essa joia vai fazer parte do seu pedido de noivado! Fazer parte de um dos "sins" mais importantes da vida de alguém é um privilégio para o atelier 🤍',
+    'Casamento': 'Que alegria fazer parte do casamento de vocês! Participar de um dos "sins" mais importantes da vida de alguém é um privilégio para o atelier 🤍',
+    'Bodas': 'Celebrar a história de vocês com uma joia é muito especial, e ficamos felizes em fazer parte desse momento 🤍',
+    'Formatura': 'Que conquista linda! Ficamos muito felizes em fazer parte da sua formatura.',
+    'Presente': `Que presente especial! Tenho certeza de que ${S.para === 'ele' ? 'ele vai se emocionar' : 'ela vai se emocionar'}.`,
+    'Celebração pessoal': 'Que lindo celebrar uma conquista sua com uma joia feita só para você.',
+    'Uso no dia a dia': 'Que bom pensar numa joia para te acompanhar todos os dias.'
+  })[oc] || '';
+}
+function sobrePrazo(S, prazo) {
+  const t = vc(S).o === 'a' ? 'tranquila' : 'tranquilo';
+  if (prazo === 'tranquilo' || prazo === '21 a 30 dias' || prazo === '31 a 45 dias' || prazo === '46 a 60 dias') return `Sobre o prazo, pode ficar ${t}: ele está dentro do tempo que o Tiago precisa para criar a sua joia com todo o cuidado.`;
+  if (prazo === 'apertado' || prazo === 'menos10' || prazo === '15 a 20 dias') return 'Sobre o prazo, ele está um pouco em cima, mas ainda temos tempo hábil para criar a sua joia com todo o cuidado.';
+  return '';
+}
+function perguntaOcasiao() {
+  return 'Um detalhe me ajudaria muito a deixá-la ainda mais personalizada: para qual ocasião seria essa joia? Imagino que seja um momento especial. Você gostaria de compartilhar comigo?';
+}
+function perguntaModelos(S) {
+  const oc = S.ocasiao, noiv = S.para === 'ele' ? 'do seu futuro noivo' : 'da sua futura noiva';
+  if (S.joia === 'Anel de formatura' || oc === 'Formatura') return 'Qual desses você se imagina usando no dia da sua formatura?';
+  return ({
+    'Pedido de noivado': `Qual desses modelos você já consegue imaginar na mão ${noiv}?`,
+    'Casamento': 'Qual desses modelos você imagina no dedo de vocês, no dia do casamento?',
+    'Bodas': 'Qual deles combina mais com a história de vocês?',
+    'Presente': `Qual desses você consegue imaginar na mão ${dela(S)} quando abrir o presente?`,
+    'Celebração pessoal': 'Qual desses faz você se imaginar usando essa conquista no dedo?'
+  })[oc] || 'Qual deles você já se imagina usando todos os dias?';
+}
+function descricao(id) {
+  const m = mod(id); if (!m) return '';
+  const h = m.hist || '';
+  const ligado = /^(O|A|Um|Uma) /.test(h) ? '. ' + h : ': ' + h.charAt(0).toLowerCase() + h.slice(1);
+  return `O ${anel(id)} é uma escolha muito bonita${ligado}`;
+}
+function explicarPedras(S, ps) {
+  const t = { natural: 'O diamante natural é uma gema natural, formada ao longo de milhões de anos. É uma pedra rara e a mais dura que existe: nota 10 na escala Mohs, a escala usada para medir a dureza das pedras.',
+    lab: 'O lab grown é um diamante de verdade, com a mesma composição e o mesmo brilho do natural. A diferença é que nasce em laboratório, e por isso o investimento é menor.',
+    moissanite: 'A moissanite também é criada em laboratório, mas é outra pedra. Tem um brilho muito intenso, com mais reflexos coloridos, e fica entre 9,25 e 9,5 na escala Mohs, ou seja, é muito resistente para o dia a dia.' };
+  const n = ps.length === 3 ? 'três' : 'duas';
+  return W(`Claro! Vou te explicar rapidinho.\n\n${ps.map(p => t[p]).join('\n\n')}\n\nCom essas ${n} opções em mente, você já tem preferência entre ${lista(ps.map(p => PEDRA_CURTA[p]))}?`);
+}
+function pedidoProposta(S) {
+  const ms = S.sel.length ? S.sel : [S.modelo];
+  const doM = ms.length === 1 ? 'do ' + anel(ms[0]) : 'dos anéis ' + lista(ms.map(id => mod(id).nome));
+  let com = '';
+  const ps = S.pedras.length ? S.pedras : [];
+  if (ps.length === 1 && ms.every(id => pedrasDe(id).includes(ps[0]))) com = `${ms.length === 1 && S.k === '10K' ? ' em ouro 10k' : ''} com ${PEDRA[ps[0]]}`;
+  else if (ps.length > 1 && ms.length === 1) com = ` com as opções em ${lista(ps.map(p => PEDRA_CURTA[p]))}`;
+  else if (ms.length > 1) com = ' com as opções de pedra de cada um';
+  return { doM, com, ms, ps };
+}
+function falta(S) {
+  const { ms, ps } = pedidoProposta(S);
+  const sem = ps.length === 1 ? ms.filter(id => !pedrasDe(id).includes(ps[0])) : [];
+  return sem.length ? { t: 'nota', txt: `<b>Atenção:</b> ${lista(sem.map(anel))} não sai em ${PEDRA_CURTA[ps[0]]}. A proposta desse modelo vai com as pedras que ele tem.` } : null;
+}
+const audio = t => t.replace(/^\*Lohana Zanetti:\*\n\n/, '').replace(/\*/g, '');
+function formato(S, txt) { return S.fmt === 'audio' ? { t: 'audio', txt: audio(txt) } : { t: 'msg', txt }; }
+
+/* ===== resposta ao valor informado (cruza com a tabela) ===== */
+function analisarValor(S, X) {
+  const id = S.modelo;
+  if (!valoresOk) return { caso: 'sem', txt: '' };
+  if (S.temModelo) {
+    const cabe = comValor(id).filter(r => r.v <= X && r.k === S.k).sort((a, b) => b.v - a.v)[0] || comValor(id).filter(r => r.v <= X).sort((a, b) => b.v - a.v)[0];
+    if (cabe) return { caso: 'cabe', r: cabe };
+    const vars = [id, ...MODELOS.filter(m => m.variante === id).map(m => m.id)];
+    const v10 = vars.map(m => minimo(m, r => r.k === '10K')).filter(r => r && r.v <= X).sort((a, b) => a.v - b.v)[0];
+    if (v10) return { caso: 'variante', r: v10 };
+  }
+  const outros = cabeNo(X).filter(x => x.m.id !== id && !x.m.variante).slice(0, 4);
+  if (outros.length) return { caso: 'outros', lista: outros };
+  return { caso: 'abaixo' };
+}
+function textoValor(S, a) {
+  const n = nomeC(S);
+  if (a.caso === 'cabe') return W(`Perfeito, ${n}! O seu investimento se encaixa perfeitamente no ${anel(S.modelo)} com ${PEDRA[a.r.p]}${a.r.k === '10K' ? ', em ouro 10k' : ''}, então vou preparar a sua proposta personalizada com essa opção.\n\n${perguntaOcasiao()}`);
+  if (a.caso === 'variante') {
+    const mesmo = a.r.m === S.modelo;
+    return W(`${n}, vou ser sincera com você: com esse investimento, o ${anel(S.modelo)} em ouro 18k ainda não fica dentro do que você imagina. Mas ${mesmo ? 'ele também pode ser feito em ouro 10k' : `temos uma variação dele, o ${anel(a.r.m)}, em ouro 10k`}, a partir de ${reais(a.r.v)}, um caminho mais acessível que mantém a essência do modelo.\n\nQuer que eu prepare a sua proposta com essa opção?`);
+  }
+  const como = lista(a.lista.map(x => `o ${anel(x.m.id)}, a partir de ${reais(x.r.v)}`));
+  if (a.caso === 'outros') return W(S.temModelo ? `${n}, vou ser sincera com você: o ${anel(S.modelo)} não tem uma versão dentro desse investimento. Mas o Tiago tem outros modelos autorais que ficam dentro do que você imagina, como ${como}.\n\nPosso te mostrar esses modelos?` : `Que bom, ${n}! Dentro desse investimento, o Tiago tem modelos autorais em ouro que ficam dentro do que você imagina, como ${como}.\n\nPosso te mostrar esses modelos?`);
+  return W(`${n}, vou ser sincera com você: com esse investimento ainda não conseguimos criar uma joia em ouro. Os nossos modelos em ouro 10k partem de ${reais(piso10())}.\n\nSe quiser, posso te mostrar alguns deles?`);
+}
+
+/* ===== o roteiro: cada passo tem as mensagens (m) e as respostas possíveis do cliente (ops) ===== */
+const ocOps = (go) => [...OCASIOES.map(o => ({ k: 'oc-' + o, r: o, set: S => { S.ocasiao = o; }, go })), { k: 'oc-nao', r: 'Não quis dizer', set: S => { S.ocasiao = ''; }, go }];
+const pesq = { k: 'pesq', r: 'Diz que ainda está pesquisando', fica: S => [{ t: 'msg', txt: W(`Que bom, ${nomeC(S)}! Vai ser um prazer te apresentar o trabalho do Tiago enquanto você pesquisa, sem compromisso nenhum.`) }], sec: true };
+const semResp = { k: 'sem', r: 'Não respondeu', fica: () => [{ t: 'nota', txt: 'Sem resposta: as mensagens de follow-up já estão prontas no <b>CRM (Leads)</b>.' }], sec: true };
+const pedraOps = (S, go) => pedrasDe(S.modelo).map(p => ({ k: 'p-' + p, r: 'Escolheu ' + PEDRA_CURTA[p], set: S2 => { S2.pedras = [p]; }, go }));
+const selOp = go => ({ k: 'sel', r: 'Escolheu os anéis', multi: true, set: (S, x) => { S.sel = (x || []).slice(0, 4); }, go });
+
+const N = {
+  /* Fluxo 1: site com modelo, pedra e ouro */
+  site: {
+    m: S => [saudar(S), { t: 'msg', txt: W(`Fico muito feliz que o nosso ${anel(S.modelo)} tenha chamado a sua atenção! ${S.modelo === 'sechs' ? 'Ele é a joia mais emblemática do atelier.' : (mod(S.modelo) || {}).hist || ''}\n\nJá estou preparando a sua proposta personalizada do ${anel(S.modelo)} em ${ouroTxt(S)} com ${PEDRA[S.pedra]}, e logo te apresento.\n\nEnquanto isso, eu gostaria muito de conhecer um pouco mais do seu projeto. Essa joia é para qual ocasião? E você tem um prazo em mente para tê-la em mãos?`) }],
+    q: 'Qual ocasião o cliente contou?',
+    ops: () => [...ocOps('sitePrazo'), semResp]
+  },
+  sitePrazo: { m: () => [], q: 'E sobre o prazo?', ops: () => [
+    { k: 'pz-ok', r: 'Prazo tranquilo', set: S => { S.prazoR = 'tranquilo'; }, go: 'siteProp' },
+    { k: 'pz-ap', r: 'Prazo apertado', set: S => { S.prazoR = 'apertado'; }, go: 'siteProp' },
+    { k: 'pz-10', r: 'Menos de 10 dias', set: S => { S.prazoR = 'menos10'; }, go: 'siteProp' },
+    { k: 'pz-sem', r: 'Sem prazo em mente', set: S => { S.prazoR = ''; }, go: 'siteProp' }] },
+  siteProp: {
+    m: S => [
+      ...(S.prazoR === 'menos10' ? [{ t: 'nota', txt: '<b>Prazo com menos de 10 dias:</b> confirme com o Tiago antes de prometer.' }] : []),
+      { t: 'msg', txt: W(`${nomeC(S)}, preparei a sua proposta personalizada do ${anel(S.modelo)} em ${ouroTxt(S)} com ${PEDRA[S.pedra]}, do jeitinho que você escolheu, para você analisar com calma.${[sobreOcasiao(S), sobrePrazo(S, S.prazoR)].filter(Boolean).map(x => '\n\n' + x).join('')}\n\nTem algo na proposta que você gostaria de ajustar, ou podemos avançar com o seu projeto?`) },
+      { t: 'nota', txt: 'Envie junto o PDF do <b>gerador de proposta</b>.' }],
+    ops: () => []
+  },
+
+  /* Fluxo 2: questionário sem modelo */
+  quest: {
+    m: S => {
+      const lim = (S.joia === 'Alianças' && S.ocasiao === 'Casamento' ? INVEST_AL : INVEST)[S.invest] || INVEST[3];
+      const sug = cabeNo(lim[1]);
+      return [saudar(S), ...(ehSim(S.ocasiao) ? [celebrar(S)] : []),
+        { t: 'msg', txt: W(`${nomeC(S)}, obrigada por compartilhar o seu projeto comigo!${sobrePrazo(S, S.prazo) ? ' ' + sobrePrazo(S, S.prazo) : ''}\n\nOlhando o seu projeto, o Tiago tem alguns modelos que combinam muito com o que você busca. Posso te mostrar?`) },
+        { t: 'nota', txt: !valoresOk ? '<b>Tabela de valores não carregada:</b> não consigo sugerir os modelos pelo investimento agora.' : sug.length ? `<b>Modelos que cabem em ${esc(lim[0])}:</b> ${sug.map(x => `${esc(x.m.nome)} (a partir de ${reais(x.r.v)})`).join(', ')}.` : `<b>Nenhum modelo cabe em ${esc(lim[0])}.</b> Os modelos em ouro 10k partem de ${reais(piso10())}.` }];
+    },
+    q: 'Como o cliente respondeu?',
+    ops: () => [{ k: 'sim', r: 'Sim, pode mostrar', go: 'outros' }, pesq, semResp]
+  },
+
+  /* Fluxo 3: anúncio */
+  anuncio: {
+    m: S => {
+      const ps = pedrasDe(S.modelo), outras = ps.filter(p => p !== S.pedra);
+      return [saudar(S), { t: 'msg', txt: W(`Que bom que o nosso ${anel(S.modelo)} chamou a sua atenção! O do anúncio foi feito em ouro ${S.ouro} com ${PEDRA[S.pedra]}, ${outras.length ? `mas o Tiago também faz o ${mod(S.modelo).nome} com ${lista(outras.map(p => PEDRA[p]))}.` : 'e o Tiago também pode fazê-lo em outras tonalidades de ouro.'}\n\nA pedra influencia diretamente o investimento da joia, e a diferença entre uma e outra é relativamente grande.\n\nVocê já tem preferência entre ${lista(ps.map(p => PEDRA_CURTA[p]))}, ou prefere que eu te apresente ${ps.length === 3 ? 'as três' : 'as duas'} brevemente antes de decidir?`) }];
+    },
+    q: 'Como o cliente respondeu?',
+    ops: S => [...pedraOps(S, 'ramoA'), { k: 'expl', r: 'Quer conhecer as pedras', go: 'explicar' }, { k: 'todas', r: 'Quer ver todas as opções', go: 'ramoB' }, { k: 'valor', r: 'Perguntou o valor', go: 'valor2' }, pesq, semResp]
+  },
+  explicar: {
+    m: S => [{ t: 'msg', txt: explicarPedras(S, pedrasDe(S.modelo)) }],
+    q: 'Depois da explicação:',
+    ops: S => [...pedraOps(S, 'ramoA'), { k: 'todas', r: 'Quer ver todas as opções', go: 'ramoB' }, { k: 'valor', r: 'Contou quanto quer investir', go: 'valorRes', input: true }, semResp]
+  },
+  ramoA: {
+    m: S => [{ t: 'msg', txt: W(`Perfeito! Então a pedra fica definida: ${PEDRA[S.pedras[0]]}.\n\nAntes de eu preparar a sua proposta personalizada, você prefere recebê-la só com o ${anel(S.modelo)}, ou gostaria de conhecer também outros modelos autorais do Tiago e receber uma proposta mais ampla?`) }],
+    q: 'O que o cliente prefere?', ops: () => [{ k: 'so', r: 'Só esse anel', go: 'soEsse' }, { k: 'outros', r: 'Quer conhecer outros modelos', go: 'outros' }, semResp]
+  },
+  ramoB: {
+    m: S => { const ps = pedrasDe(S.modelo); S.pedras = ps; const n = ps.length === 3 ? 'três' : 'duas';
+      return [{ t: 'msg', txt: W(`Tudo bem, não tem problema nenhum! Muita gente chega ainda conhecendo as pedras e sem saber os valores de mercado de cada uma. Por isso, o melhor caminho é analisar as ${n} lado a lado, para ver qual está mais alinhada ao que você busca.\n\nVocê prefere receber a proposta personalizada do ${anel(S.modelo)} já com as ${n} opções, ou antes gostaria de conhecer outros modelos autorais do Tiago e receber uma proposta mais ampla?`) }]; },
+    q: 'O que o cliente prefere?', ops: () => [{ k: 'so', r: 'Só esse anel', go: 'soEsse' }, { k: 'outros', r: 'Quer conhecer outros modelos', go: 'outros' }, semResp]
+  },
+  soEsse: {
+    m: S => [{ t: 'msg', txt: W(S.ocasiao && S.ocasiaoDada ? 'Perfeito! Já tenho tudo o que preciso para preparar a sua proposta personalizada, e logo te apresento.' : `Perfeito! Já tenho tudo o que preciso para preparar a sua proposta personalizada.\n\n${perguntaOcasiao()}`) }, falta(S)].filter(Boolean),
+    q: S => S.ocasiaoDada ? 'Quando a proposta estiver pronta:' : 'Qual ocasião o cliente contou?',
+    ops: S => S.ocasiaoDada ? [{ k: 'enviar', r: 'Proposta pronta, enviar', go: 'proposta', eu: true }] : [...ocOps('proposta'), semResp]
+  },
+  proposta: {
+    m: S => { const p = pedidoProposta(S);
+      const fim = S.ocasiaoDada && S.entrada === 'quest' ? 'Tem alguma coisa que você gostaria de ajustar nessa proposta para a gente poder avançar?' : 'Tem alguma coisa que você gostaria de ajustar nessa proposta para a gente poder avançar? Me conta também se você tem uma data aproximada em que gostaria de receber a joia em mãos.';
+      return [{ t: 'msg', txt: W(`${nomeC(S)}, preparei a sua proposta personalizada ${p.doM}${p.com}, para você analisar com calma.${sobreOcasiao(S) ? '\n\n' + sobreOcasiao(S) : ''}\n\n${fim}`) }, { t: 'nota', txt: 'Envie junto o PDF do <b>gerador de proposta</b>.' }]; },
+    ops: () => []
+  },
+
+  /* Fluxo 4: outros modelos (vídeos ou site) e escolha de vários anéis */
+  outros: { m: () => [], q: 'Como você vai mostrar os modelos?', ops: () => [{ k: 'vid', r: 'Enviar os vídeos', go: 'outrosVid', eu: true }, { k: 'site', r: 'Enviar o link do site', go: 'outrosSite', eu: true }] },
+  outrosVid: {
+    m: S => [{ t: 'nota', txt: 'Envie os vídeos dos modelos no WhatsApp e, depois deles, esta mensagem:' }, { t: 'msg', txt: W(S.entrada === 'quest' ? perguntaModelos(S) : 'Separei alguns modelos autorais do Tiago para você. Me conta qual deles mais chamou a sua atenção?') }],
+    q: 'Quais anéis o cliente escolheu? (até 4)', ops: () => [selOp('escolhidos'), semResp]
+  },
+  outrosSite: {
+    m: S => [formato(S, W(`No nosso site você encontra todos os modelos criados pelo Tiago: ${AJUSTES.site}\n\nSe preferir escolher por lá mesmo, cada modelo tem um botão que te traz direto para esta conversa, e eu já consigo ver qual você escolheu. Se for mais fácil, pode tirar um print ou me dizer o nome do anel.\n\nE se gostar de algum, antes de avançarmos com ele, eu te mostro fotos e vídeos reais do modelo. Combinado?`))],
+    q: 'Quais anéis o cliente escolheu? (até 4)', ops: () => [selOp('escolhidos'), semResp]
+  },
+  escolhidos: {
+    m: S => S.sel.length ? [{ t: 'msg', txt: W(S.sel.map(descricao).join('\n\n')) }] : [{ t: 'nota', txt: 'Nenhum anel marcado.' }],
+    ops: () => [{ k: 'seguir', r: 'Seguir para a proposta', go: 'soEsse', eu: true }]
+  },
+
+  /* Fluxo 5: quanto custa */
+  valor: {
+    m: S => [saudar(S), ...N.valor2.m(S)],
+    q: 'Como o cliente respondeu?', ops: S => N.valor2.ops(S)
+  },
+  valor2: {
+    m: S => {
+      const ps = pedrasDe(S.modelo), outras = ps.filter(p => p !== S.pedra);
+      if (S.fmt === 'audio') return [
+        { t: 'audio', txt: `Oi, ${nomeC(S)}! Que bom que o anel chamou a sua atenção. Sobre valores: eu quero muito preparar uma proposta personalizada para você. Como cada anel aqui do atelier é feito sob medida pelo Tiago, os valores não são fixos. O valor de cada modelo é montado para o seu projeto, a partir de algumas escolhas simples. Então, antes de te apresentar uma proposta, a gente começa o seu projeto juntos, definindo o modelo, a pedra e o tamanho, e com isso eu preparo a sua proposta personalizada.` },
+        { t: 'audio', txt: `Esse anel que você gostou é o ${mod(S.modelo).nome} em ouro ${S.ouro} com ${PEDRA[S.pedra]}, mas o Tiago também faz ele${outras.length ? ` com ${lista(outras.map(p => PEDRA[p]))}, e também` : ''} em ouro ${outraTon(S)}. Você já tem uma escolha sobre as pedras? Conhece um pouquinho sobre elas, ou quer que eu te explique antes de decidir? Ou, se você quiser compartilhar comigo uma média de quanto gostaria de investir nessa joia, eu já consigo pensar qual das pedras mais se alinha ao que você busca, já que é a pedra que mais define o valor. Fica à vontade!` }];
+      return [
+        { t: 'msg', txt: W(`Que bom que o ${anel(S.modelo)} chamou a sua atenção, ${nomeC(S)}! Eu quero muito preparar uma proposta personalizada para você.\n\nComo cada anel do atelier é feito sob medida pelo Tiago, os valores não são fixos. O valor é montado para o seu projeto, a partir de algumas escolhas simples, então começamos juntos definindo o modelo, a pedra e o tamanho.`) },
+        { t: 'msg', txt: W(`O anel que você viu é o ${mod(S.modelo).nome} em ouro ${S.ouro} com ${PEDRA[S.pedra]}, mas o Tiago também faz${outras.length ? ` com ${lista(outras.map(p => PEDRA[p]))} e` : ''} em ouro ${outraTon(S)}.\n\nVocê já tem preferência entre ${lista(ps.map(p => PEDRA_CURTA[p]))}? Se preferir, te explico um pouquinho sobre elas antes de decidir.\n\nE, se quiser compartilhar comigo uma média de quanto gostaria de investir nessa joia, eu já consigo pensar qual pedra mais se alinha ao que você busca, já que é a pedra que mais define o valor. Fica à vontade!`) }];
+    },
+    q: 'Como o cliente respondeu?',
+    ops: S => [...pedraOps(S, 'ramoA'), { k: 'expl', r: 'Quer conhecer as pedras', go: 'explicar' }, { k: 'valor', r: 'Contou quanto quer investir', go: 'valorRes', input: true }, pesq, semResp]
+  },
+  valorRes: {
+    m: S => { const a = analisarValor(S, S.valorX);
+      if (a.caso === 'sem') return [{ t: 'nota', txt: '<b>Tabela de valores não carregada.</b> Entre com a conta do atelier e recarregue a página para o simulador comparar o valor.' }];
+      S.caso = a; if (a.caso === 'cabe') { S.pedras = [a.r.p]; S.ocasiaoPergunta = true; }
+      return [{ t: 'nota', txt: `Valor informado: <b>${reais(S.valorX)}</b>.` }, formato(S, textoValor(S, a))]; },
+    q: S => S.caso && S.caso.caso === 'cabe' ? 'Qual ocasião o cliente contou?' : 'Como o cliente respondeu?',
+    ops: S => {
+      const c = S.caso ? S.caso.caso : '';
+      if (c === 'cabe') return [...ocOps('proposta'), semResp];
+      if (c === 'variante') return [{ k: 'var', r: 'Gostou dessa opção', set: S2 => { S2.modelo = S2.caso.r.m; S2.k = '10K'; S2.pedras = [S2.caso.r.p]; }, go: 'soEsse' }, { k: 'outros', r: 'Quer ver outros modelos', go: 'outros' }, semResp];
+      return [{ k: 'outros', r: 'Sim, quer ver os modelos', go: 'outros' }, semResp];
+    }
+  },
+
+  /* Fluxo 6: catálogo e prata */
+  catalogo: {
+    m: S => [saudar(S), formato(S, W(`No nosso site você encontra vários modelos criados pelo Tiago. Vou te enviar o link para você ver se gosta de algum: ${AJUSTES.site}\n\nSe preferir escolher por lá mesmo, cada modelo tem um botão que te traz direto para esta conversa, e eu já consigo ver qual você escolheu. Se for mais fácil, pode tirar um print ou me dizer o nome do anel.\n\nE se gostar de algum, antes de avançarmos com ele, eu te mostro fotos e vídeos reais do modelo. Combinado?`))],
+    q: 'Quais anéis o cliente escolheu? (até 4)', ops: () => [selOp('escolhidos'), pesq, semResp]
+  },
+  prata: {
+    m: S => [saudar(S), { t: 'msg', txt: W(`Que bom que você nos encontrou, ${nomeC(S)}! Aqui no atelier, o Tiago trabalha exclusivamente com ouro, em 18k ou 10k.\n\nPosso te perguntar se a sua preferência pela prata tem algum motivo especial? Foi pela tonalidade ou pelo investimento?`) }],
+    q: 'Por que pensou na prata?',
+    ops: () => [{ k: 'tom', r: 'Pela tonalidade', go: 'prataTom' }, { k: 'inv', r: 'Pelo investimento', go: 'prataInv' }, semResp]
+  },
+  prataTom: {
+    m: () => [{ t: 'msg', txt: W('Entendi! Se o que te encanta é a tonalidade clara, o ouro branco tem exatamente esse tom, com o brilho e a durabilidade do ouro. Todos os modelos do Tiago podem ser feitos em ouro branco.\n\nVocê já viu algum modelo nosso que chamou a sua atenção?') }],
+    q: 'Como o cliente respondeu?', ops: () => [selOp('escolhidos'), { k: 'outros', r: 'Quer ver os modelos', go: 'outros' }, semResp]
+  },
+  prataInv: {
+    m: () => [{ t: 'msg', txt: W('Entendi, obrigada por me contar! Se você se sentir à vontade, me conta uma média de quanto pensa em investir nessa joia. Assim eu já te mostro os caminhos que ficam dentro do que você imagina.') }],
+    q: 'Como o cliente respondeu?', ops: () => [{ k: 'valor', r: 'Contou quanto quer investir', go: 'valorRes', input: true }, semResp]
+  }
+};
+
+/* roda a conversa do início, aplicando cada resposta guardada */
+function rodar(c) {
+  const S = { ...c.d, sel: [], pedras: [], temModelo: ['site', 'anuncio', 'valor'].includes(c.d.entrada), ocasiaoDada: c.d.entrada === 'quest' };
+  if (c.d.entrada === 'site') S.pedras = [S.pedra];
+  const saida = [];
+  let id = c.d.entrada;
+  if (!id || !N[id]) return { saida, ops: [], S, id: '' };
+  const emitir = n => { try { saida.push(...N[n].m(S)); } catch (e) { console.error(e); saida.push({ t: 'nota', txt: 'Não consegui montar esta mensagem com os dados atuais.' }); } };
+  emitir(id);
+  const validos = [];
+  for (const passo of c.h) {
+    const op = (N[id].ops(S) || []).find(o => o.k === passo.k);
+    if (!op) break;
+    validos.push(passo);
+    if (!op.eu) saida.push({ t: 'cli', txt: op.multi ? 'Gostou de: ' + lista((passo.x || []).map(i => mod(i) ? mod(i).nome : i)) : op.input ? 'Quer investir ' + reais(passo.x || 0) : op.r });
+    if (op.input) S.valorX = Number(passo.x) || 0;
+    if (op.set) op.set(S, passo.x);
+    if (op.fica) { saida.push(...op.fica(S)); continue; }
+    id = op.go;
+    if (N[id]) emitir(id); else break;
+  }
+  if (validos.length !== c.h.length) c.h = validos;
+  const q = typeof N[id].q === 'function' ? N[id].q(S) : N[id].q;
+  return { saida, ops: N[id].ops(S) || [], S, id, q };
+}
+
+/* ===== tela ===== */
+function campo(rot, html) { return `<label class="f"><span>${rot}</span>${html}</label>`; }
+function sel(id, opts, val) { return `<select id="${id}">${opts.map(o => { const [v, t] = Array.isArray(o) ? o : [o, o]; return `<option value="${esc(v)}"${String(v) === String(val) ? ' selected' : ''}>${esc(t)}</option>`; }).join('')}</select>`; }
+
+function desenharLado() {
+  const c = conv(), d = c.d;
+  $('perfis').innerHTML = PERFIS.map(p => `<button class="perfil" type="button" data-p="${p.id}" aria-pressed="${d.entrada === p.id}"><b>${esc(p.nome)}</b><span>${esc(p.sub)}</span></button>`).join('');
+  let h = '<p class="rotulo">Dados desta conversa</p>';
+  h += campo('Nome do cliente', `<input type="text" id="f-nome" value="${esc(d.nome)}" autocomplete="off">`);
+  h += `<div class="duo">${campo('Cliente', sel('f-gen', [['m', 'Ele'], ['f', 'Ela']], d.gen))}${campo('A joia é para', sel('f-para', [['ela', 'Ela'], ['ele', 'Ele']], d.para))}</div>`;
+  h += `<div class="duo">${campo('Saudação', sel('f-saud', [['auto', 'Pelo horário'], 'Bom dia', 'Boa tarde', 'Boa noite'], d.saud))}${campo('Formato', sel('f-fmt', [['msg', 'Mensagem'], ['audio', 'Áudio']], d.fmt))}</div>`;
+  if (['site', 'anuncio', 'valor'].includes(d.entrada)) {
+    const rot = { site: 'O que veio do site', anuncio: 'O anel do anúncio', valor: 'O anel que o cliente viu' }[d.entrada];
+    const ps = pedrasDe(d.modelo);
+    if (!ps.includes(d.pedra)) d.pedra = ps[ps.length - 1] || 'moissanite';
+    h += `<p class="rotulo" style="margin-top:6px">${rot}</p>`;
+    h += campo('Modelo', sel('f-modelo', MODELOS.map(m => [m.id, m.nome]), d.modelo));
+    h += `<div class="duo">${campo('Tonalidade', sel('f-ouro', [['amarelo', 'Ouro amarelo'], ['branco', 'Ouro branco'], ['rosé', 'Ouro rosé']], d.ouro))}${campo('Ouro', sel('f-k', [['18K', '18k'], ['10K', '10k']], d.k))}</div>`;
+    h += campo('Pedra', sel('f-pedra', ps.map(p => [p, PEDRA[p].charAt(0).toUpperCase() + PEDRA[p].slice(1)]), d.pedra));
+    if (d.entrada === 'anuncio') h += '<p class="dica">Hoje o anúncio é o Sechs em ouro branco com lab grown.</p>';
+  }
+  if (d.entrada === 'quest') {
+    h += '<p class="rotulo" style="margin-top:6px">Respostas do questionário</p>';
+    h += campo('Joia', sel('f-joia', JOIAS, d.joia));
+    h += campo('Ocasião', sel('f-ocasiao', OCASIOES_Q, d.ocasiao));
+    h += campo('Prazo', sel('f-prazo', PRAZOS, d.prazo));
+    const lst = d.joia === 'Alianças' && d.ocasiao === 'Casamento' ? INVEST_AL : INVEST;
+    if (d.invest >= lst.length) d.invest = lst.length - 1;
+    h += campo('Investimento', sel('f-invest', lst.map((x, i) => [i, x[0]]), d.invest));
+  }
+  h += `<p class="aviso" id="avisoValores"${valoresOk ? ' hidden' : ''}>Tabela de valores ainda não carregada. Sem ela, o simulador não compara o investimento com os modelos.</p>`;
+  $('dados').innerHTML = d.entrada ? h : '<p class="rotulo">Dados desta conversa</p><p class="dica">Escolha primeiro como o cliente chegou.</p>' + campo('Nome do cliente', `<input type="text" id="f-nome" value="${esc(d.nome)}" autocomplete="off">`);
+}
+
+function desenharConvs() {
+  $('convs').innerHTML = estado.convs.map((c, i) => {
+    const r = rodar(c), et = c.d.entrada ? (PERFIS.find(p => p.id === c.d.entrada) || {}).nome : 'Nova conversa';
+    return `<div class="cv${i === estado.cur ? ' on' : ''}"><button class="ab" type="button" data-c="${i}" aria-current="${i === estado.cur}"><b>${esc(c.d.nome || 'Cliente sem nome')}</b><small>${esc(et)}${r.ops.length ? '' : ' · proposta enviada'}</small></button>${estado.convs.length > 1 ? `<button class="x${armado === i ? ' certeza' : ''}" type="button" data-x="${i}" aria-label="Apagar a conversa">${armado === i ? 'Apagar?' : '×'}</button>` : ''}</div>`;
+  }).join('') + '<button class="nova" type="button" id="nova">+ Nova conversa</button>';
+}
+
+function cartao(m, i) {
+  if (m.t === 'cli') return `<div class="cli"><small>Cliente</small>${esc(m.txt)}</div>`;
+  if (m.t === 'nota') return `<div class="nota">${m.txt}</div>`;
+  const tipo = m.t === 'audio' ? 'Áudio para gravar' : m.t === 'ia' ? 'Resposta sugerida' : 'Mensagem';
+  const vis = esc(m.txt).replace(/\*([^*\n]+)\*/g, '<b>$1</b>');
+  return `<div class="msg ${m.t}"><p class="tipo"><span>${tipo}</span><button class="copiar" type="button" data-copiar="${i}">Copiar</button></p><div class="txt">${vis}</div></div>`;
+}
+
+let atual = null, armado = -1, armTimer = null;
+function desenhar(rolar) {
+  const c = conv();
+  atual = rodar(c);
+  const tudo = atual.saida.concat((c.extras || []).map(e => ({ t: e.t || 'ia', txt: e.txt })));
+  atual.tudo = tudo;
+  $('chat').innerHTML = c.d.entrada ? tudo.map(cartao).join('') : '<div class="vazio"><h2>Nova conversa</h2><p>Escolha à esquerda como o cliente chegou para começar.</p></div>';
+  let pe = '';
+  if (c.d.entrada) {
+    const ops = atual.ops;
+    if (ops.length) {
+      pe += `<p class="q">${esc(atual.q || 'Como o cliente respondeu?')}</p>`;
+      const multi = ops.find(o => o.multi), inp = ops.find(o => o.input);
+      if (multi) pe += `<div class="grade" id="grade">${MODELOS.map(m => `<label><input type="checkbox" value="${m.id}">${esc(m.nome)}</label>`).join('')}</div><div class="linha"><button class="btn-l" type="button" data-k="${multi.k}">Confirmar os anéis escolhidos</button></div>`;
+      pe += `<div class="ops"${multi ? ' style="margin-top:10px"' : ''}>${ops.filter(o => !o.multi && !o.input).map(o => `<button class="op${o.sec ? ' sec' : ''}" type="button" data-k="${esc(o.k)}">${esc(o.r)}</button>`).join('')}</div>`;
+      if (inp) pe += `<div class="linha"><input type="text" id="valorIn" inputmode="decimal" placeholder="Valor, ex.: 5.000"><button class="btn-l" type="button" data-k="${inp.k}">${esc(inp.r)}</button></div>`;
+    } else pe += '<p class="q">Fim do roteiro</p><p class="dica" style="margin:0">Daqui em diante, os follow-ups ficam no CRM (Leads). Para outra pergunta, use "Pergunta fora do roteiro".</p>';
+    pe += '<div class="controles"><button type="button" id="voltar">Voltar uma resposta</button><button type="button" id="recomecar">Recomeçar esta conversa</button></div>';
+  }
+  $('peIn').innerHTML = pe;
+  $('pe').hidden = !c.d.entrada;
+  desenharConvs();
+  if (rolar) requestAnimationFrame(() => { const ult = $('chat').lastElementChild; if (ult) ult.scrollIntoView({ block: 'end', behavior: 'smooth' }); });
+}
+const tudoDeNovo = rolar => { salvar(); desenharLado(); desenhar(rolar); };
+
+/* ===== eventos ===== */
+document.addEventListener('click', e => {
+  const t = e.target.closest('button'); if (!t) return;
+  const c = conv();
+  if (t.dataset.p) { if (c.d.entrada !== t.dataset.p) { c.d.entrada = t.dataset.p; c.h = []; c.extras = []; if (t.dataset.p === 'anuncio') { c.d.modelo = 'sechs'; c.d.ouro = 'branco'; c.d.pedra = 'lab'; c.d.k = '18K'; } } tudoDeNovo(false); return; }
+  if (t.dataset.k) {
+    const op = atual.ops.find(o => o.k === t.dataset.k); if (!op) return;
+    const passo = { k: op.k };
+    if (op.multi) { passo.x = [...document.querySelectorAll('#grade input:checked')].map(i => i.value).slice(0, 4); if (!passo.x.length) { alertaGrade(); return; } }
+    if (op.input) { passo.x = lerNum($('valorIn').value); if (!passo.x) { $('valorIn').focus(); return; } }
+    c.h.push(passo); salvar(); desenhar(true); return;
+  }
+  if (t.dataset.copiar !== undefined) {
+    const m = atual.tudo[Number(t.dataset.copiar)]; if (!m) return;
+    copiar(m.txt).then(ok => { t.textContent = ok ? 'Copiado' : 'Copie manualmente'; t.classList.toggle('ok', ok); setTimeout(() => { t.textContent = 'Copiar'; t.classList.remove('ok'); }, 1600); });
+    return;
+  }
+  if (t.id === 'voltar') { if (c.extras && c.extras.length) c.extras.pop(); else c.h.pop(); salvar(); desenhar(false); return; }
+  if (t.id === 'recomecar') { c.h = []; c.extras = []; salvar(); desenhar(false); return; }
+  if (t.id === 'nova') { estado.convs.push(novaConversa()); estado.cur = estado.convs.length - 1; tudoDeNovo(false); $('f-nome') && $('f-nome').focus(); return; }
+  if (t.dataset.c !== undefined) { estado.cur = Number(t.dataset.c); armado = -1; tudoDeNovo(false); return; }
+  if (t.dataset.x !== undefined) {
+    const i = Number(t.dataset.x);
+    if (armado === i) { clearTimeout(armTimer); armado = -1; estado.convs.splice(i, 1); if (estado.cur >= estado.convs.length) estado.cur = estado.convs.length - 1; else if (estado.cur > i) estado.cur--; tudoDeNovo(false); return; }
+    armado = i; desenharConvs(); clearTimeout(armTimer); armTimer = setTimeout(() => { armado = -1; desenharConvs(); }, 3000); return;
+  }
+  if (t.id === 'abreLado') { const f = $('lado').classList.toggle('fechado'); t.textContent = f ? 'Mostrar os dados' : 'Esconder os dados'; t.setAttribute('aria-expanded', String(!f)); return; }
+  if (t.id === 'livreBtn') { responderLivre(); return; }
+});
+function alertaGrade() { const g = $('grade'); if (g) { g.style.outline = '2px solid var(--danger)'; setTimeout(() => { g.style.outline = ''; }, 1200); } }
+const MAPA = { 'f-nome': 'nome', 'f-gen': 'gen', 'f-para': 'para', 'f-saud': 'saud', 'f-fmt': 'fmt', 'f-modelo': 'modelo', 'f-ouro': 'ouro', 'f-k': 'k', 'f-pedra': 'pedra', 'f-joia': 'joia', 'f-ocasiao': 'ocasiao', 'f-prazo': 'prazo', 'f-invest': 'invest' };
+document.addEventListener('input', e => {
+  const k = MAPA[e.target.id]; if (!k) return;
+  conv().d[k] = k === 'invest' ? Number(e.target.value) : e.target.value;
+  salvar();
+  if (k === 'nome') { desenhar(false); return; }
+  if (['modelo', 'joia', 'ocasiao'].includes(k)) desenharLado();
+  desenhar(false);
+});
+async function copiar(txt) {
+  try { await navigator.clipboard.writeText(txt); return true; }
+  catch (e) {
+    const a = document.createElement('textarea'); a.value = txt; a.style.position = 'fixed'; a.style.opacity = '0'; document.body.appendChild(a); a.select();
+    let ok = false; try { ok = document.execCommand('copy'); } catch (e2) { ok = false; } a.remove(); return ok;
+  }
+}
+
+/* ===== pergunta fora do roteiro (inteligência artificial) ===== */
+function contexto(c) {
+  const d = c.d, r = atual || rodar(c);
+  const conversa = r.saida.filter(m => m.t !== 'nota').map(m => (m.t === 'cli' ? 'Cliente: ' : 'Lohana: ') + m.txt.replace(/^\*Lohana Zanetti:\*\n\n/, '')).join('\n\n');
+  const linhasValor = valoresOk && d.modelo ? comValor(d.modelo).map(x => `${x.m} · ${PEDRA_CURTA[x.p] || x.p} · ${x.k} · ${x.t}: a partir de ${reais(x.v)}`).join('\n') : '';
+  return { nome: d.nome || '', entrada: (PERFIS.find(p => p.id === d.entrada) || {}).nome || '', modelo: d.modelo ? (mod(d.modelo) || {}).nome : '', conversa, valores: linhasValor };
+}
+const REGRAS = `Você escreve como a Lohana Zanetti, do Atelier Tiago Spielvogel (anéis em ouro, sob medida, pelo artesão Tiago Spielvogel, em Xaxim, SC).
+Regras de escrita:
+- Tom de joalheria fina: amigável, caloroso e elegante, mesmo quando o cliente irrita.
+- Mensagem escrita começa com *Lohana Zanetti:* e uma linha em branco. Áudio: texto falado, natural, sem negrito.
+- Uma pergunta por mensagem; termine sempre com uma pergunta concreta.
+- Sempre o nome do modelo ("o nosso Anel Sechs"). Escreva "joia" (nunca "peça"), "atelier" (nunca "ateliê"), "moissanite" (nunca "moissanita"), "proposta personalizada".
+- Pedras sempre nesta ordem: diamante natural, lab grown, moissanite; ao perguntar a pedra, nomeie as pedras.
+- Nunca use: "tá", abreviações, travessão, "passando aqui", "faixa" para investimento, "mais sentido para você", "não é sobre X, é sobre Y", joia "reservada".
+- Não pergunte quanto o cliente quer investir, a não ser que ele toque no assunto de valor.
+- O atelier trabalha só com ouro (18k ou 10k), amarelo, branco ou rosé; a tonalidade não muda o valor, a pedra sim.
+- Responda só com base nos fatos abaixo e no contexto. Se a resposta não estiver nos fatos, diga com carinho que vai confirmar com o Tiago e volta em seguida.`;
+function montarPedido(pergunta, fmt) {
+  const ctx = contexto(conv());
+  return `${REGRAS}
+
+FATOS DO SITE DO ATELIER:
+${BASE_SITE}
+
+CONTEXTO DESTA CONVERSA:
+Cliente: ${ctx.nome || 'sem nome'} · Como chegou: ${ctx.entrada} · Modelo: ${ctx.modelo || 'ainda não definido'}
+${ctx.valores ? 'Valores de partida deste modelo:\n' + ctx.valores + '\n' : ''}Conversa até aqui:
+${ctx.conversa || '(ainda sem mensagens)'}
+
+O CLIENTE ESCREVEU:
+${pergunta}
+
+Escreva a resposta da Lohana em ${fmt === 'audio' ? 'texto de áudio para ela gravar (falado, até 40 segundos)' : 'mensagem escrita de WhatsApp'}. Entregue só o texto, pronto para copiar.`;
+}
+async function responderLivre() {
+  const pergunta = $('livre').value.trim(), fmt = $('livreFmt').value, info = $('livreInfo');
+  if (!pergunta) { $('livre').focus(); return; }
+  const pedido = montarPedido(pergunta, fmt);
+  if (!AJUSTES.iaUrl) {
+    const ok = await copiar(pedido);
+    info.textContent = ok ? 'Pedido copiado com as regras, os fatos do site e a conversa. Cole no app do Claude e copie a resposta de lá.' : 'Não consegui copiar. Tente de novo.';
+    return;
+  }
+  info.textContent = 'Escrevendo a resposta...';
+  try {
+    const token = await firebase.auth().currentUser.getIdToken();
+    const r = await fetch(AJUSTES.iaUrl, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token, pedido }) });
+    const j = await r.json();
+    if (!r.ok || !j.texto) throw new Error(j.erro || 'erro');
+    const c = conv(); c.extras = c.extras || [];
+    c.extras.push({ t: fmt === 'audio' ? 'audio' : 'ia', txt: j.texto });
+    salvar(); desenhar(true); info.textContent = 'Resposta pronta no fim da conversa.'; $('livre').value = '';
+  } catch (e) {
+    console.error(e);
+    const ok = await copiar(pedido);
+    info.textContent = 'A resposta automática não funcionou agora' + (ok ? ', então copiei o pedido para você colar no app do Claude.' : '.');
+  }
+}
+
+/* ===== banco do atelier: a mesma tabela de valores do gerador de proposta ===== */
+const firebaseConfig = {
+  apiKey: "AIzaSyBY2aOX2FSTdjdOH9Nqyi4lAVkfsLws9ek",
+  authDomain: "spielvogel-painel.firebaseapp.com",
+  projectId: "spielvogel-painel",
+  storageBucket: "spielvogel-painel.firebasestorage.app",
+  messagingSenderId: "368754911719",
+  appId: "1:368754911719:web:c452ad8cca48410de33542"
+};
+window.__svIniciarBanco = function () {
+  if (window.firebase && firebase.initializeApp && !firebase.apps.length) firebase.initializeApp(firebaseConfig);
+  if (!window.svAcesso) return;
+  svAcesso.liberado(() => {
+    if (!firebase.firestore) return;
+    firebase.firestore().collection('proposta_valores').doc('tabela').onSnapshot(snap => {
+      const itens = snap.exists && Array.isArray(snap.data().itens) ? snap.data().itens.filter(r => r && r.v) : [];
+      if (!itens.length) return;
+      VALORES = itens; valoresOk = true;
+      desenharLado(); desenhar(false);
+    }, e => console.error('Valores:', e));
+  });
+};
+
+desenharLado();
+desenhar(false);
 }
 </script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script>window.__svIniciarBanco && window.__svIniciarBanco();</script>
 </body>
 </html>
