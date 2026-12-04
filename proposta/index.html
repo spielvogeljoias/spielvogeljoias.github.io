@@ -193,11 +193,37 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--gold);outline-of
 .vrod{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
 .vrod .btn{min-height:44px;padding:0 18px}
 
+/* ===== imagem de ajuste (cartão 4:5 para o WhatsApp) ===== */
+.ajuste{width:540px;height:675px;background:#fff;position:relative;overflow:hidden;box-shadow:0 10px 40px rgba(0,0,0,.10);flex:none;color:var(--ink);display:flex;flex-direction:column}
+.ajuste .label{display:block;font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--gold);font-weight:600}
+.ajuste .topo-aj{display:flex;justify-content:center;padding:22px 0 14px}
+.ajuste .topo-aj img{height:20px}
+.ajuste .foto-aj{width:100%;background:#E2E2E2 center no-repeat;flex:none}
+.ajuste .sem-foto-aj{width:100%;background:#F1EFEC url(img/andorinha.png) no-repeat center/18%;flex:none}
+.ajuste .cab-aj{padding:14px 44px 0}
+.ajuste .cab-aj .nome{font-family:"Playfair Display",Georgia,serif;font-size:34px;line-height:1.05;font-weight:400;margin-top:6px}
+.ajuste .cab-aj .ouro{margin-top:8px;font-size:10.5px;letter-spacing:.2em;text-transform:uppercase;color:var(--gold);font-weight:600}
+.ajuste .opcoes{padding:10px 44px 0}
+.ajuste .opc{padding:9px 0}
+.ajuste .opc .preco b{font-size:25px}
+.ajuste .rod-aj{margin:auto 44px 0;padding:11px 0 18px;border-top:1px solid var(--line);display:flex;justify-content:space-between;gap:10px;font-size:9.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--soft)}
+.modo-previa{display:flex;gap:6px;justify-content:center}
+.modo-previa button{background:#fff;border:1px solid #D9D5D0;color:var(--soft);font:600 11px "Source Sans 3",sans-serif;letter-spacing:.14em;text-transform:uppercase;padding:9px 14px;cursor:pointer}
+.modo-previa button.on{background:var(--gold);border-color:var(--gold);color:#fff}
+.cliente-ok{font-size:13px;color:#3E7A4E;margin:-6px 0 14px}
+.cliente-livre{font-size:13px;color:var(--soft);margin:-6px 0 14px}
+.form-top .botoes-top{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+/* histórico */
+.hlinha td{font-size:14px}
+.hlinha .tipo{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--gold);font-weight:600}
+.hlinha .sub{font-size:12.5px;color:var(--soft)}
+.hbusca{max-width:320px}
+
 /* ===== impressão: só as páginas, uma por folha ===== */
 @page{size:540px 810px;margin:0}
 @media print{
   body{background:#fff}
-  .form,.preview-info,.vpainel,.sv-conta{display:none!important}
+  .form,.preview-info,.modo-previa,.vpainel,.sv-conta{display:none!important}
   .app{display:block}
   .preview{padding:0;gap:0;display:block}
   .page{box-shadow:none;break-after:page;page-break-after:always}
@@ -231,17 +257,37 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--gold);outline-of
       <div>
         <p>Gerador de proposta personalizada</p>
       </div>
-      <button class="vbtn" type="button" id="abrirValores">Valores ›</button>
+      <div class="botoes-top">
+        <button class="vbtn" type="button" id="abrirHistorico">Histórico ›</button>
+        <button class="vbtn" type="button" id="abrirValores">Valores ›</button>
+      </div>
     </div>
     <p class="aviso-valores" id="avisoValores" hidden></p>
     <div class="campos" id="campos"></div>
     <div class="acoes">
       <button class="btn" type="button" id="baixar">Baixar PDF ›</button>
-      <small id="baixarInfo">O PDF é baixado direto, no computador ou no celular.</small>
+      <button class="btn line" type="button" id="baixarAjuste">Gerar imagem de ajuste ›</button>
+      <small id="baixarInfo">O PDF e a imagem são baixados direto e ficam salvos no histórico.</small>
       <button class="btn line" type="button" id="novo">Novo cliente</button>
     </div>
   </aside>
   <main class="preview" id="preview" aria-label="Prévia da proposta"></main>
+</div>
+
+<div class="vpainel" id="hpainel" role="dialog" aria-modal="true" aria-labelledby="htitulo">
+  <div class="vcaixa">
+    <div class="vcab">
+      <h2 id="htitulo">Histórico de propostas</h2>
+      <button class="btn line" type="button" id="fecharHistorico">Fechar</button>
+    </div>
+    <p class="dica">Toda proposta em PDF e toda imagem de ajuste baixada fica registrada aqui, para você e para o Tiago, em qualquer aparelho. "Abrir de novo" carrega a proposta como foi enviada.</p>
+    <p class="status" id="hStatus">Conectando ao banco do atelier...</p>
+    <div class="vfiltro"><input type="text" id="hBusca" class="hbusca" placeholder="Buscar por nome, telefone ou modelo"></div>
+    <div style="overflow-x:auto"><table class="vtab">
+      <thead><tr><th>Data</th><th>Cliente</th><th>Tipo</th><th>Modelos e valores</th><th>Válida até</th><th>Por</th><th></th></tr></thead>
+      <tbody id="hcorpo"></tbody>
+    </table></div>
+  </div>
 </div>
 
 <div class="vpainel" id="vpainel" role="dialog" aria-modal="true" aria-labelledby="vtitulo">
@@ -505,6 +551,13 @@ function aplicarRef(md, o, tam) {
   else { o.tam = ''; o.valor = ''; }
 }
 
+/* ===== leads do CRM (para ligar a proposta ao card do cliente) ===== */
+let LEADS_CRM = [];
+const telefoneBonito = d => { d = String(d || '').replace(/\D/g, ''); if (!d) return ''; const s = d.startsWith('55') ? d.slice(2) : d; return s.length >= 10 ? `(${s.slice(0, 2)}) ${s.slice(2, s.length - 4)}-${s.slice(-4)}` : d; };
+const rotuloLead = l => [l.nome || 'Sem nome', telefoneBonito(l.telefone)].filter(Boolean).join(' · ');
+const textoCliente = () => { if (!S.leadId) return ''; const l = LEADS_CRM.find(x => x.id === S.leadId); return l ? rotuloLead(l) : (S.clienteRotulo || ''); };
+const dataCurta = iso => { if (!iso) return ''; const [a, m, d] = iso.split('-'); return `${d}/${m}/${a}`; };
+
 /* ===== estado ===== */
 const novaOpcao = (md, p) => { const o = { id: uid(), pedra: p, gema: '', tam: '', desc: '', cert: '', valor: '' }; aplicarRef(md, o); return o; };
 const novoModelo = id => {
@@ -530,6 +583,9 @@ function desenharForm() {
   document.getElementById('campos').innerHTML = `
   <div class="bloco">
     <p class="tit">Cliente</p>
+    <label class="f"><span>Lead no CRM (nome ou telefone)</span><input type="text" data-cliente list="lista-clientes" value="${esc(textoCliente())}" placeholder="Comece a digitar o nome"></label>
+    <datalist id="lista-clientes">${LEADS_CRM.map(l => `<option value="${esc(rotuloLead(l))}">`).join('')}</datalist>
+    ${S.leadId ? `<p class="cliente-ok">Ligada ao lead do CRM: a proposta aparece no card dele.</p>` : `<p class="cliente-livre">Sem lead escolhido, a proposta fica só no histórico.</p>`}
     <label class="f"><span>Primeiro nome</span><input type="text" data-k="nome" value="${esc(S.nome)}" placeholder="Ex.: Christopher"></label>
     <label class="f"><span>Ocasião</span><select data-k="ocasiao">${sel({ noivado: 'Noivado ou casamento', outra: 'Outra ocasião' }, S.ocasiao)}</select></label>
     <div class="duo">
@@ -730,7 +786,55 @@ function paginas() {
   return out.join('');
 }
 
-const desenharPrevia = () => { document.getElementById('preview').innerHTML = `<p class="preview-info">Prévia da proposta</p>` + paginas(); };
+let modoPrevia = 'pdf';
+const desenharPrevia = () => {
+  const botoes = `<div class="modo-previa"><button type="button" data-modo="pdf" class="${modoPrevia === 'pdf' ? 'on' : ''}">Proposta em PDF</button><button type="button" data-modo="ajuste" class="${modoPrevia === 'ajuste' ? 'on' : ''}">Imagem de ajuste</button></div>`;
+  document.getElementById('preview').innerHTML = botoes + (modoPrevia === 'pdf'
+    ? `<p class="preview-info">Prévia da proposta</p>` + paginas()
+    : `<p class="preview-info">Prévia da imagem de ajuste · uma imagem por modelo</p>` + cartoesAjuste());
+};
+document.getElementById('preview').addEventListener('click', e => {
+  const b = e.target.closest('[data-modo]'); if (!b) return;
+  modoPrevia = b.dataset.modo; desenharPrevia();
+});
+
+/* ===== imagem de ajuste: cartão 4:5 com só o que mudou ===== */
+function cartoesAjuste() {
+  const vence = somaDias(S.data || hoje(), S.validade);
+  const n = Number(S.parcelas) || 1;
+  const nome = (S.nome || '').trim();
+  return S.modelos.map(md => {
+    const m = modeloPor(md.modelo), ali = ehAli(md);
+    const nomeAnel = m ? m.nome : (md.nomeLivre || 'Projeto exclusivo');
+    const ordem = ordemDe(md);
+    const ops = [...md.opcoes].sort((a, b) => ordem.indexOf(a.pedra) - ordem.indexOf(b.pedra)).slice(0, 3);
+    const alt = ops.length <= 1 ? 320 : ops.length === 2 ? 280 : 195;
+    const foto = fotoDe(md);
+    const lado = Math.round(Math.min(540, alt / 0.78));
+    const tam = String(foto).startsWith('fotos/') ? `${lado}px ${lado}px` : 'contain';
+    const img = foto ? `<div class="foto-aj" role="img" aria-label="${esc(nomeAnel)}" style="height:${alt}px;background-image:url('${foto.replace(/'/g, '%27')}');background-size:${tam}"></div>` : `<div class="sem-foto-aj" style="height:${alt}px"></div>`;
+    const ouroTxt = (ali ? 'Criadas sob medida em ouro ' : 'Criado sob medida em ouro ') + md.quilate + ' ' + TONS[md.tom];
+    return `<section class="ajuste">
+      <div class="topo-aj"><img src="img/logo.png" alt="Spielvogel"></div>
+      ${img}
+      <div class="cab-aj">
+        <span class="label">Nova opção para o seu projeto</span>
+        <h2 class="nome">${esc(nomeAnel)}</h2>
+        <p class="ouro">${esc(ouroTxt)}</p>
+      </div>
+      <div class="opcoes">${ops.map(o => {
+        const v = lerValor(o.valor);
+        return `<div class="opc">
+          <div>
+            <div class="top"><span class="label">${esc(nomeOp(md, o))}</span>${o.cert ? `<span class="cert">Certificado ${esc(o.cert)}</span>` : ''}</div>
+            <p class="desc">${esc(o.desc)}</p>
+          </div>
+          <div class="preco">${v ? `<small>${n}x de</small><b>R$ ${reais(parcela(v, n))}</b><em>sem acréscimo</em>` : `<em class="falta">Valor a preencher</em>`}</div>
+        </div>`; }).join('')}</div>
+      <div class="rod-aj"><span>${nome ? 'Proposta personalizada para ' + esc(nome) : 'Proposta personalizada'}</span><span>Válida até ${esc(dataCurta(vence))}</span></div>
+    </section>`;
+  }).join('');
+}
 const tudo = () => { desenharForm(); desenharPrevia(); salvar(); };
 
 /* ===== eventos do formulário ===== */
@@ -755,6 +859,16 @@ campos.addEventListener('input', e => {
 });
 campos.addEventListener('change', e => {
   const el = e.target, { md, o } = alvo(el);
+  if (el.hasAttribute('data-cliente')) {
+    const txt = el.value.trim();
+    const l = LEADS_CRM.find(x => rotuloLead(x) === txt);
+    if (l) {
+      S.leadId = l.id; S.telefone = l.telefone || ''; S.clienteRotulo = rotuloLead(l);
+      const primeiro = (l.nome || '').trim().split(/\s+/)[0];
+      if (primeiro && !String(S.nome || '').trim()) S.nome = primeiro;
+    } else { S.leadId = ''; S.telefone = ''; S.clienteRotulo = ''; }
+    tudo(); return;
+  }
   if (el.type === 'file' && md) {
     const f = el.files[0]; if (!f) return;
     const r = new FileReader(); r.onload = () => { md.foto = r.result; tudo(); }; r.readAsDataURL(f); return;
@@ -814,6 +928,7 @@ bBaixar.addEventListener('click', async () => {
     const nome = ((S.nome || '').trim() || 'personalizada').replace(/[^\p{L}\p{N} _.-]/gu, '');
     pdf.save('Proposta ' + nome + ' - Atelier Tiago Spielvogel.pdf');
     info.textContent = 'Pronto! O PDF foi baixado.';
+    registrarProposta('pdf');
   } catch (e) {
     console.error(e);
     let dentro = false; try { dentro = window.top !== window; } catch (er) { dentro = true; }
@@ -824,6 +939,133 @@ bBaixar.addEventListener('click', async () => {
     bBaixar.disabled = false; bBaixar.textContent = textoBtn;
   }
 });
+
+/* ===== botão da imagem de ajuste ===== */
+const bAjuste = document.getElementById('baixarAjuste');
+bAjuste.addEventListener('click', async () => {
+  const textoBtn = bAjuste.textContent;
+  bAjuste.disabled = true; bAjuste.textContent = 'Gerando a imagem...'; info.style.color = ''; info.textContent = 'Leva alguns segundos.';
+  const modoAntes = modoPrevia;
+  try {
+    await carregar('js/html2canvas.min.js');
+    if (modoPrevia !== 'ajuste') { modoPrevia = 'ajuste'; desenharPrevia(); }
+    if (document.fonts && document.fonts.ready) await document.fonts.ready;
+    document.body.classList.add('capturando');
+    const cartoes = [...document.querySelectorAll('#preview .ajuste')];
+    const nome = ((S.nome || '').trim() || 'cliente').replace(/[^\p{L}\p{N} _.-]/gu, '');
+    for (let i = 0; i < cartoes.length; i++) {
+      const c = await html2canvas(cartoes[i], { scale: 2, backgroundColor: '#ffffff', useCORS: true, logging: false, scrollX: -window.scrollX, scrollY: -window.scrollY });
+      const md = S.modelos[i], m = modeloPor(md.modelo);
+      const modelo = (m ? m.nome : (md.nomeLivre || 'Projeto')).replace(/[^\p{L}\p{N} _.-]/gu, '');
+      const blob = await new Promise(ok => c.toBlob(ok, 'image/jpeg', 0.92));
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `Ajuste ${nome} - ${modelo} - Atelier Tiago Spielvogel.jpg`;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    }
+    info.textContent = cartoes.length > 1 ? `Pronto! ${cartoes.length} imagens baixadas, uma por modelo.` : 'Pronto! A imagem foi baixada.';
+    registrarProposta('ajuste');
+  } catch (e) {
+    console.error(e);
+    info.style.color = 'var(--gold)';
+    info.textContent = 'Não consegui gerar a imagem. Confira a internet e tente de novo.';
+  } finally {
+    document.body.classList.remove('capturando');
+    if (modoAntes !== modoPrevia) { modoPrevia = modoAntes; desenharPrevia(); }
+    bAjuste.disabled = false; bAjuste.textContent = textoBtn;
+  }
+});
+
+/* ===== histórico de propostas (Firebase: propostas_historico) ===== */
+let HISTORICO = [], colHistorico = null;
+const statusHist = (txt, tipo) => { const s = document.getElementById('hStatus'); if (s) { s.textContent = txt; s.className = 'status' + (tipo ? ' ' + tipo : ''); } };
+/* fotos anexadas na hora vão comprimidas, para caber no banco sem precisar do Storage */
+const comprimirFoto = dataURL => new Promise(ok => {
+  const img = new Image();
+  img.onload = () => {
+    const max = 700, k = Math.min(1, max / Math.max(img.width, img.height));
+    const c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    ok(c.toDataURL('image/jpeg', 0.75));
+  };
+  img.onerror = () => ok('');
+  img.src = dataURL;
+});
+async function registrarProposta(tipo) {
+  if (!colHistorico) return;
+  try {
+    const estado = JSON.parse(JSON.stringify(S));
+    for (const md of estado.modelos) if (String(md.foto || '').startsWith('data:')) md.foto = await comprimirFoto(md.foto);
+    const n = Number(S.parcelas) || 1;
+    const resumo = S.modelos.map(md => {
+      const m = modeloPor(md.modelo);
+      return {
+        modelo: m ? m.nome : (md.nomeLivre || 'Projeto exclusivo'), quilate: md.quilate, tom: TONS[md.tom] || md.tom,
+        opcoes: md.opcoes.map(o => { const v = lerValor(o.valor); return { pedra: nomeOp(md, o), desc: o.desc || '', cert: o.cert || '', valor: v || null, parcela: v ? parcela(v, n) : null }; }),
+      };
+    });
+    const u = firebase.auth().currentUser;
+    const registro = {
+      tipo, leadId: S.leadId || '', telefone: S.telefone || '', nome: (S.nome || '').trim(), cliente: S.clienteRotulo || '',
+      data: S.data || hoje(), validade: Number(S.validade) || 10, venceEm: somaDias(S.data || hoje(), S.validade), parcelas: n,
+      modelos: resumo, estado: JSON.stringify(estado), por: u ? u.email : '', criadoEmISO: new Date().toISOString(),
+      criadoEm: firebase.firestore.FieldValue.serverTimestamp(),
+    };
+    await colHistorico.add(registro);
+    /* a validade da proposta no CRM recomeça a partir da data desta proposta */
+    if (S.leadId) firebase.firestore().collection('leads_crm').doc(S.leadId).set({ propostaEm: registro.data }, { merge: true }).catch(e => console.error(e));
+    info.textContent += ' Salvo no histórico.';
+  } catch (e) {
+    console.error(e);
+    info.style.color = 'var(--gold)';
+    info.textContent += ' Não consegui salvar no histórico (' + (e.code || 'erro') + ').';
+  }
+}
+function iniciarHistorico() {
+  if (!window.firebase || !firebase.firestore) { statusHist('Sem conexão com o banco do atelier.', 'erro'); return; }
+  colHistorico = firebase.firestore().collection('propostas_historico');
+  colHistorico.onSnapshot(snap => {
+    HISTORICO = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => String(b.criadoEmISO || '').localeCompare(String(a.criadoEmISO || '')));
+    statusHist(HISTORICO.length ? `${HISTORICO.length} proposta${HISTORICO.length === 1 ? '' : 's'} registrada${HISTORICO.length === 1 ? '' : 's'}.` : 'Nenhuma proposta registrada ainda.', 'ok');
+    if (document.getElementById('hpainel').classList.contains('on')) desenharHistorico();
+  }, e => { console.error(e); statusHist('Não consegui ler o histórico (' + (e.code || 'erro') + ').', 'erro'); });
+  firebase.firestore().collection('leads_crm').onSnapshot(snap => {
+    LEADS_CRM = snap.docs.map(d => ({ id: d.id, nome: d.data().nome || '', telefone: d.data().telefone || '' })).sort((a, b) => a.nome.localeCompare(b.nome));
+    const dl = document.getElementById('lista-clientes');
+    if (dl) dl.innerHTML = LEADS_CRM.map(l => `<option value="${esc(rotuloLead(l))}">`).join('');
+  }, e => console.error(e));
+}
+function desenharHistorico() {
+  const t = document.getElementById('hBusca').value.trim().toLowerCase();
+  const td = t.replace(/\D/g, '');
+  const lista = HISTORICO.filter(h => !t
+    || (h.nome || '').toLowerCase().includes(t) || (h.cliente || '').toLowerCase().includes(t)
+    || (td && (h.telefone || '').includes(td)) || (h.modelos || []).some(m => (m.modelo || '').toLowerCase().includes(t)));
+  document.getElementById('hcorpo').innerHTML = lista.length ? lista.map(h => `<tr class="hlinha" data-h="${esc(h.id)}">
+    <td>${esc(dataCurta(h.data))}</td>
+    <td><strong>${esc(h.nome || 'Sem nome')}</strong>${h.cliente ? `<div class="sub">${esc(h.cliente)}</div>` : ''}</td>
+    <td><span class="tipo">${h.tipo === 'ajuste' ? 'Imagem de ajuste' : 'PDF'}</span></td>
+    <td>${(h.modelos || []).map(m => `<div><strong>${esc(m.modelo)}</strong> <span class="sub">ouro ${esc(m.quilate)} ${esc(m.tom)}</span></div>${(m.opcoes || []).map(o => `<div class="sub">${esc(o.pedra)}: ${o.parcela ? `${h.parcelas}x de R$ ${reais(o.parcela)}` : 'sem valor'}</div>`).join('')}`).join('')}</td>
+    <td>${esc(dataCurta(h.venceEm))}</td>
+    <td class="sub">${esc((h.por || '').split('@')[0])}</td>
+    <td><button class="x" type="button" data-hcarregar>Abrir de novo</button></td>
+  </tr>`).join('') : `<tr><td colspan="7" class="sub">Nada encontrado.</td></tr>`;
+}
+const hpainel = document.getElementById('hpainel');
+document.getElementById('abrirHistorico').addEventListener('click', () => { desenharHistorico(); hpainel.classList.add('on'); document.getElementById('hBusca').focus(); });
+document.getElementById('fecharHistorico').addEventListener('click', () => hpainel.classList.remove('on'));
+hpainel.addEventListener('click', e => {
+  if (e.target === hpainel) { hpainel.classList.remove('on'); return; }
+  const b = e.target.closest('[data-hcarregar]'); if (!b) return;
+  const h = HISTORICO.find(x => x.id === b.closest('[data-h]').dataset.h);
+  if (!h || !h.estado) return;
+  try { S = JSON.parse(h.estado); } catch (er) { return; }
+  modoPrevia = h.tipo === 'ajuste' ? 'ajuste' : 'pdf';
+  hpainel.classList.remove('on'); tudo();
+  info.style.color = ''; info.textContent = 'Proposta carregada como foi enviada. Para reenviar com nova validade, troque a data da proposta.';
+});
+document.getElementById('hBusca').addEventListener('input', desenharHistorico);
 
 /* ===== tela Valores ===== */
 const painel = document.getElementById('vpainel'), vcorpo = document.getElementById('vcorpo'), vModelo = document.getElementById('vModelo');
@@ -891,9 +1133,9 @@ const fechar = () => { painel.classList.remove('on'); tudo(); document.getElemen
 document.getElementById('abrirValores').addEventListener('click', abrir);
 document.getElementById('fecharValores').addEventListener('click', fechar);
 painel.addEventListener('click', e => { if (e.target === painel) fechar(); });
-document.addEventListener('keydown', e => { if (e.key === 'Escape' && painel.classList.contains('on')) fechar(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && painel.classList.contains('on')) fechar(); if (e.key === 'Escape') hpainel.classList.remove('on'); });
 
-if (window.svAcesso) svAcesso.liberado(iniciarNuvem); else iniciarNuvem();
+if (window.svAcesso) svAcesso.liberado(() => { iniciarNuvem(); iniciarHistorico(); }); else { iniciarNuvem(); iniciarHistorico(); }
 window.__gerador = { get S() { return S; }, set S(v) { S = v; }, exemplo, novoModelo, novaOpcao, modeloPor, tudo };
 tudo();
 }
