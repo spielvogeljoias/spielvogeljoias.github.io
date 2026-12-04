@@ -14,6 +14,7 @@
   function br(s) { if (!s) return ''; var p = String(s).slice(0, 10).split('-'); return p[2] + '/' + p[1] + '/' + p[0]; }
   function sem(s) { return String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\s+/g, ' ').trim(); }
   function reais(v) { return 'R$ ' + Number(v).toLocaleString('pt-BR', { minimumFractionDigits: 0, maximumFractionDigits: 2 }); }
+  function reais2(v) { return 'R$ ' + Number(v).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
   function cap(s) { s = String(s || ''); return s.charAt(0).toUpperCase() + s.slice(1); }
   function nomeAnel(m) { m = String(m || '').trim(); if (!m) return ''; return /^(anel|alian|projeto)/i.test(m) ? m : 'Anel ' + m; }
   function telefoneBonito(t) {
@@ -73,13 +74,16 @@
     }
     if (foto) files.push({ name: 'foto-da-proposta.jpg', type: 'image', data: foto });
 
+    /* termo já gerado: valor do termo, joia e endereço (sem CPF, que nunca é salvo) */
+    var tr = lead.termoResumo || null;
+    if (tr && tr.pagamento) notas.push('Pagamento (termo): ' + tr.pagamento.replace(/\n/g, ' / '));
     var personalizado = lead.atendimento === 'tiago' || lead.atendimento === 'transferido';
     return {
       client: lead.nome || 'Sem nome',
       model: model,
       tipo: personalizado ? 'personalizado' : 'catalogo',
-      ouro: ouro,
-      investment: '',
+      ouro: (tr && tr.metal) ? cap(String(tr.metal).replace(/^ouro\s+/i, '')) : ouro,
+      investment: tr && tr.total ? reais2(tr.total) : '',
       dataVenda: lead.vendaFechadaEm || lead.pagamentoEm || hoje(),
       linkConversa: linkWhats(lead.telefone),
       notes: notas.join('\n'),
@@ -88,7 +92,8 @@
       leadId: lead.id,
       telefone: lead.telefone || '',
       conferirDados: true,
-      criadaAuto: { d: hoje(), por: origem || 'crm' }
+      criadaAuto: { d: hoje(), por: origem || 'crm' },
+      destinatario: lead.dadosCliente || null
     };
   }
 
@@ -122,7 +127,7 @@
                 movimentos: (c.movimentos || []).concat([{ d: t, de: APROV, para: AFAZER }]), updatedAt: FV.serverTimestamp() };
               if (!(c.inicio && c.inicio.d)) p.inicio = { d: t };
               if (!c.dueDate) p.dueDate = due;
-              ['model', 'ouro', 'linkConversa', 'dataVenda'].forEach(function (k) { if (!c[k] && dados[k]) p[k] = dados[k]; });
+              ['model', 'ouro', 'linkConversa', 'dataVenda', 'investment', 'destinatario'].forEach(function (k) { if (!c[k] && dados[k]) p[k] = dados[k]; });
               if (!(c.files && c.files.length) && !(c.photos && c.photos.length) && !c.photoUrl && dados.files.length) p.files = dados.files;
               p.notes = (c.notes ? c.notes + '\n\n' : '') + dados.notes.replace('Criada automaticamente', 'Ligada ao CRM automaticamente');
               return col.doc(achado.id).update(p).then(function () { return marcarLead(achado.id, 'ligada'); });

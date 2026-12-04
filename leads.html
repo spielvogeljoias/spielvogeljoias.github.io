@@ -336,6 +336,7 @@
     <a href="leads.html" class="ativo">Leads</a>
     <a href="simulador.html">Simulador</a>
     <a href="proposta/">Propostas</a>
+    <a href="termo.html">Termo e etiqueta</a>
   </div>
 </nav>
 <main>
@@ -514,6 +515,7 @@
       <button class="btn-text btn-danger" id="btn-excluir" style="display:none;" onclick="excluirLeadAtual()">Excluir</button>
       <button class="btn-text" id="btn-respondeu" style="display:none;" onclick="clienteRespondeu()">Cliente respondeu</button>
       <a class="btn-text" id="btn-simulador" style="display:none;" href="#">Abrir no simulador</a>
+      <a class="btn-text" id="btn-termo" style="display:none;" href="#" target="_blank" rel="noopener">Gerar termo</a>
       <div style="flex:1;"></div>
       <button class="btn" onclick="fecharModal()">Cancelar</button>
       <button class="btn btn-solid" onclick="salvarLeadAtual()">Salvar</button>
@@ -1934,6 +1936,7 @@ function abrirModalNovo(){
   document.getElementById('erro-nome').style.display = 'none';
   document.getElementById('btn-excluir').style.display = 'none';
   document.getElementById('btn-simulador').style.display = 'none';
+  document.getElementById('btn-termo').style.display = 'none';
   document.getElementById('btn-respondeu').style.display = 'none';
   montarTimeline([], 0);
   atualizarVisibilidadeValorEstimado();
@@ -1978,6 +1981,9 @@ function abrirModalEdicao(id){
   const bSim = document.getElementById('btn-simulador');
   bSim.style.display = 'inline-block';
   bSim.href = 'simulador.html?lead=' + encodeURIComponent(id);
+  const bTermo = document.getElementById('btn-termo');
+  bTermo.style.display = ['cotacao_enviada', 'venda_semi', 'em_producao', 'finalizadas'].includes(lead.etapa) ? 'inline-block' : 'none';
+  bTermo.href = 'termo.html?lead=' + encodeURIComponent(id);
   document.getElementById('btn-respondeu').style.display = (lead.followUp > 0 && lead.etapa !== 'cancelado') ? 'inline-block' : 'none';
   montarTimeline(lead.followUps, Number(lead.followUp) || 0);
   atualizarVisibilidadeValorEstimado();

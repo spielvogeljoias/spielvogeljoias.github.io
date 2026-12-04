@@ -408,6 +408,7 @@
     <a href="leads.html">Leads</a>
     <a href="simulador.html">Simulador</a>
     <a href="proposta/">Propostas</a>
+    <a href="termo.html">Termo e etiqueta</a>
   </div>
 </nav>
 
@@ -1315,7 +1316,8 @@ function htmlDetalhes(c) {
       (pdf ? '<button type="button" data-acao="pdf" data-id="' + c.id + '"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/></svg>Abrir contrato</button>' : "") +
       (foto ? '<button type="button" data-acao="zoom" data-id="' + c.id + '">Ver foto da joia</button>' : "") +
       (temContrato(c) ? '<button type="button" data-acao="recortar" data-id="' + c.id + '"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M6 2v14a2 2 0 0 0 2 2h14"/><path d="M18 22V8a2 2 0 0 0-2-2H2"/></svg>' + (foto ? "Trocar foto pelo recorte do contrato" : "Pegar a foto do contrato") + "</button>" : "") +
-      (v.linkConversa ? '<a href="' + esc(v.linkConversa) + '" target="_blank" rel="noopener">Abrir conversa do cliente</a>' : "") + "</div>";
+      (v.linkConversa ? '<a href="' + esc(v.linkConversa) + '" target="_blank" rel="noopener">Abrir conversa do cliente</a>' : "") +
+      (c.leadId ? '<a href="termo.html?etiqueta=' + encodeURIComponent(c.leadId) + '" target="_blank" rel="noopener">Etiqueta de envio</a>' : "") + "</div>";
     if (rapido === '<div class="det-rapido"></div>') rapido = "";
   }
   const hojeIso = hoje();

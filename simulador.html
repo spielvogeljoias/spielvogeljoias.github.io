@@ -121,6 +121,7 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--gold); outl
     <a href="leads.html">Leads</a>
     <a href="simulador.html" class="ativo">Simulador</a>
     <a href="proposta/">Propostas</a>
+    <a href="termo.html">Termo e etiqueta</a>
   </div>
 </nav>
 
@@ -417,6 +418,7 @@ function rodarFechamento(c) {
   } else {
     pe = `<p class="q">${esc(no.q)}</p>`;
     const ops = no.ops();
+    if (c.leadId && (etapa === 'dados' || etapa === 'termo')) pe += `<p class="dica" style="margin:0 0 10px"><a href="termo.html?lead=${encodeURIComponent(c.leadId)}" target="_blank" rel="noopener">Abrir o gerador de termo deste cliente ›</a></p>`;
     if (ops.some(o => o.data)) pe += `<div class="linha" style="margin:0 0 10px"><label style="font-size:13px;color:var(--text-secondary)">Data de envio da joia</label><input type="date" id="fData" value="${somarDiasISO(hojeISO(), 30)}" style="max-width:180px"></div>`;
     if (ops.some(o => o.parcelas)) pe += `<div class="linha" style="margin:0 0 10px"><label style="font-size:13px;color:var(--text-secondary)">Parcelas do link</label><input type="number" id="fParc" min="1" max="12" value="12" style="max-width:90px"></div>`;
     if (ops.some(o => o.x)) pe += `<div class="linha" style="margin:0 0 10px"><label style="font-size:13px;color:var(--text-secondary)">Mudança pedida</label><input type="text" id="fMuda" placeholder="Ex.: ouro amarelo" style="max-width:260px"></div>`;

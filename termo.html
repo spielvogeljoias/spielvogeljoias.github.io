@@ -1,0 +1,1114 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex">
+<title>Termo e etiqueta · Atelier Tiago Spielvogel</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="tema.css">
+<link rel="stylesheet" href="estilo.css">
+<script src="tema.js"></script>
+<script src="acesso.js"></script>
+<script src="modelos-painel.js"></script>
+<style>
+/* Termo de contratação e etiqueta de envio.
+   O texto do termo é o mesmo do Word do atelier (só os campos mudam). Os dados do Tiago (CPF, endereço, CNPJ)
+   ficam no banco, protegidos pelo login, e nunca no código. O CPF do cliente é usado só para gerar o PDF:
+   não é salvo em lugar nenhum. */
+@font-face { font-family: "Carlito"; src: url(termo/fonts/carlito-regular.ttf); font-weight: 400; font-style: normal; }
+@font-face { font-family: "Carlito"; src: url(termo/fonts/carlito-bold.ttf); font-weight: 700; font-style: normal; }
+@font-face { font-family: "Carlito"; src: url(termo/fonts/carlito-italic.ttf); font-weight: 400; font-style: italic; }
+@font-face { font-family: "Carlito"; src: url(termo/fonts/carlito-bolditalic.ttf); font-weight: 700; font-style: italic; }
+body { background: var(--bg); }
+.app { display: grid; grid-template-columns: 430px minmax(0, 1fr); min-height: calc(100vh - 51px); }
+.lado { background: #fff; border-right: 1px solid var(--border); overflow-y: auto; height: calc(100vh - 51px); position: sticky; top: 0; display: flex; flex-direction: column; }
+.lado > #painelTermo, .lado > #painelEtq { flex: 1 0 auto; display: flex; flex-direction: column; }
+.lado > #painelTermo.oculto, .lado > #painelEtq.oculto { display: none !important; }
+.lado .acoes { margin-top: auto; }
+.lado-top { padding: 22px 26px 16px; border-top: 4px solid var(--gold); border-bottom: 1px solid var(--border); }
+.rotulo { font-size: 11.5px; letter-spacing: .16em; text-transform: uppercase; color: var(--gold); font-weight: 600; margin: 0 0 10px; }
+.lado-top h1 { font-family: var(--font-display); font-weight: 400; font-size: 30px; line-height: 1.1; margin: 0 0 12px; }
+.abas { display: flex; gap: 6px; }
+.abas button { flex: 1; background: #fff; border: 1px solid var(--border); padding: 9px 10px; font: inherit; font-size: 14px; font-weight: 600; color: var(--text-secondary); cursor: pointer; border-radius: var(--raio); }
+.abas button[aria-pressed="true"] { border-color: var(--gold); color: var(--gold); background: #FBF6F2; }
+.bloco { padding: 18px 26px 6px; border-bottom: 1px solid var(--border); }
+.bloco h2 { font-size: 11.5px; letter-spacing: .16em; text-transform: uppercase; color: var(--gold); font-weight: 600; margin: 0 0 12px; }
+label.f { display: block; margin-bottom: 12px; }
+label.f > span { display: block; font-size: 13px; color: var(--text-secondary); margin-bottom: 4px; }
+label.f > span small { color: var(--text-muted); }
+input[type=text], input[type=number], input[type=date], input[type=email], select, textarea { width: 100%; border: 1px solid #D9D5D0; background: #fff; padding: 8px 10px; font: inherit; font-size: 14.5px; color: var(--text); border-radius: var(--raio); box-sizing: border-box; }
+textarea { resize: vertical; min-height: 84px; line-height: 1.45; }
+input:focus, select:focus, textarea:focus { outline: 2px solid var(--gold); outline-offset: -1px; border-color: var(--gold); }
+.conferir { background: #FFF6D6 !important; border-color: #E2C46A !important; }
+.duo { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.trio { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 10px; }
+.dica { font-size: 12.5px; color: var(--text-secondary); margin: -4px 0 12px; line-height: 1.45; }
+.dica.ok { color: #3E7A4E; }
+.aviso { margin: 0 0 14px; padding: 10px 12px; background: #FBF3EE; border-left: 3px solid var(--danger); font-size: 13.5px; color: #6B3A22; line-height: 1.45; }
+.aviso button { margin-top: 8px; }
+.cpf-nota { font-size: 12px; color: #3E7A4E; margin: -6px 0 12px; }
+.refazer { background: none; border: 0; padding: 0; margin: -6px 0 12px; font: inherit; font-size: 12.5px; color: var(--gold); text-decoration: underline; cursor: pointer; display: none; }
+.refazer.on { display: inline-block; }
+.conta { background: #FBF6F2; border: 1px solid #EBDCCD; padding: 10px 12px; font-size: 13.5px; line-height: 1.6; margin: 0 0 12px; }
+.conta b { font-weight: 700; }
+.check { display: flex; gap: 8px; align-items: flex-start; font-size: 13.5px; margin: 0 0 12px; color: var(--text); }
+.check input { margin-top: 3px; }
+.foto-linha { display: flex; gap: 12px; align-items: center; margin-bottom: 12px; }
+.foto-linha img { width: 84px; height: 72px; object-fit: contain; background: #F1EFEC; border: 1px solid var(--border); }
+.foto-linha .sem { width: 84px; height: 72px; background: #F1EFEC; border: 1px dashed #D9D5D0; display: grid; place-items: center; font-size: 11px; color: var(--text-muted); text-align: center; }
+.foto-botoes { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
+.acoes { position: sticky; bottom: 0; z-index: 2; background: #fff; padding: 14px 26px 16px; border-top: 1px solid var(--border); box-shadow: 0 -6px 14px rgba(255,255,255,.9); display: flex; flex-direction: column; gap: 8px; }
+.acoes .btn-solid { width: 100%; padding: 12px; }
+.acoes p { margin: 0; font-size: 12.5px; color: var(--text-secondary); line-height: 1.45; }
+.principal { padding: 26px 30px 60px; overflow-x: auto; }
+.folhas { display: flex; flex-direction: column; align-items: center; gap: 18px; }
+.folha { position: relative; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.08), 0 6px 24px rgba(0,0,0,.06); flex: none; overflow: hidden; }
+.folha-in { position: absolute; left: 0; top: 0; width: 595.28px; height: 841.89px; transform-origin: 0 0; font-family: "Carlito", Calibri, sans-serif; color: #000; }
+.folha-in span { position: absolute; white-space: pre; line-height: 1; }
+.folha-in img { position: absolute; }
+.folha-in i.ln { position: absolute; height: 0; border-top: .7px solid #000; }
+.folha-in i.ln.corte { border-top: 1px dashed #9A948D; }
+.prev-topo { width: 100%; max-width: 760px; margin: 0 auto 14px; display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.prev-topo b { font-family: var(--font-display); font-weight: 400; font-size: 22px; }
+.prev-topo span { font-size: 13px; color: var(--text-secondary); }
+.lista-etq { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; max-height: 330px; overflow-y: auto; }
+.etq-item { display: flex; gap: 10px; align-items: flex-start; border: 1px solid var(--border); padding: 9px 11px; cursor: pointer; font-size: 13.5px; line-height: 1.35; }
+.etq-item input { margin-top: 2px; }
+.etq-item small { display: block; color: var(--text-secondary); font-size: 12px; }
+.etq-item.on { border-color: var(--gold); background: #FBF6F2; }
+.oculto { display: none !important; }
+.fundo { position: fixed; inset: 0; background: var(--overlay); display: grid; place-items: center; z-index: 50; padding: 20px; }
+.janela { background: #fff; width: 100%; max-width: 560px; max-height: calc(100vh - 40px); overflow-y: auto; padding: 24px 26px; border-top: 4px solid var(--gold); }
+.janela h3 { font-family: var(--font-display); font-weight: 400; font-size: 24px; margin: 0 0 6px; }
+.janela .rod { display: flex; justify-content: flex-end; gap: 10px; margin-top: 8px; }
+.engrenagem { background: none; border: 0; color: var(--gold); font: inherit; font-size: 13px; text-decoration: underline; cursor: pointer; padding: 0; margin-top: 10px; }
+.toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: #373632; color: #fff; padding: 10px 18px; font-size: 14px; border-radius: 2px; opacity: 0; transition: opacity .2s; pointer-events: none; z-index: 60; max-width: 90vw; text-align: center; }
+.toast.on { opacity: 1; }
+@media (max-width: 980px) {
+  .app { grid-template-columns: 1fr; }
+  .lado { height: auto; position: static; border-right: 0; }
+  .principal { padding: 18px 10px 40px; }
+}
+</style>
+</head>
+<body>
+<nav class="sv-nav">
+  <a class="sv-nav-brand" href="entrada.html"><img src="logo.png" alt="Atelier Tiago Spielvogel"></a>
+  <div class="sv-nav-links">
+    <a href="index.html">Painel de Encomendas</a>
+    <a href="tabela-precos.html">Tabela de Preços</a>
+    <a href="leads.html">Leads</a>
+    <a href="simulador.html">Simulador</a>
+    <a href="proposta/">Propostas</a>
+    <a href="termo.html" class="ativo">Termo e etiqueta</a>
+  </div>
+</nav>
+
+<div class="app">
+  <aside class="lado">
+    <div class="lado-top">
+      <p class="rotulo">Atelier Tiago Spielvogel</p>
+      <h1>Termo e etiqueta</h1>
+      <div class="abas" role="group" aria-label="O que gerar">
+        <button type="button" id="abaTermo" aria-pressed="true">Termo de contratação</button>
+        <button type="button" id="abaEtq" aria-pressed="false">Etiqueta de envio</button>
+      </div>
+      <button type="button" class="engrenagem" id="abrirAtelier">Dados do atelier (Tiago e remetente)</button>
+    </div>
+
+    <div id="avisoAtelier" class="bloco oculto"><div class="aviso">Antes do primeiro termo, preencha uma vez os dados do atelier: o CPF e o endereço do Tiago e o CNPJ. Eles ficam guardados no banco, protegidos pelo login.<br><button type="button" class="btn" id="abrirAtelier2">Preencher agora</button></div></div>
+
+    <!-- ===================== TERMO ===================== -->
+    <div id="painelTermo">
+      <div class="bloco">
+        <h2>1. Cliente</h2>
+        <label class="f"><span>Lead no CRM <small>(nome ou telefone)</small></span><input type="text" id="tLead" list="listaLeads" autocomplete="off" placeholder="Comece a digitar o nome"></label>
+        <datalist id="listaLeads"></datalist>
+        <p class="dica" id="tLeadInfo">Escolha o cliente para puxar a proposta, a data de envio e os dados já salvos.</p>
+        <label class="f"><span>Mensagem com os dados do cliente <small>(cole do WhatsApp)</small></span><textarea id="tMsg" placeholder="Nome completo: ...&#10;CPF: ...&#10;E-mail: ..."></textarea></label>
+        <button type="button" class="btn" id="tLer" style="margin-bottom:10px">Ler os dados da mensagem</button>
+        <p class="dica" id="tLerInfo"></p>
+      </div>
+
+      <div class="bloco">
+        <h2>2. Contratante</h2>
+        <label class="f"><span>Nome completo</span><input type="text" id="c_nome" data-campo></label>
+        <div class="duo">
+          <label class="f"><span>CPF</span><input type="text" id="c_cpf" data-campo inputmode="numeric"></label>
+          <label class="f"><span>WhatsApp</span><input type="text" id="c_whats" data-campo inputmode="tel"></label>
+        </div>
+        <p class="cpf-nota">O CPF vai só para o PDF. Ele não é salvo em lugar nenhum.</p>
+        <label class="f"><span>E-mail</span><input type="email" id="c_email" data-campo></label>
+        <div class="trio">
+          <label class="f"><span>Endereço (rua)</span><input type="text" id="c_rua" data-campo></label>
+          <label class="f"><span>Nº</span><input type="text" id="c_num" data-campo></label>
+          <label class="f"><span>CEP</span><input type="text" id="c_cep" data-campo inputmode="numeric"></label>
+        </div>
+        <label class="f"><span>Complemento <small>(se ficar vazio, a linha não aparece)</small></span><input type="text" id="c_comp" data-campo></label>
+        <div class="trio">
+          <label class="f"><span>Bairro</span><input type="text" id="c_bairro" data-campo></label>
+          <label class="f"><span>Cidade</span><input type="text" id="c_cidade" data-campo></label>
+          <label class="f"><span>UF</span><input type="text" id="c_uf" data-campo maxlength="2" style="text-transform:uppercase"></label>
+        </div>
+        <label class="f"><span>Tamanho do dedo</span><input type="text" id="c_tam" data-campo placeholder="Ex.: 18, ou a confirmar"></label>
+      </div>
+
+      <div class="bloco">
+        <h2>3. A joia</h2>
+        <label class="f" id="opWrap"><span>Opção que o cliente escolheu <small>(da última proposta)</small></span><select id="j_op"></select></label>
+        <label class="f"><span>Descrição (01)</span><input type="text" id="j_desc" data-auto></label>
+        <button type="button" class="refazer" data-refazer="j_desc">Voltar ao texto automático</button>
+        <div class="duo">
+          <label class="f"><span>Metal</span><input type="text" id="j_metal" data-auto></label>
+          <label class="f"><span>Pedras</span><input type="text" id="j_pedras" data-auto></label>
+        </div>
+        <label class="f"><span>Numeração</span><input type="text" id="j_num" data-auto></label>
+        <button type="button" class="refazer" data-refazer="j_num">Voltar ao texto automático</button>
+        <div class="foto-linha">
+          <div id="fotoMini" class="sem">Sem foto</div>
+          <div class="foto-botoes">
+            <label class="btn" style="cursor:pointer">Trocar a foto<input type="file" id="j_foto" accept="image/*" hidden></label>
+            <button type="button" class="btn-text" id="j_semFoto" style="padding-left:0">Tirar a foto</button>
+          </div>
+        </div>
+        <label class="f"><span>Objeto <small>(um item por linha; **assim** fica em negrito)</small></span><textarea id="j_objeto" data-auto style="min-height:120px"></textarea></label>
+        <button type="button" class="refazer" data-refazer="j_objeto">Voltar ao texto automático</button>
+        <label class="f"><span>Garantia <small>(um item por linha)</small></span><textarea id="j_garantia" data-auto style="min-height:62px"></textarea></label>
+        <button type="button" class="refazer" data-refazer="j_garantia">Voltar ao texto automático</button>
+      </div>
+
+      <div class="bloco">
+        <h2>4. Datas e prazo</h2>
+        <div class="duo">
+          <label class="f"><span>Data do termo</span><input type="date" id="d_termo"></label>
+          <label class="f"><span>Data para envio</span><input type="date" id="d_envio"></label>
+        </div>
+        <label class="f"><span>Cláusula 4, prazo de entrega</span><textarea id="d_prazo" data-auto style="min-height:62px"></textarea></label>
+        <button type="button" class="refazer" data-refazer="d_prazo">Recalcular o prazo</button>
+      </div>
+
+      <div class="bloco">
+        <h2>5. Valor e pagamento</h2>
+        <label class="f"><span>Valor da joia na proposta (R$)</span><input type="text" id="v_base" inputmode="decimal" placeholder="Ex.: 6.990"></label>
+        <label class="f"><span>Forma de pagamento</span>
+          <select id="v_forma">
+            <option value="cartao">Cartão de crédito, na assinatura</option>
+            <option value="cartao_data">Cartão de crédito, numa data</option>
+            <option value="pix">Pix à vista, na assinatura</option>
+            <option value="entrada">Entrada no Pix e o restante no cartão</option>
+            <option value="livre">Outra (escrevo o texto)</option>
+          </select>
+        </label>
+        <div class="duo" id="v_linha1">
+          <label class="f" id="w_parc"><span>Parcelas no cartão</span><input type="number" id="v_parc" min="1" max="12" value="12"></label>
+          <label class="f" id="w_entrada"><span>Entrada no Pix (R$)</span><input type="text" id="v_entrada" inputmode="decimal" placeholder="Ex.: 1.500"></label>
+        </div>
+        <div class="duo" id="v_linha2">
+          <label class="f" id="w_quando"><span>O cartão é passado</span><select id="v_quando"><option value="ass">Na assinatura</option><option value="data">Numa data</option></select></label>
+          <label class="f" id="w_data"><span>Data do cartão</span><input type="date" id="v_data"></label>
+        </div>
+        <label class="check" id="w_desc"><input type="checkbox" id="v_desconto" checked><span>10% de desconto sobre o que é pago no Pix</span></label>
+        <div class="conta" id="v_conta"></div>
+        <label class="f"><span>Cláusula 5, valor total</span><textarea id="v_valorTxt" data-auto style="min-height:62px"></textarea></label>
+        <button type="button" class="refazer" data-refazer="v_valorTxt">Voltar ao texto automático</button>
+        <label class="f"><span>Forma de pagamento no termo <small>(um item por linha: vira I, II, III)</small></span><textarea id="v_pagTxt" data-auto></textarea></label>
+        <button type="button" class="refazer" data-refazer="v_pagTxt">Voltar ao texto automático</button>
+        <label class="check"><input type="checkbox" id="v_link"><span>Incluir a frase "O link para pagamento será encaminhado..."</span></label>
+      </div>
+
+      <div class="acoes">
+        <button type="button" class="btn btn-solid" id="baixarTermo">Baixar o termo em PDF</button>
+        <p id="termoInfo">Os campos em amarelo foram lidos com dúvida: vale conferir antes de baixar.</p>
+      </div>
+    </div>
+
+    <!-- ===================== ETIQUETA ===================== -->
+    <div id="painelEtq" class="oculto">
+      <div class="bloco">
+        <h2>Destinatários</h2>
+        <p class="dica">Aparecem aqui os clientes que já têm endereço salvo (pelo termo). Marque até dois para sair na mesma folha.</p>
+        <input type="text" id="etqBusca" placeholder="Buscar cliente" style="margin-bottom:10px">
+        <div class="lista-etq" id="listaEtq"></div>
+        <button type="button" class="btn-text" id="etqManualBtn" style="padding-left:0">Preencher um destinatário à mão</button>
+      </div>
+      <div class="bloco oculto" id="etqManual">
+        <h2>Destinatário à mão</h2>
+        <label class="f"><span>Nome</span><input type="text" id="m_nome"></label>
+        <div class="trio">
+          <label class="f"><span>Endereço (rua)</span><input type="text" id="m_rua"></label>
+          <label class="f"><span>Nº</span><input type="text" id="m_num"></label>
+          <label class="f"><span>CEP</span><input type="text" id="m_cep"></label>
+        </div>
+        <label class="f"><span>Complemento</span><input type="text" id="m_comp"></label>
+        <div class="trio">
+          <label class="f"><span>Bairro</span><input type="text" id="m_bairro"></label>
+          <label class="f"><span>Cidade</span><input type="text" id="m_cidade"></label>
+          <label class="f"><span>UF</span><input type="text" id="m_uf" maxlength="2" style="text-transform:uppercase"></label>
+        </div>
+        <label class="check"><input type="checkbox" id="m_usar" checked><span>Incluir na folha</span></label>
+      </div>
+      <div class="acoes">
+        <button type="button" class="btn btn-solid" id="baixarEtq">Baixar a etiqueta em PDF</button>
+        <p>Imprima em A4, recorte na linha pontilhada e cole na caixa.</p>
+      </div>
+    </div>
+  </aside>
+
+  <main class="principal">
+    <div class="prev-topo"><b id="prevTitulo">Prévia do termo</b><span id="prevSub"></span></div>
+    <div class="folhas" id="folhas"></div>
+  </main>
+</div>
+
+<!-- dados do atelier -->
+<div class="fundo oculto" id="janelaAtelier" role="dialog" aria-modal="true" aria-labelledby="tituloAtelier">
+  <div class="janela">
+    <h3 id="tituloAtelier">Dados do atelier</h3>
+    <p class="dica" style="margin:0 0 16px">Usados no parágrafo da CONTRATADA, nas assinaturas e no remetente da etiqueta. Ficam guardados no banco, protegidos pelo login, e valem para você e para o Tiago.</p>
+    <label class="f"><span>Empresa</span><input type="text" id="a_empresa"></label>
+    <div class="duo">
+      <label class="f"><span>CNPJ</span><input type="text" id="a_cnpj"></label>
+      <label class="f"><span>Representante legal</span><input type="text" id="a_rep"></label>
+    </div>
+    <label class="f"><span>CPF do representante</span><input type="text" id="a_cpf"></label>
+    <div class="trio">
+      <label class="f"><span>Rua</span><input type="text" id="a_rua"></label>
+      <label class="f"><span>Nº</span><input type="text" id="a_num"></label>
+      <label class="f"><span>CEP</span><input type="text" id="a_cep"></label>
+    </div>
+    <div class="duo">
+      <label class="f"><span>Complemento no termo</span><input type="text" id="a_compTermo" placeholder="Ex.: Edifício ..., Apto ..."></label>
+      <label class="f"><span>Complemento na etiqueta</span><input type="text" id="a_compEtq" placeholder="Ex.: Apto ..."></label>
+    </div>
+    <div class="trio">
+      <label class="f"><span>Bairro</span><input type="text" id="a_bairro"></label>
+      <label class="f"><span>Cidade</span><input type="text" id="a_cidade"></label>
+      <label class="f"><span>UF</span><input type="text" id="a_uf" maxlength="2" style="text-transform:uppercase"></label>
+    </div>
+    <label class="f"><span>Foro (cláusula 8)</span><input type="text" id="a_foro"></label>
+    <div class="rod"><button type="button" class="btn" id="fecharAtelier">Cancelar</button><button type="button" class="btn btn-solid" id="salvarAtelier">Salvar</button></div>
+  </div>
+</div>
+<div class="toast" id="toast" role="status"></div>
+
+<script src="proposta/js/jspdf.umd.min.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const sem = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
+const pad = n => String(n).padStart(2, '0');
+const iso = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const hoje = () => iso(new Date());
+const lerData = s => { const p = String(s).split('-').map(Number); return new Date(p[0], p[1] - 1, p[2]); };
+const maisDias = (s, n) => { const d = lerData(s); d.setDate(d.getDate() + n); return iso(d); };
+const diasEntre = (a, b) => Math.round((lerData(b) - lerData(a)) / 864e5);
+const br = s => { if (!s) return ''; const p = String(s).slice(0, 10).split('-'); return `${p[2]}/${p[1]}/${p[0]}`; };
+const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+const porExtensoData = s => { const d = lerData(s); return `${pad(d.getDate())} de ${MESES[d.getMonth()]} de ${d.getFullYear()}`; };
+const UFS = { AC: 'Acre', AL: 'Alagoas', AP: 'Amapá', AM: 'Amazonas', BA: 'Bahia', CE: 'Ceará', DF: 'Distrito Federal', ES: 'Espírito Santo', GO: 'Goiás', MA: 'Maranhão', MT: 'Mato Grosso', MS: 'Mato Grosso do Sul', MG: 'Minas Gerais', PA: 'Pará', PB: 'Paraíba', PR: 'Paraná', PE: 'Pernambuco', PI: 'Piauí', RJ: 'Rio de Janeiro', RN: 'Rio Grande do Norte', RS: 'Rio Grande do Sul', RO: 'Rondônia', RR: 'Roraima', SC: 'Santa Catarina', SP: 'São Paulo', SE: 'Sergipe', TO: 'Tocantins' };
+const UF_POR_NOME = Object.fromEntries(Object.entries(UFS).map(([k, v]) => [sem(v), k]));
+let toastT = null;
+const toast = m => { const t = $('toast'); t.textContent = m; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 2600); };
+
+/* ===================== números e valores ===================== */
+const lerValor = s => {
+  s = String(s == null ? '' : s).replace(/[^\d,.]/g, '');
+  if (!s) return 0;
+  if (s.includes(',')) s = s.replace(/\./g, '').replace(',', '.');
+  else if (/\.\d{3}$/.test(s) || (s.match(/\./g) || []).length > 1) s = s.replace(/\./g, '');
+  return Math.round(parseFloat(s) * 100) / 100 || 0;
+};
+const reais = v => 'R$ ' + Number(v).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const UNID = ['', 'um', 'dois', 'três', 'quatro', 'cinco', 'seis', 'sete', 'oito', 'nove', 'dez', 'onze', 'doze', 'treze', 'quatorze', 'quinze', 'dezesseis', 'dezessete', 'dezoito', 'dezenove'];
+const DEZ = ['', '', 'vinte', 'trinta', 'quarenta', 'cinquenta', 'sessenta', 'setenta', 'oitenta', 'noventa'];
+const CEM = ['', 'cento', 'duzentos', 'trezentos', 'quatrocentos', 'quinhentos', 'seiscentos', 'setecentos', 'oitocentos', 'novecentos'];
+function ate999(n) {
+  if (n === 0) return '';
+  if (n === 100) return 'cem';
+  const c = Math.floor(n / 100), r = n % 100, p = [];
+  if (c) p.push(CEM[c]);
+  if (r) p.push(r < 20 ? UNID[r] : DEZ[Math.floor(r / 10)] + (r % 10 ? ' e ' + UNID[r % 10] : ''));
+  return p.join(' e ');
+}
+function inteiroPorExtenso(n) {
+  if (n === 0) return 'zero';
+  const grupos = []; let x = n;
+  while (x > 0) { grupos.push(x % 1000); x = Math.floor(x / 1000); }
+  const nomes = [['', ''], ['mil', 'mil'], ['milhão', 'milhões'], ['bilhão', 'bilhões']];
+  const partes = [];
+  for (let i = grupos.length - 1; i >= 0; i--) {
+    const g = grupos[i]; if (!g) continue;
+    let t = i === 1 && g === 1 ? 'mil' : ate999(g) + (i ? ' ' + (g === 1 ? nomes[i][0] : nomes[i][1]) : '');
+    partes.push({ t, g, i });
+  }
+  /* "e" entre os grupos quando o último é menor que 100 ou é uma centena redonda */
+  let out = '';
+  partes.forEach((p, k) => {
+    if (k === 0) { out = p.t; return; }
+    const ultimo = k === partes.length - 1;
+    out += (ultimo && (p.g < 100 || p.g % 100 === 0) ? ' e ' : ' ') + p.t;
+  });
+  return out;
+}
+function valorPorExtenso(v) {
+  const inteiro = Math.floor(v + 1e-9), cent = Math.round((v - inteiro) * 100);
+  const partes = [];
+  if (inteiro) partes.push(inteiroPorExtenso(inteiro) + (inteiro === 1 ? ' real' : (inteiro % 1000000 === 0 ? ' de reais' : ' reais')));
+  if (cent) partes.push(inteiroPorExtenso(cent) + (cent === 1 ? ' centavo' : ' centavos'));
+  return partes.join(' e ') || 'zero reais';
+}
+const valorCompleto = v => `${reais(v)} (${valorPorExtenso(v)})`;
+
+/* ===================== estado ===================== */
+let LEADS = [], ATELIER = null, PROPS = [], leadAtual = null;
+let foto = null; /* { src, w, h } */
+const BANCO = () => window.firebase && firebase.apps && firebase.apps.length ? firebase.firestore() : null;
+
+/* ===================== leitura da mensagem do cliente ===================== */
+const ROTULOS = [
+  [/^(nome completo|nome)$/, 'nome'], [/^cpf$/, 'cpf'], [/^(whats ?app|whats|telefone|celular|fone|contato)$/, 'whats'],
+  [/^(e-?mail)$/, 'email'], [/^(endereco|endereco completo|rua|logradouro)$/, 'endereco'], [/^(numero|n[oº°]|nro)$/, 'num'],
+  [/^complemento$/, 'comp'], [/^bairro$/, 'bairro'], [/^(cidade|municipio)$/, 'cidade'], [/^(uf|estado)$/, 'uf'], [/^cep$/, 'cep'],
+  [/^(tamanho do dedo|tamanho|numeracao|aro|medida do dedo)$/, 'tam'], [/^(forma de pagamento escolhida|forma de pagamento|pagamento)$/, 'pag'],
+];
+const RUA = /^(rua|r\.|av\.?|avenida|travessa|tv\.?|rodovia|rod\.?|estrada|alameda|al\.|praca|servidao|linha|sc |pr |rs |br |largo|vila|condominio)/;
+const fmtCPF = d => d.length === 11 ? `${d.slice(0, 3)}.${d.slice(3, 6)}.${d.slice(6, 9)}-${d.slice(9)}` : d;
+const fmtCEP = d => d.length === 8 ? `${d.slice(0, 5)}-${d.slice(5)}` : d;
+const fmtFone = d => { d = d.replace(/^55(?=\d{10,11}$)/, ''); return d.length === 11 ? `(${d.slice(0, 2)}) ${d.slice(2, 7)}-${d.slice(7)}` : d.length === 10 ? `(${d.slice(0, 2)}) ${d.slice(2, 6)}-${d.slice(6)}` : d; };
+const capitalizar = s => s.replace(/(^|\s)(\S)/g, (m, a, b) => a + b.toUpperCase());
+function separarEndereco(s) {
+  s = s.trim().replace(/\s+/g, ' ');
+  let m = s.match(/^(.+?),\s*(?:n[º°o]\.?\s*)?(\d{1,6}[a-zA-Z]?|s\/?n)\b\s*(?:[,\-–]\s*(.*))?$/i);
+  if (!m) m = s.match(/^(.+?)\s+(?:n[º°o]\.?\s*)?(\d{1,6}[a-zA-Z]?|s\/?n)\b\s*(?:[,\-–]\s*(.*))?$/i);
+  if (!m) m = s.match(/^(.+?)\s+(?:n[º°o]\.?\s*)?(\d{1,6}[a-zA-Z]?)\s+((?:ap|apto|apartamento|casa|bloco|sala|fundos|lote|km).*)$/i);
+  if (!m) return { rua: s, num: '', comp: '', duvida: true };
+  return { rua: m[1].trim().replace(/[,\s]+$/, ''), num: m[2].toUpperCase() === 'SN' || /s\/n/i.test(m[2]) ? 'S/N' : m[2], comp: m[3] ? capitalizar(m[3].trim()) : '', duvida: !/,/.test(s) };
+}
+function separarCidade(s) {
+  const m = s.trim().match(/^(.+?)[\s,\/\-–]+([A-Za-z]{2})$/);
+  if (m && UFS[m[2].toUpperCase()]) return { cidade: m[1].trim(), uf: m[2].toUpperCase() };
+  return { cidade: s.trim(), uf: '' };
+}
+function lerMensagem(txt) {
+  const r = {}, duvida = new Set(), soltas = [];
+  txt.split(/\r?\n/).map(l => l.replace(/^[\s*•\-–]+|[*_]+/g, '').trim()).filter(Boolean).forEach(l => {
+    const m = l.match(/^([^:]{2,40}):\s*(.*)$/);
+    if (m) {
+      const chave = sem(m[1]).replace(/\s+/g, ' ');
+      const hit = ROTULOS.find(([re]) => re.test(chave));
+      if (hit) { if (m[2].trim()) r[hit[1]] = m[2].trim(); else if (!(hit[1] in r)) r[hit[1]] = ''; return; }
+      if (/precis|dados|favor/.test(chave)) return;
+    }
+    soltas.push(l);
+  });
+  /* linhas sem rótulo: reconhece pelo formato */
+  soltas.forEach(l => {
+    const s = sem(l), dig = l.replace(/\D/g, '');
+    if (/precis|seguintes dados|por favor|segue|seguem/.test(s)) return;
+    if (!r.email && /\S+@\S+\.\S+/.test(l)) { r.email = l.match(/\S+@\S+\.\S+/)[0]; return; }
+    if (!r.cpf && /^\D*\d{3}\.?\d{3}\.?\d{3}-?\d{2}\D*$/.test(l) && dig.length === 11) { r.cpf = dig; duvida.add('cpf'); return; }
+    if (!r.cep && /^\D*\d{5}-?\d{3}\D*$/.test(l) && dig.length === 8) { r.cep = dig; duvida.add('cep'); return; }
+    if (/^bairro\s/.test(s)) { r.bairro = l.replace(/^bairro\s+/i, ''); return; }
+    if (!r.whats && dig.length >= 10 && dig.length <= 13 && /^[\d\s()+\-]+$/.test(l)) { r.whats = dig; duvida.add('whats'); return; }
+    if (!r.endereco && /\d/.test(l) && (RUA.test(s) || /,\s*\d/.test(l) || /\s\d{1,6}(\s|,|$)/.test(l))) { r.endereco = l; duvida.add('endereco'); return; }
+    const c = separarCidade(l);
+    if (!r.cidade && c.uf && !/\d/.test(l)) { r.cidade = c.cidade; r.uf = c.uf; duvida.add('cidade'); return; }
+    const palavras = l.split(/\s+/);
+    if (!r.nome && !/\d/.test(l) && palavras.length >= 2 && palavras.length <= 7 && palavras.every(w => w.length <= 3 || /^[A-ZÀ-Ý]/.test(w))) { r.nome = l; duvida.add('nome'); return; }
+    if (/(ap|apto|apartamento|casa|bloco|sala|fundos)\b/.test(s) && !r.comp) { r.comp = capitalizar(l); duvida.add('comp'); return; }
+  });
+  /* arruma o formato */
+  const out = { duvida };
+  if (r.nome) out.nome = r.nome.replace(/\s+/g, ' ');
+  if (r.cpf != null) { const d = r.cpf.replace(/\D/g, ''); out.cpf = fmtCPF(d); if (d.length !== 11) duvida.add('cpf'); }
+  if (r.whats) out.whats = fmtFone(r.whats.replace(/\D/g, ''));
+  if (r.email) out.email = r.email.replace(/\s/g, '');
+  if (r.endereco) {
+    const e = separarEndereco(r.endereco);
+    out.rua = e.rua; out.num = r.num || e.num; out.comp = r.comp != null && r.comp !== '' ? r.comp : e.comp;
+    if (e.duvida || !out.num) { duvida.add('rua'); duvida.add('num'); }
+    if (e.comp && !r.comp) duvida.add('comp');
+  } else if (r.num) out.num = r.num;
+  if (out.comp == null && r.comp != null) out.comp = r.comp;
+  if (r.bairro) out.bairro = r.bairro;
+  if (r.cidade) { const c = separarCidade(r.cidade); out.cidade = c.cidade; out.uf = (r.uf || c.uf || '').toUpperCase(); }
+  if (r.uf && !out.uf) out.uf = r.uf;
+  if (out.uf && out.uf.length > 2) { out.uf = UF_POR_NOME[sem(out.uf)] || out.uf; if (out.uf.length > 2) duvida.add('uf'); }
+  if (out.uf) out.uf = out.uf.toUpperCase();
+  if (r.cep) { const d = r.cep.replace(/\D/g, ''); out.cep = fmtCEP(d); if (d.length !== 8) duvida.add('cep'); }
+  if ('tam' in r) {
+    const t = r.tam.trim();
+    if (!t || /nao sei|n sei|a definir|definir|confirmar depois|ainda nao|^-$/.test(sem(t)) && !/\d/.test(t)) { out.tam = 'a confirmar'; duvida.add('tam'); }
+    else out.tam = t;
+  }
+  if (r.pag) out.pag = r.pag;
+  return out;
+}
+/* sugere a forma de pagamento a partir da frase do cliente */
+function lerPagamento(t) {
+  const s = sem(t); const o = {};
+  const parc = s.match(/(\d{1,2})\s*x/); if (parc) o.parc = Number(parc[1]);
+  const din = t.match(/R?\$?\s*([\d.]+,\d{2}|[\d.]{3,})/);
+  if (/entrada|sinal/.test(s)) { o.forma = 'entrada'; if (din) o.entrada = lerValor(din[1]); }
+  else if (/pix|a vista|transferencia/.test(s) && !/cartao|credito|parcel/.test(s)) o.forma = 'pix';
+  else if (/cartao|credito|parcel/.test(s)) o.forma = 'cartao';
+  const dt = t.match(/(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?/);
+  if (dt && (o.forma === 'cartao' || o.forma === 'entrada')) {
+    const ano = dt[3] ? (dt[3].length === 2 ? '20' + dt[3] : dt[3]) : String(new Date().getFullYear());
+    o.data = `${ano}-${pad(dt[2])}-${pad(dt[1])}`;
+    if (o.forma === 'cartao') o.forma = 'cartao_data'; else o.quando = 'data';
+  }
+  return o;
+}
+
+/* ===================== campos automáticos ===================== */
+/* Um campo "automático" acompanha os outros até você mexer nele. Depois disso, ele fica com o seu texto
+   e aparece o link para voltar ao automático. */
+const editado = id => $(id).dataset.editado === '1';
+function setAuto(id, valor) { const el = $(id); if (editado(id)) return; if (el.value !== valor) el.value = valor; }
+function marcarEditado(id, sim) { $(id).dataset.editado = sim ? '1' : ''; const b = document.querySelector(`[data-refazer="${id}"]`); if (b) b.classList.toggle('on', !!sim); }
+
+const opcaoAtual = () => { const v = $('j_op').value; if (!v) return null; const [pi, mi, oi] = v.split('.').map(Number); const p = PROPS[pi]; const m = p && p.modelos[mi]; return m ? { p, m, o: (m.opcoes || [])[oi] || null } : null; };
+const nomeAnel = m => { m = String(m || '').trim(); if (!m) return ''; return /^(anel|alian|projeto|par )/i.test(m) ? m : 'Anel ' + m; };
+const ehAlianca = () => /alian/i.test($('j_desc').value);
+function pedraPlural(p) {
+  const s = sem(p);
+  if (s.startsWith('diamante natural')) return 'diamantes naturais';
+  if (s.startsWith('lab')) return 'diamantes de laboratório (lab grown)';
+  if (s.startsWith('moissanite')) return 'moissanites';
+  return String(p || '').toLowerCase();
+}
+function pedrasCurto(p) {
+  const s = sem(p);
+  if (s.startsWith('diamante natural')) return 'Diamantes';
+  if (s.startsWith('lab')) return 'Diamantes lab grown';
+  if (s.startsWith('moissanite')) return 'Moissanite';
+  return p || '';
+}
+function recalcularJoia() {
+  const sel = opcaoAtual();
+  const m = sel && sel.m, o = sel && sel.o;
+  const modelo = m ? nomeAnel(m.modelo) : nomeAnel(leadAtual && leadAtual.modelo);
+  const tom = m ? (m.tom || '') : (leadAtual && leadAtual.tom ? sem(leadAtual.tom).replace('ouro ', '') : '');
+  const k = m && m.quilate ? String(m.quilate).toLowerCase() : '18k';
+  const metal = `Ouro ${k}${tom ? ' ' + tom : ''}`;
+  setAuto('j_desc', modelo ? `Fabricar ${modelo} 01` : '');
+  setAuto('j_metal', metal);
+  setAuto('j_pedras', o ? pedrasCurto(o.pedra) : (leadAtual && leadAtual.pedra ? pedrasCurto(leadAtual.pedra) : ''));
+  const tam = $('c_tam').value.trim() || 'a confirmar';
+  setAuto('j_num', `TAM (01) – ${tam}`);
+  const itens = [`${ehAlianca() ? 'Um par de alianças' : 'Um anel'} em **${metal.toLowerCase()}**:`];
+  if (o) {
+    const d = String(o.desc || '').trim();
+    if (d) itens.push(`Com ${pedraPlural(o.pedra)}: ${d.charAt(0).toLowerCase() + d.slice(1)}`.replace(/\.?$/, '.'));
+    else itens.push(`Com ${pedraPlural(o.pedra)}.`);
+    if (o.cert) itens.push(`Pedra central com **certificado ${o.cert}**.`);
+  }
+  itens.push('Conforme imagem ilustrativa.');
+  setAuto('j_objeto', itens.join('\n'));
+  setAuto('j_garantia', `Garantia vitalícia sobre o metal (${metal.toLowerCase()});\nCertificado de autenticidade do ouro ${k};`);
+}
+function recalcularPrazo() {
+  const a = $('d_termo').value, b = $('d_envio').value;
+  const n = a && b ? Math.max(1, diasEntre(a, b)) : 30;
+  setAuto('d_prazo', `O prazo de produção e entrega será de até ${n} dias aproximadamente, contados a partir da confirmação do pagamento.`);
+}
+function contas() {
+  const base = lerValor($('v_base').value), forma = $('v_forma').value, desc = $('v_desconto').checked;
+  const entrada = lerValor($('v_entrada').value);
+  let total = base, restante = 0, desconto = 0;
+  if (forma === 'pix' && desc) { desconto = Math.round(base * 10) / 100; total = base - desconto; }
+  if (forma === 'entrada') { if (desc) desconto = Math.round(entrada * 10) / 100; total = base - desconto; restante = Math.max(0, total - entrada); }
+  return { base, forma, entrada, total: Math.round(total * 100) / 100, restante: Math.round(restante * 100) / 100, desconto };
+}
+function recalcularValor() {
+  const c = contas(), n = Number($('v_parc').value) || 1, forma = c.forma;
+  const vezes = n === 1 ? 'Em 1x via cartão de crédito' : `Em até ${n}x sem acréscimos via cartão de crédito`;
+  const quandoCartao = $('v_quando').value === 'data' && $('v_data').value ? `no dia ${br($('v_data').value)}` : 'na assinatura desse termo';
+  ['w_parc'].forEach(id => $(id).classList.toggle('oculto', forma === 'pix' || forma === 'livre'));
+  $('w_entrada').classList.toggle('oculto', forma !== 'entrada');
+  $('w_quando').classList.toggle('oculto', forma !== 'entrada');
+  $('w_data').classList.toggle('oculto', !(forma === 'cartao_data' || (forma === 'entrada' && $('v_quando').value === 'data')));
+  $('w_desc').classList.toggle('oculto', !(forma === 'pix' || forma === 'entrada'));
+  let linhas = [];
+  if (forma === 'cartao') linhas = [`${vezes}, na assinatura desse termo.`];
+  if (forma === 'cartao_data') linhas = [`${vezes}, no dia ${$('v_data').value ? br($('v_data').value) : '[data]'}.`];
+  if (forma === 'pix') linhas = ['Via transferência Pix, na assinatura desse termo.'];
+  if (forma === 'entrada') linhas = [
+    `${valorCompleto(c.entrada)} como sinal de entrada via Pix, na assinatura desse termo.`,
+    `O restante correspondente a ${valorCompleto(c.restante)} ${n === 1 ? 'em 1x' : `em até ${n}x sem acréscimos`} via cartão de crédito, ${$('v_quando').value === 'data' ? quandoCartao : 'na assinatura desse termo'}.`,
+  ];
+  if (forma !== 'livre') setAuto('v_pagTxt', linhas.join('\n'));
+  else if (!editado('v_pagTxt') && !$('v_pagTxt').value) $('v_pagTxt').value = '';
+  setAuto('v_valorTxt', `O valor total da joia objeto deste termo é de ${valorCompleto(c.total)}.`);
+  let conta = `Valor da proposta: <b>${reais(c.base)}</b>`;
+  if (forma === 'pix' && c.desconto) conta += `<br>Desconto de 10% no Pix: − ${reais(c.desconto)}`;
+  if (forma === 'entrada') conta += `<br>Entrada no Pix: ${reais(c.entrada)}${c.desconto ? ` · desconto de 10% sobre ela (sai das parcelas): − ${reais(c.desconto)}` : ''}<br>Restante no cartão: <b>${reais(c.restante)}</b>`;
+  conta += `<br>Valor total no termo: <b>${reais(c.total)}</b>`;
+  $('v_conta').innerHTML = conta;
+  if (!$('v_link').dataset.mexeu) $('v_link').checked = forma !== 'pix';
+}
+function recalcularTudo() { recalcularJoia(); recalcularPrazo(); recalcularValor(); agendarPrevia(); }
+
+/* ===================== layout do PDF (o mesmo para a prévia e para o arquivo) ===================== */
+const PG = { W: 595.28, H: 841.89, ML: 85.05, MR: 85.05, MT: 70.85, MB: 70.85 };
+const CW = PG.W - PG.ML - PG.MR;
+let FONTES = null, medidor = null, LOGO = null;
+const ARQ_FONTES = { normal: 'carlito-regular', bold: 'carlito-bold', italic: 'carlito-italic', bolditalic: 'carlito-bolditalic' };
+async function base64De(url) {
+  const r = await fetch(url); if (!r.ok) throw new Error('não abriu ' + url);
+  const b = new Uint8Array(await r.arrayBuffer()); let s = '';
+  for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode.apply(null, b.subarray(i, i + 0x8000));
+  return btoa(s);
+}
+const dataUrlDe = url => fetch(url).then(r => { if (!r.ok) throw new Error('sem foto'); return r.blob(); }).then(b => new Promise((ok, falha) => { const f = new FileReader(); f.onload = () => ok(f.result); f.onerror = falha; f.readAsDataURL(b); }));
+const medidas = src => new Promise((ok, falha) => { const i = new Image(); i.onload = () => ok({ w: i.naturalWidth, h: i.naturalHeight }); i.onerror = falha; i.src = src; });
+function novoPdf() {
+  const doc = new window.jspdf.jsPDF({ unit: 'pt', format: 'a4', compress: true });
+  Object.entries(ARQ_FONTES).forEach(([st, arq]) => { doc.addFileToVFS(arq + '.ttf', FONTES[st]); doc.addFont(arq + '.ttf', 'Carlito', st); });
+  doc.setFont('Carlito', 'normal');
+  return doc;
+}
+async function prepararPdf() {
+  if (FONTES) return;
+  const f = {};
+  await Promise.all(Object.entries(ARQ_FONTES).map(async ([st, arq]) => { f[st] = await base64De(`termo/fonts/${arq}.ttf`); }));
+  FONTES = f;
+  medidor = novoPdf();
+  const src = await dataUrlDe('termo/logo-termo.png');
+  LOGO = { src, ...(await medidas(src)) };
+}
+const larg = (t, st, sz) => { medidor.setFont('Carlito', st); medidor.setFontSize(sz); return medidor.getTextWidth(t); };
+/* texto com **negrito** vira pedaços com estilo */
+function pedacos(txt, base) {
+  const st0 = base || 'normal', out = [];
+  String(txt).split(/(\*\*[^*]+\*\*)/).forEach(p => {
+    if (!p) return;
+    if (/^\*\*[^*]+\*\*$/.test(p)) out.push({ t: p.slice(2, -2), st: st0.includes('italic') ? 'bolditalic' : 'bold' });
+    else out.push({ t: p, st: st0 });
+  });
+  return out;
+}
+function fotoNaCaixa(f, x, y, w, h) {
+  if (!f) return [];
+  const r = Math.min(w / f.w, h / f.h), fw = f.w * r, fh = f.h * r;
+  return [{ k: 'img', x: x + (w - fw), y: y + (h - fh) / 2, w: fw, h: fh, src: f.src }];
+}
+
+/* ===================== o texto do termo ===================== */
+function blocosTermo() {
+  const v = id => $(id).value.trim();
+  const A = ATELIER || {};
+  const B = [];
+  const P = (runs, o) => B.push({ k: 'p', runs: typeof runs === 'string' ? pedacos(runs) : runs, ...(o || {}) });
+  const campo = (rot, val, extra) => [{ t: rot + ' ', st: 'bold' }, { t: val || '', st: 'normal' }, ...(extra || [])];
+  const vazio = (h) => B.push({ k: 'espaco', h: h || 22 });
+  /* logo e título */
+  const lw = 252, lh = LOGO ? lw * LOGO.h / LOGO.w : 68;
+  if (LOGO) B.push({ k: 'abs', ops: [{ k: 'img', x: (PG.W - lw) / 2, y: 74, w: lw, h: lh, src: LOGO.src }] });
+  B.push({ k: 'y', y: 183 });
+  P([{ t: 'TERMO DE CONTRATAÇÃO', st: 'bold' }], { al: 'center' });
+  /* campos do contratante, com a foto à direita */
+  const fotoTopo = 250, fotoAlt = 132, fotoX = PG.ML + CW - 152;
+  if (foto) B.push({ k: 'abs', ops: fotoNaCaixa(foto, fotoX, fotoTopo, 152, fotoAlt) });
+  const estreito = top => (foto && top + 22 > fotoTopo && top < fotoTopo + fotoAlt) ? fotoX - PG.ML - 10 : CW;
+  /* CONTRATANTE e DATA na mesma linha */
+  const dataTxt = br(v('d_termo'));
+  B.push({ k: 'abs', ops: [] }); /* posição da DATA é calculada depois do bloco */
+  const iData = B.length - 1;
+  P(campo('CONTRATANTE:', v('c_nome')), { larguraEm: () => 315 });
+  B[iData].ops = [{ k: 'data' }]; B[iData].dataTxt = dataTxt;
+  P(campo('CPF:', v('c_cpf')), { larguraEm: estreito });
+  P(campo('E-MAIL:', v('c_email')), { larguraEm: estreito });
+  P([{ t: 'ENDEREÇO: ', st: 'bold' }, { t: v('c_rua') + '  ', st: 'normal' }, { t: 'Nº ', st: 'bold' }, { t: v('c_num'), st: 'normal' }], { larguraEm: estreito });
+  if (v('c_comp')) P(campo('COMPLEMENTO:', v('c_comp')), { larguraEm: estreito });
+  P(campo('BAIRRO:', v('c_bairro')), { larguraEm: estreito });
+  P([{ t: 'CIDADE: ', st: 'bold' }, { t: v('c_cidade') + ' ', st: 'normal' }, { t: 'UF: ', st: 'bold' }, { t: v('c_uf').toUpperCase(), st: 'normal' }], { larguraEm: estreito });
+  P(campo('CEP:', v('c_cep')), { larguraEm: estreito });
+  P(campo('DATA PARA ENVIO:', br(v('d_envio'))), { larguraEm: estreito });
+  P(campo('DESCRIÇÃO (01):', v('j_desc')), { larguraEm: estreito });
+  P(campo('METAL:', v('j_metal')), { larguraEm: estreito });
+  P(campo('PEDRAS:', v('j_pedras')), { larguraEm: estreito });
+  P(campo('NUMERAÇÃO:', v('j_num')), { larguraEm: estreito });
+  /* se a foto for mais baixa que os campos, desce até o fim dela */
+  B.push({ k: 'minY', y: foto ? fotoTopo + fotoAlt + 4 : 0 });
+  vazio(14);
+  /* contratada */
+  P([{ t: 'CONTRATADA:', st: 'bold' }], { comProximo: 66 });
+  const endA = [A.rua, A.num ? 'nº ' + A.num : '', A.compTermo, A.bairro, [A.cidade, UFS[(A.uf || '').toUpperCase()] || A.uf].filter(Boolean).join(' – ')].filter(Boolean).join(', ');
+  P(`A ${A.empresa || '[empresa]'}, representada legalmente por ${A.rep || '[representante]'}, inscrito no CPF nº ${A.cpf || '[CPF do representante]'}, com endereço à ${endA || '[endereço do atelier]'}, doravante denominada CONTRATADA, declara ser responsável pela criação, produção e entrega das joias sob encomenda.`, { al: 'justify' });
+  vazio(14);
+  P('TERMO DE COMPROMISSO DE CONFECÇÃO E ENTREGA DE JOIA', { al: 'justify' });
+  vazio(14);
+  P(`O presente documento firma o compromisso da contratada em confeccionar e entregar ${ehAlianca() ? 'um par de alianças' : 'um anel'} com as seguintes características:`, { al: 'justify' });
+  vazio(14);
+  /* cláusulas */
+  const titulo = t => P([{ t, st: 'bold' }], { comProximo: 44 });
+  const marcadores = (txt, sz) => txt.split(/\n/).map(l => l.trim()).filter(Boolean).forEach(l => P(pedacos(l), { ind: 36, marca: '•', marcaX: 18, sz: sz || 12 }));
+  titulo('1. OBJETO');
+  P('O presente contrato tem como objeto a confecção de uma joia sob medida, com as seguintes especificações:');
+  marcadores(v('j_objeto'));
+  vazio(14);
+  titulo('2. DA CRIAÇÃO E AJUSTES');
+  P('A CONTRATADA poderá realizar ajustes técnicos e estéticos durante o processo de confecção, visando a melhor execução da joia.');
+  P('Parágrafo único:');
+  P('Alterações que impactem de forma significativa o design ou as características principais deverão ser previamente comunicadas à CONTRATANTE, dependendo de sua aprovação.');
+  titulo('3. GARANTIA E AUTENTICIDADE');
+  P('A joia contará com:');
+  marcadores(v('j_garantia'));
+  P('A garantia não cobre danos decorrentes de mau uso, impactos ou desgaste natural.');
+  titulo('4. PRAZO DE ENTREGA');
+  P(v('d_prazo'));
+  titulo('5. VALOR E CONDIÇÕES DE PAGAMENTO');
+  P(v('v_valorTxt'));
+  P('O pagamento será realizado da seguinte forma:');
+  const ROM = ['I.', 'II.', 'III.', 'IV.', 'V.', 'VI.'];
+  $('v_pagTxt').value.split(/\n/).map(l => l.trim()).filter(Boolean).forEach((l, i) => P(pedacos(l.replace(/^(I{1,3}|IV|V|VI)\.\s*/, '')), { ind: 36, marca: ROM[i] || '-', marcaX: 12 }));
+  titulo('6. CANCELAMENTO E REEMBOLSO');
+  P('Em caso de desistência por parte da CONTRATANTE após a assinatura deste instrumento, fica estabelecido que o valor correspondente a 50% (cinquenta por cento) do valor total do contrato será considerado como arras, nos termos dos artigos 417 a 420 do Código Civil, não sendo passível de restituição, por destinar-se à cobertura de custos operacionais, materiais adquiridos, tempo técnico empregado e reserva de agenda da CONTRATADA. Caso a desistência ocorra por iniciativa da CONTRATADA, esta obriga-se à devolução integral do valor recebido a título de arras, em igual montante.', { al: 'justify' });
+  titulo('7. DISPOSIÇÕES GERAIS');
+  P('A CONTRATADA compromete-se a executar a joia conforme as especificações acordadas, respeitando os padrões técnicos e de qualidade.');
+  titulo('8. FORO');
+  P(`Fica eleito o foro da comarca de ${A.foro || 'Xaxim-SC'}, com renúncia de qualquer outro, por mais privilegiado que seja, para dirimir eventuais controvérsias.`);
+  if ($('v_link').checked) { vazio(10); P([{ t: 'O link para pagamento será encaminhado pela CONTRATADA após a assinatura do presente instrumento por ambas as partes via WhatsApp.', st: 'bolditalic' }], { al: 'justify' }); }
+  vazio(22);
+  /* assinaturas: ficam juntas na mesma página */
+  B.push({ k: 'quebra', h: 250 });
+  P('Firmam o presente termo de comum acordo:');
+  vazio(44);
+  B.push({ k: 'linha', w: 215 });
+  P([{ t: A.rep || 'Tiago Spielvogel', st: 'bold' }, { t: ' – Representante legal da contratada', st: 'normal' }], { lh: 15 });
+  P([{ t: (A.empresa || 'Spielvogel Joias LTDA').toUpperCase() + ' ', st: 'normal' }, { t: 'CNPJ: ' + (A.cnpj || '[CNPJ]'), st: 'bold' }], { lh: 15 });
+  vazio(52);
+  B.push({ k: 'linha', w: 245 });
+  P([{ t: v('c_nome') || '[nome do cliente]', st: 'normal' }, { t: ' – ', st: 'normal' }, { t: 'Contratante', st: 'bold' }], { lh: 15 });
+  vazio(30);
+  P(`${A.cidadeAss || A.cidade || 'Xaxim'}, ${v('d_termo') ? porExtensoData(v('d_termo')) : ''}`, { al: 'center' });
+  return B;
+}
+/* completa o que o montador genérico não faz: DATA no topo, altura mínima depois da foto e linhas de assinatura */
+function paginasTermo() {
+  const B = blocosTermo(), saida = [];
+  let dataTxt = '';
+  B.forEach(b => {
+    if (b.k === 'abs' && b.ops[0] && b.ops[0].k === 'data') { dataTxt = b.dataTxt; return; }
+    saida.push(b);
+  });
+  /* minY e linha viram blocos que o montador entende */
+  const final = [];
+  saida.forEach(b => {
+    if (b.k === 'minY') final.push({ k: 'minY', y: b.y });
+    else if (b.k === 'linha') final.push({ k: 'linha', w: b.w });
+    else final.push(b);
+  });
+  const paginas = montarComExtras(final);
+  /* DATA: na linha do CONTRATANTE */
+  const p1 = paginas[0];
+  const cont = p1.find(o => o.k === 't' && o.s === 'CONTRATANTE:');
+  if (cont) { p1.push({ k: 't', x: PG.ML + 325, y: cont.y, s: 'DATA:', st: 'bold', sz: 12 }); p1.push({ k: 't', x: PG.ML + 325 + larg('DATA: ', 'bold', 12), y: cont.y, s: dataTxt, st: 'normal', sz: 12 }); }
+  return paginas;
+}
+function montarComExtras(blocos) {
+  /* troca minY e linha por blocos simples, medindo a posição na hora */
+  const conv = [];
+  blocos.forEach(b => {
+    if (b.k === 'minY') conv.push({ k: 'fn', f: st => { if (st.y < b.y) st.y = b.y; } });
+    else if (b.k === 'linha') conv.push({ k: 'fn', f: st => { st.pg().push({ k: 'ln', x1: PG.ML, x2: PG.ML + b.w, y: st.y }); st.y += 4; } });
+    else conv.push(b);
+  });
+  /* o montador com suporte a funções */
+  const out = []; let fila = [];
+  const flush = (st) => { if (!fila.length) return; const pags = montarPaginasDe(fila, st); fila = []; return pags; };
+  const st = { paginas: [[]], y: PG.MT, pg() { return this.paginas[this.paginas.length - 1]; } };
+  conv.forEach(b => { if (b.k === 'fn') { flush(st); b.f(st); } else fila.push(b); });
+  flush(st);
+  return st.paginas;
+}
+/* versão do montador que continua de um estado (página e altura) */
+function montarPaginasDe(blocos, st) {
+  const salvoY = st.y;
+  const sub = montarPaginasComInicio(blocos, st.y);
+  /* junta: a primeira página do sub continua a página atual */
+  sub.paginas.forEach((ops, i) => { if (i === 0) st.pg().push(...ops); else st.paginas.push(ops); });
+  st.y = sub.y;
+  return st;
+}
+function montarPaginasComInicio(blocos, y0) {
+  const paginas = [[]]; let y = y0;
+  const pg = () => paginas[paginas.length - 1];
+  const novaPagina = () => { paginas.push([]); y = PG.MT; };
+  const cabe = h => y + h <= PG.H - PG.MB + 0.5;
+  for (const b of blocos) {
+    if (b.k === 'espaco') { y += b.h; if (y > PG.H - PG.MB) novaPagina(); continue; }
+    if (b.k === 'abs') { pg().push(...b.ops); continue; }
+    if (b.k === 'y') { y = b.y; continue; }
+    if (b.k === 'quebra') { if (!cabe(b.h)) novaPagina(); continue; }
+    if (b.k !== 'p') continue;
+    const sz = b.sz || 12, lh = b.lh || 22, ind = b.ind || 0;
+    const palavras = [];
+    b.runs.forEach(r => { String(r.t).split(/(\s+)/).forEach(w => { if (w === '') return; if (/^\s+$/.test(w)) { if (palavras.length) palavras[palavras.length - 1].esp = (palavras[palavras.length - 1].esp || 0) + w.length; return; } palavras.push({ t: w, st: r.st, esp: 0 }); }); });
+    palavras.forEach(w => { w.w = larg(w.t, w.st, sz); });
+    const esp = w => w.esp ? larg(' ', w.st, sz) * w.esp : 0;
+    const maxW = top => (b.larguraEm ? b.larguraEm(top) : CW) - ind;
+    const linhas = []; let atual = [], usado = 0, topo = y;
+    palavras.forEach(w => {
+      const sp = atual.length ? esp(atual[atual.length - 1]) : 0;
+      if (atual.length && usado + sp + w.w > maxW(topo + linhas.length * lh)) { linhas.push(atual); atual = []; usado = 0; }
+      usado += (atual.length ? esp(atual[atual.length - 1]) : 0) + w.w;
+      atual.push(w);
+    });
+    if (atual.length) linhas.push(atual);
+    if (!linhas.length) { y += lh; continue; }
+    if (b.comProximo && !cabe(lh + b.comProximo)) novaPagina();
+    linhas.forEach((ln, i) => {
+      if (!cabe(lh)) novaPagina();
+      const base = y + lh * 0.7;
+      const mw = maxW(y);
+      if (i === 0 && b.marca) pg().push({ k: 't', x: PG.ML + (b.marcaX || 0), y: base, s: b.marca, st: 'normal', sz });
+      const totalW = ln.reduce((s, w, k) => s + w.w + (k < ln.length - 1 ? esp(w) : 0), 0);
+      let x = PG.ML + ind;
+      if (b.al === 'center') x = PG.ML + (CW - totalW) / 2;
+      if (b.al === 'right') x = PG.ML + CW - totalW;
+      const just = b.al === 'justify' && i < linhas.length - 1 && ln.length > 1;
+      const extra = just ? (mw - totalW) / (ln.length - 1) : 0;
+      ln.forEach((w, k) => { pg().push({ k: 't', x, y: base, s: w.t, st: w.st, sz }); x += w.w + (k < ln.length - 1 ? esp(w) : 0) + extra; });
+      y += lh;
+    });
+    if (b.depois) y += b.depois;
+  }
+  return { paginas, y };
+}
+
+/* ===================== etiqueta ===================== */
+function blocosEtiqueta(d, topo) {
+  const ops = [], x = 40;
+  let y = topo + 38;
+  const linha = (rot, val, sz) => { ops.push({ k: 't', x, y, s: rot ? rot + ' ' + (val || '') : val, st: 'normal', sz: sz || 10.5 }); y += 17; };
+  const cab = (t, sz) => { ops.push({ k: 't', x, y, s: t, st: 'normal', sz }); y += sz + 9; };
+  const R = ATELIER || {};
+  cab('DESTINATÁRIO:', 10.5); y -= 2;
+  ops.push({ k: 't', x, y: y + 4, s: d.nome || '', st: 'normal', sz: 14 }); y += 26;
+  linha('ENDEREÇO:', [d.rua, d.num ? 'Nº ' + d.num : ''].filter(Boolean).join(',   '));
+  if (d.comp) linha('COMPLEMENTO:', d.comp);
+  linha('BAIRRO:', d.bairro);
+  linha('CIDADE:', `${d.cidade || ''}     UF: ${(d.uf || '').toUpperCase()}`);
+  linha('CEP:', d.cep);
+  y += 20;
+  cab('REMETENTE:', 12.5); y -= 2;
+  ops.push({ k: 't', x, y: y + 4, s: R.rep || 'Tiago Spielvogel', st: 'normal', sz: 14 }); y += 26;
+  linha('ENDEREÇO:', [R.rua, R.num ? 'N°' + R.num : ''].filter(Boolean).join(',   '));
+  if (R.compEtq || R.compTermo) linha('COMPLEMENTO:', R.compEtq || R.compTermo);
+  linha('BAIRRO:', R.bairro);
+  linha('CIDADE:', `${R.cidade || ''}        UF: ${(R.uf || '').toUpperCase()}`);
+  linha('CEP:', R.cep);
+  return ops;
+}
+function paginasEtiqueta(lista) {
+  const ops = [];
+  lista.slice(0, 2).forEach((d, i) => ops.push(...blocosEtiqueta(d, i * PG.H / 2)));
+  if (lista.length > 1) ops.push({ k: 'ln', x1: 18, x2: PG.W - 18, y: PG.H / 2, corte: true });
+  return [ops];
+}
+
+/* ===================== desenho: prévia na tela e PDF ===================== */
+function desenharPrevia(paginas) {
+  const caixa = $('folhas');
+  const larguraDisp = Math.min(caixa.clientWidth || 700, 760);
+  const esc_ = Math.min(1.25, larguraDisp / PG.W);
+  caixa.innerHTML = paginas.map(ops => {
+    const h = ops.map(o => {
+      if (o.k === 't') return `<span style="left:${o.x}px;top:${(o.y - o.sz * 0.78).toFixed(2)}px;font-size:${o.sz}px;font-weight:${o.st.includes('bold') ? 700 : 400};font-style:${o.st.includes('italic') ? 'italic' : 'normal'}">${esc(o.s)}</span>`;
+      if (o.k === 'img') return `<img src="${o.src}" style="left:${o.x}px;top:${o.y}px;width:${o.w}px;height:${o.h}px" alt="">`;
+      if (o.k === 'ln') return `<i class="ln${o.corte ? ' corte' : ''}" style="left:${o.x1}px;top:${o.y}px;width:${o.x2 - o.x1}px"></i>`;
+      return '';
+    }).join('');
+    return `<div class="folha" style="width:${PG.W * esc_}px;height:${PG.H * esc_}px"><div class="folha-in" style="transform:scale(${esc_})">${h}</div></div>`;
+  }).join('');
+}
+function gerarPdf(paginas) {
+  const doc = novoPdf();
+  paginas.forEach((ops, i) => {
+    if (i) doc.addPage('a4', 'portrait');
+    ops.forEach(o => {
+      if (o.k === 't') { doc.setFont('Carlito', o.st); doc.setFontSize(o.sz); doc.text(o.s, o.x, o.y); }
+      if (o.k === 'img') { const fmt = /^data:image\/png/.test(o.src) ? 'PNG' : 'JPEG'; doc.addImage(o.src, fmt, o.x, o.y, o.w, o.h, undefined, 'FAST'); }
+      if (o.k === 'ln') { doc.setLineWidth(o.corte ? 0.8 : 0.6); doc.setDrawColor(o.corte ? 150 : 0); if (o.corte) doc.setLineDashPattern([4, 3], 0); doc.line(o.x1, o.y, o.x2, o.y); doc.setLineDashPattern([], 0); doc.setDrawColor(0); }
+    });
+  });
+  return doc;
+}
+let aba = 'termo', previaT = null;
+function agendarPrevia() { clearTimeout(previaT); previaT = setTimeout(previa, 180); }
+function previa() {
+  if (!FONTES) return;
+  if (aba === 'termo') {
+    const pags = paginasTermo();
+    $('prevTitulo').textContent = 'Prévia do termo'; $('prevSub').textContent = pags.length + (pags.length === 1 ? ' página' : ' páginas');
+    desenharPrevia(pags);
+  } else {
+    const lista = escolhidosEtq();
+    $('prevTitulo').textContent = 'Prévia da etiqueta'; $('prevSub').textContent = lista.length ? (lista.length === 1 ? '1 etiqueta na folha' : '2 etiquetas na folha') : 'Marque um destinatário';
+    desenharPrevia(paginasEtiqueta(lista));
+  }
+}
+
+/* ===================== cliente do CRM ===================== */
+const foneBonito = d => fmtFone(String(d || '').replace(/\D/g, ''));
+const rotuloLead = l => [l.nome || 'Sem nome', foneBonito(l.telefone)].filter(Boolean).join(' · ');
+function preencherLista() { $('listaLeads').innerHTML = LEADS.map(l => `<option value="${esc(rotuloLead(l))}">`).join(''); }
+async function escolherLead(l) {
+  leadAtual = l;
+  $('tLead').value = rotuloLead(l);
+  const d = l.dadosCliente || {};
+  const por = (id, val) => { if (val != null && val !== '' && !$(id).value.trim()) $(id).value = val; };
+  por('c_nome', d.nome || l.nome); por('c_whats', d.whats || foneBonito(l.telefone)); por('c_email', d.email);
+  por('c_rua', d.rua); por('c_num', d.num); por('c_comp', d.comp); por('c_bairro', d.bairro); por('c_cidade', d.cidade); por('c_uf', d.uf); por('c_cep', d.cep); por('c_tam', d.tam);
+  if (l.dataEnvio) $('d_envio').value = l.dataEnvio;
+  PROPS = [];
+  const db = BANCO();
+  if (db) {
+    try {
+      const s = await db.collection('propostas_historico').where('leadId', '==', l.id).get();
+      PROPS = s.docs.map(x => x.data()).sort((a, b) => String(b.criadoEmISO || '').localeCompare(String(a.criadoEmISO || '')));
+    } catch (e) { console.error(e); }
+  }
+  montarOpcoes();
+  $('tLeadInfo').textContent = PROPS.length ? `${PROPS.length === 1 ? '1 proposta' : PROPS.length + ' propostas'} no histórico. A última é de ${br(PROPS[0].data)}.` : 'Este cliente não tem proposta no histórico. Preencha a joia e o valor à mão.';
+  $('tLeadInfo').className = 'dica' + (PROPS.length ? ' ok' : '');
+  recalcularTudo();
+}
+function montarOpcoes() {
+  const sel = $('j_op'), ops = [];
+  PROPS.slice(0, 3).forEach((p, pi) => (p.modelos || []).forEach((m, mi) => (m.opcoes || []).forEach((o, oi) => {
+    ops.push(`<option value="${pi}.${mi}.${oi}">${esc(nomeAnel(m.modelo))} · ${esc(o.pedra)}${o.valor ? ' · ' + reais(o.valor) : ''}${pi ? ' (proposta de ' + br(p.data) + ')' : ''}</option>`);
+  })));
+  sel.innerHTML = ops.length ? ops.join('') : '<option value="">Sem proposta: preencha à mão</option>';
+  $('opWrap').classList.toggle('conferir', ops.length > 1);
+  aoTrocarOpcao();
+}
+async function aoTrocarOpcao() {
+  const sel = opcaoAtual();
+  if (sel && sel.o && sel.o.valor) $('v_base').value = Number(sel.o.valor).toLocaleString('pt-BR');
+  ['j_desc', 'j_metal', 'j_pedras', 'j_objeto', 'j_garantia'].forEach(id => marcarEditado(id, false));
+  /* foto: a enviada na proposta, ou a do modelo na tonalidade */
+  let src = '';
+  if (sel) {
+    let est = null; try { est = sel.p.estado ? JSON.parse(sel.p.estado) : null; } catch (e) { est = null; }
+    const mi = sel.p.modelos.indexOf(sel.m);
+    const fm = est && est.modelos && est.modelos[mi] && est.modelos[mi].foto;
+    if (fm && /^data:/.test(fm)) src = fm;
+    else if (sel.m.foto) src = sel.m.foto;
+    else {
+      const mod = (window.SV_MODELOS || []).find(x => sem(x.nome) === sem(sel.m.modelo));
+      const tom = sem(sel.m.tom).replace('rose', 'rose');
+      const arq = mod && (mod.cores[tom] || mod.cores.amarelo || Object.values(mod.cores)[0]);
+      if (arq) src = 'proposta/fotos/modelos/' + arq;
+    }
+  }
+  await usarFoto(src);
+  recalcularTudo();
+}
+async function usarFoto(src) {
+  if (!src) { foto = null; mostrarFotoMini(); return; }
+  try { const d = /^data:/.test(src) ? src : await dataUrlDe(src); foto = { src: d, ...(await medidas(d)) }; }
+  catch (e) { console.error(e); foto = null; }
+  mostrarFotoMini();
+}
+function mostrarFotoMini() { const el = $('fotoMini'); el.outerHTML = foto ? `<img id="fotoMini" src="${foto.src}" alt="Foto da joia">` : '<div id="fotoMini" class="sem">Sem foto</div>'; }
+
+/* ===================== salvar (sem o CPF) ===================== */
+function dadosSemCpf() {
+  const v = id => $(id).value.trim();
+  return { nome: v('c_nome'), whats: v('c_whats'), email: v('c_email'), rua: v('c_rua'), num: v('c_num'), comp: v('c_comp'), bairro: v('c_bairro'), cidade: v('c_cidade'), uf: v('c_uf').toUpperCase(), cep: v('c_cep'), tam: v('c_tam') };
+}
+async function salvarNoCliente() {
+  const db = BANCO(); if (!db || !leadAtual) return false;
+  const c = contas();
+  const dados = { ...dadosSemCpf(), atualizadoEm: hoje() };
+  const resumo = { data: $('d_termo').value, descricao: $('j_desc').value.trim(), metal: $('j_metal').value.trim(), pedras: $('j_pedras').value.trim(), total: c.total, forma: c.forma, pagamento: $('v_pagTxt').value.trim() };
+  const patch = { dadosCliente: dados, termoEm: $('d_termo').value || hoje(), termoResumo: resumo };
+  if ($('d_envio').value) patch.dataEnvio = $('d_envio').value;
+  await db.collection('leads_crm').doc(leadAtual.id).set(patch, { merge: true });
+  /* se a encomenda já existe no painel, ela ganha o endereço (para a etiqueta) e o valor, se estiver vazio */
+  const s = await db.collection('encomendas').where('leadId', '==', leadAtual.id).get();
+  for (const doc of s.docs) {
+    const e = doc.data(), p = { destinatario: dados, updatedAt: firebase.firestore.FieldValue.serverTimestamp() };
+    if (!e.investment && c.total) p.investment = reais(c.total);
+    await doc.ref.update(p);
+  }
+  return true;
+}
+
+/* ===================== etiqueta: lista ===================== */
+let marcadosEtq = [];
+function listaEtq() {
+  const busca = sem($('etqBusca').value);
+  const com = LEADS.filter(l => l.dadosCliente && (l.dadosCliente.rua || l.dadosCliente.cidade))
+    .sort((a, b) => String(b.termoEm || '').localeCompare(String(a.termoEm || '')))
+    .filter(l => !busca || sem(l.nome + ' ' + (l.dadosCliente.cidade || '')).includes(busca));
+  $('listaEtq').innerHTML = com.length ? com.map(l => { const d = l.dadosCliente, on = marcadosEtq.includes(l.id); return `<label class="etq-item${on ? ' on' : ''}"><input type="checkbox" data-etq="${esc(l.id)}"${on ? ' checked' : ''}><span><b>${esc(d.nome || l.nome)}</b><small>${esc([d.cidade, d.uf].filter(Boolean).join(' / '))}${l.termoEm ? ' · termo de ' + br(l.termoEm) : ''}${l.etapa === 'finalizadas' ? ' · finalizada' : ''}</small></span></label>`; }).join('')
+    : '<p class="dica" style="margin:0">Nenhum cliente com endereço salvo ainda. Os endereços entram aqui quando você baixa o termo de um cliente ligado ao CRM.</p>';
+}
+function escolhidosEtq() {
+  const lista = marcadosEtq.map(id => { const l = LEADS.find(x => x.id === id); return l && l.dadosCliente ? { ...l.dadosCliente, nome: l.dadosCliente.nome || l.nome } : null; }).filter(Boolean);
+  if (!$('etqManual').classList.contains('oculto') && $('m_usar').checked && $('m_nome').value.trim()) {
+    const v = id => $(id).value.trim();
+    lista.push({ nome: v('m_nome'), rua: v('m_rua'), num: v('m_num'), comp: v('m_comp'), bairro: v('m_bairro'), cidade: v('m_cidade'), uf: v('m_uf'), cep: v('m_cep') });
+  }
+  return lista.slice(0, 2);
+}
+
+/* ===================== dados do atelier ===================== */
+const CAMPOS_A = ['empresa', 'cnpj', 'rep', 'cpf', 'rua', 'num', 'cep', 'compTermo', 'compEtq', 'bairro', 'cidade', 'uf', 'foro'];
+function abrirAtelier() {
+  const A = ATELIER || { empresa: 'Spielvogel Joias LTDA', rep: 'Tiago Spielvogel', foro: 'Xaxim-SC', cidade: 'Xaxim', uf: 'SC' };
+  CAMPOS_A.forEach(k => { $('a_' + k).value = A[k] || ''; });
+  $('janelaAtelier').classList.remove('oculto');
+}
+async function salvarAtelier() {
+  const A = {}; CAMPOS_A.forEach(k => { A[k] = $('a_' + k).value.trim(); }); A.uf = A.uf.toUpperCase();
+  const db = BANCO();
+  try { if (db) await db.collection('atelier_config').doc('termo').set(A, { merge: true }); ATELIER = A; $('janelaAtelier').classList.add('oculto'); toast('Dados do atelier salvos'); avisoAtelier(); agendarPrevia(); }
+  catch (e) { alert('Não consegui salvar: ' + e.message); }
+}
+function avisoAtelier() { $('avisoAtelier').classList.toggle('oculto', !!(ATELIER && ATELIER.cpf && ATELIER.rua && ATELIER.cnpj)); }
+
+/* ===================== eventos ===================== */
+function trocarAba(qual) {
+  aba = qual;
+  $('abaTermo').setAttribute('aria-pressed', qual === 'termo'); $('abaEtq').setAttribute('aria-pressed', qual === 'etq');
+  $('painelTermo').classList.toggle('oculto', qual !== 'termo'); $('painelEtq').classList.toggle('oculto', qual !== 'etq');
+  if (qual === 'etq') listaEtq();
+  previa();
+}
+$('abaTermo').onclick = () => trocarAba('termo');
+$('abaEtq').onclick = () => trocarAba('etq');
+$('abrirAtelier').onclick = abrirAtelier; $('abrirAtelier2').onclick = abrirAtelier;
+$('fecharAtelier').onclick = () => $('janelaAtelier').classList.add('oculto');
+$('salvarAtelier').onclick = salvarAtelier;
+$('tLead').addEventListener('change', () => { const v = $('tLead').value; const l = LEADS.find(x => rotuloLead(x) === v); if (l) escolherLead(l); });
+$('tLer').onclick = () => {
+  const txt = $('tMsg').value.trim(); if (!txt) { $('tMsg').focus(); return; }
+  const r = lerMensagem(txt);
+  const mapa = { nome: 'c_nome', cpf: 'c_cpf', whats: 'c_whats', email: 'c_email', rua: 'c_rua', num: 'c_num', comp: 'c_comp', bairro: 'c_bairro', cidade: 'c_cidade', uf: 'c_uf', cep: 'c_cep', tam: 'c_tam' };
+  document.querySelectorAll('[data-campo]').forEach(el => el.classList.remove('conferir'));
+  let n = 0;
+  Object.entries(mapa).forEach(([k, id]) => { if (r[k] != null) { $(id).value = r[k]; n++; } if (r.duvida.has(k)) $(id).classList.add('conferir'); });
+  ['c_nome', 'c_cpf', 'c_email', 'c_rua', 'c_num', 'c_bairro', 'c_cidade', 'c_uf', 'c_cep'].forEach(id => { if (!$(id).value.trim()) $(id).classList.add('conferir'); });
+  if (r.pag) {
+    const p = lerPagamento(r.pag);
+    if (p.forma) { $('v_forma').value = p.forma; $('v_forma').classList.add('conferir'); }
+    if (p.parc) $('v_parc').value = p.parc;
+    if (p.entrada) $('v_entrada').value = p.entrada.toLocaleString('pt-BR', { minimumFractionDigits: 2 });
+    if (p.data) $('v_data').value = p.data;
+    if (p.quando) $('v_quando').value = p.quando;
+  }
+  marcarEditado('j_num', false);
+  $('tLerInfo').textContent = n ? `Li ${n} dados. Os campos em amarelo ficaram com dúvida ou vazios: confira antes de baixar.` : 'Não reconheci os dados. Preencha os campos à mão.';
+  $('tLerInfo').className = 'dica' + (n ? ' ok' : '');
+  recalcularTudo();
+};
+document.addEventListener('input', e => {
+  const el = e.target;
+  if (el.classList.contains('conferir') && el.value.trim()) el.classList.remove('conferir');
+  if (el.dataset && el.dataset.auto !== undefined) marcarEditado(el.id, true);
+  if (el.id === 'etqBusca') { listaEtq(); return; }
+  if (el.closest('#janelaAtelier')) return;
+  if (el.id === 'c_tam') marcarEditado('j_num', false);
+  if (el.dataset && el.dataset.auto !== undefined) { agendarPrevia(); return; }
+  if (aba === 'termo') { recalcularJoia(); recalcularPrazo(); recalcularValor(); }
+  agendarPrevia();
+});
+document.addEventListener('change', e => {
+  const el = e.target;
+  if (el.id === 'v_forma') el.classList.remove('conferir');
+  if (el.id === 'v_link') el.dataset.mexeu = '1';
+  if (el.id === 'j_op') { aoTrocarOpcao(); return; }
+  if (el.dataset && el.dataset.etq) { const id = el.dataset.etq; marcadosEtq = el.checked ? [...marcadosEtq.filter(x => x !== id), id].slice(-2) : marcadosEtq.filter(x => x !== id); listaEtq(); previa(); return; }
+  if (el.type === 'date' || el.tagName === 'SELECT' || el.type === 'checkbox') { if (aba === 'termo') { recalcularJoia(); recalcularPrazo(); recalcularValor(); } agendarPrevia(); }
+});
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-refazer]'); if (!b) return;
+  marcarEditado(b.dataset.refazer, false); recalcularTudo();
+});
+$('j_foto').addEventListener('change', async () => {
+  const f = $('j_foto').files[0]; if (!f) return;
+  const d = await new Promise(ok => { const r = new FileReader(); r.onload = () => ok(r.result); r.readAsDataURL(f); });
+  /* reduz para 900px, em JPEG, para o PDF ficar leve */
+  const img = await new Promise(ok => { const i = new Image(); i.onload = () => ok(i); i.src = d; });
+  const k = Math.min(1, 900 / Math.max(img.width, img.height));
+  const cv = document.createElement('canvas'); cv.width = Math.round(img.width * k); cv.height = Math.round(img.height * k);
+  const cx = cv.getContext('2d'); cx.fillStyle = '#fff'; cx.fillRect(0, 0, cv.width, cv.height); cx.drawImage(img, 0, 0, cv.width, cv.height);
+  await usarFoto(cv.toDataURL('image/jpeg', 0.88)); $('j_foto').value = ''; agendarPrevia();
+});
+$('j_semFoto').onclick = () => { foto = null; mostrarFotoMini(); agendarPrevia(); };
+$('etqManualBtn').onclick = () => { $('etqManual').classList.toggle('oculto'); previa(); };
+$('baixarTermo').onclick = async () => {
+  const falta = ['c_nome', 'c_cpf', 'c_rua', 'c_cidade', 'c_cep'].filter(id => !$(id).value.trim());
+  if (!ATELIER || !ATELIER.cpf) { abrirAtelier(); toast('Preencha primeiro os dados do atelier'); return; }
+  if (falta.length && !confirm('Ainda tem campo do contratante vazio. Baixar mesmo assim?')) { $(falta[0]).focus(); return; }
+  const btn = $('baixarTermo'); btn.disabled = true; btn.textContent = 'Gerando...';
+  try {
+    const doc = gerarPdf(paginasTermo());
+    const nome = ($('c_nome').value.trim() || 'cliente').replace(/[^\p{L}\p{N} ._-]/gu, '').trim();
+    doc.save(`Termo de contratacao - ${nome}.pdf`);
+    let salvo = false;
+    try { salvo = await salvarNoCliente(); } catch (e) { console.error(e); }
+    $('termoInfo').textContent = salvo ? 'PDF baixado. O endereço e o resumo do termo foram salvos no lead (sem o CPF), e a etiqueta já fica disponível.' : leadAtual ? 'PDF baixado, mas não consegui salvar os dados no lead.' : 'PDF baixado. Como o termo não está ligado a um lead, nada foi salvo.';
+  } catch (e) { console.error(e); alert('Não consegui gerar o PDF: ' + e.message); }
+  finally { btn.disabled = false; btn.textContent = 'Baixar o termo em PDF'; }
+};
+$('baixarEtq').onclick = () => {
+  const lista = escolhidosEtq();
+  if (!lista.length) { toast('Marque pelo menos um destinatário'); return; }
+  if (!ATELIER || !ATELIER.rua) { abrirAtelier(); toast('Preencha primeiro o endereço do remetente'); return; }
+  const doc = gerarPdf(paginasEtiqueta(lista));
+  doc.save(`Etiqueta - ${lista.map(d => d.nome.split(' ')[0]).join(' e ')}.pdf`);
+};
+window.addEventListener('resize', agendarPrevia);
+
+/* ===================== início ===================== */
+const firebaseConfig = {
+  apiKey: "AIzaSyBY2aOX2FSTdjdOH9Nqyi4lAVkfsLws9ek",
+  authDomain: "spielvogel-painel.firebaseapp.com",
+  projectId: "spielvogel-painel",
+  storageBucket: "spielvogel-painel.firebasestorage.app",
+  messagingSenderId: "368754911719",
+  appId: "1:368754911719:web:c452ad8cca48410de33542"
+};
+const params = new URLSearchParams(location.search);
+$('d_termo').value = hoje();
+$('d_envio').value = maisDias(hoje(), 30);
+(async () => {
+  try { await prepararPdf(); } catch (e) { console.error(e); $('folhas').innerHTML = '<p class="aviso">Não consegui carregar as fontes do termo. Confira se a pasta termo foi enviada ao GitHub.</p>'; }
+  if (!window.firebase) return;
+  if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+  svAcesso.liberado(() => {
+    const db = firebase.firestore();
+    db.collection('atelier_config').doc('termo').onSnapshot(s => { ATELIER = s.exists ? s.data() : null; avisoAtelier(); agendarPrevia(); }, e => console.error(e));
+    let primeira = true;
+    db.collection('leads_crm').onSnapshot(s => {
+      LEADS = s.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => String(a.nome || '').localeCompare(String(b.nome || '')));
+      preencherLista();
+      if (leadAtual) leadAtual = LEADS.find(l => l.id === leadAtual.id) || leadAtual;
+      if (aba === 'etq') listaEtq();
+      if (primeira) {
+        primeira = false;
+        const id = params.get('lead') || params.get('etiqueta');
+        const l = id && LEADS.find(x => x.id === id);
+        if (params.get('etiqueta')) { if (l) marcadosEtq = [l.id]; trocarAba('etq'); }
+        else if (l) escolherLead(l);
+      }
+    }, e => console.error(e));
+  });
+  recalcularTudo();
+})();
+</script>
+</body>
+</html>
