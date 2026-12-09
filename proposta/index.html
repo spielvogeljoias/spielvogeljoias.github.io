@@ -561,6 +561,12 @@ const dataCurta = iso => { if (!iso) return ''; const [a, m, d] = iso.split('-')
 /* ===== estado ===== */
 const novaOpcao = (md, p) => { const o = { id: uid(), pedra: p, gema: '', tam: '', desc: '', cert: '', valor: '' }; aplicarRef(md, o); return o; };
 const novoModelo = id => {
+  /* "Outro modelo / projeto exclusivo": não existe na lista, então não pode cair no primeiro modelo (Sechs) */
+  if (id === 'outro') {
+    const md = { id: uid(), modelo: 'outro', tom: 'amarelo', quilate: '18K', foto: '', nomeLivre: '', quer: '', texto: '', opcoes: [] };
+    md.opcoes = [novaOpcao(md, 'natural')];
+    return md;
+  }
   const m = modeloPor(id) || MODELOS[0];
   const md = { id: uid(), modelo: m.id, tom: m.ouro, quilate: m.q || '18K', foto: '', nomeLivre: '', quer: '', texto: '', opcoes: [] };
   const ps = ordemDe(md).filter(p => refsDe(md, p).length);
@@ -877,6 +883,7 @@ campos.addEventListener('change', e => {
   if (el.dataset.k) S[el.dataset.k] = el.type === 'checkbox' ? el.checked : el.value;
   if (el.dataset.mk === 'modelo' && md) {
     const novo = novoModelo(el.value);
+    if (novo.modelo === 'outro') { novo.tom = md.tom || novo.tom; novo.quilate = md.quilate || novo.quilate; }
     Object.assign(md, { modelo: novo.modelo, tom: novo.tom, quilate: novo.quilate, foto: '', opcoes: novo.opcoes });
   } else if ((el.dataset.mk === 'quilate' || el.dataset.mk === 'tom') && md) {
     md[el.dataset.mk] = el.value;
