@@ -1,0 +1,1519 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex">
+<title>Simulador de atendimento · Atelier Tiago Spielvogel</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="tema.css">
+<link rel="stylesheet" href="estilo.css">
+<script src="tema.js"></script>
+<script src="acesso.js"></script>
+<script src="modelos-painel.js"></script>
+<style>
+/* VISUAL: o mesmo do painel. Lista de conversas à esquerda, conversa no meio, dados num painel que abre e fecha.
+   No celular: uma tela por vez (lista ou conversa). As respostas do cliente abrem num painel por baixo,
+   para os balões ficarem sempre à vista. */
+html, body { height: 100%; }
+body { background: var(--bg); display: flex; flex-direction: column; height: 100vh; height: 100dvh; overflow: hidden; margin: 0; }
+body > .sv-nav { flex: 0 0 auto; }
+.app { flex: 1; min-height: 0; display: grid; grid-template-columns: 300px minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
+.app.com-dados { grid-template-columns: 300px minmax(0, 1fr) 340px; }
+.rotulo { font-size: 11.5px; letter-spacing: .16em; text-transform: uppercase; color: #8A5F40; font-weight: 600; margin: 0 0 10px; }
+button { font-family: inherit; }
+label.f { display: block; margin-bottom: 14px; }
+label.f > span { display: block; font-size: 13px; color: var(--text-secondary); margin-bottom: 4px; }
+label.check { display: flex; align-items: center; gap: 8px; font-size: 14px; margin: 0 0 12px; cursor: pointer; }
+label.check input { width: 18px; height: 18px; margin: 0; flex: none; }
+input[type=text], input[type=tel], input[type=search], input[type=number], input[type=date], input[type=time], select, textarea { width: 100%; border: 1px solid #D9D5D0; background: #fff; padding: 9px 11px; font: inherit; font-size: 16px; color: var(--text); border-radius: 8px; }
+textarea { resize: vertical; min-height: 90px; line-height: 1.45; }
+input:focus, select:focus, textarea:focus { outline: 2px solid var(--gold); outline-offset: -1px; border-color: var(--gold); }
+.duo { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.dica { font-size: 13px; color: var(--text-secondary); margin: -4px 0 14px; line-height: 1.45; }
+.aviso { margin: 0 0 14px; padding: 10px 12px; background: #FBF3EE; border-left: 3px solid var(--danger); font-size: 13.5px; color: #6B3A22; line-height: 1.45; }
+.aviso[hidden] { display: none; }
+.btn-p { display: inline-flex; align-items: center; justify-content: center; min-height: 46px; padding: 0 18px; background: #8A5F40; border: 1px solid #8A5F40; color: #fff; font: 600 15px/1.2 var(--font-body); cursor: pointer; border-radius: 10px; }
+.btn-p:hover { background: #6E4A30; border-color: #6E4A30; }
+.btn-l { display: inline-flex; align-items: center; justify-content: center; background: #fff; color: var(--text); border: 1px solid #D9CBBE; min-height: 44px; padding: 0 14px; font: 500 15px/1.2 var(--font-body); cursor: pointer; border-radius: 10px; }
+.btn-l:hover { border-color: #8A5F40; color: #6E4A30; }
+.link { background: none; border: 0; padding: 4px 0; color: var(--text-secondary); font: inherit; font-size: 14px; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.link:hover { color: #6E4A30; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* lista de conversas */
+.lista { background: #fff; border-right: 1px solid var(--border); display: flex; flex-direction: column; min-height: 0; }
+.lista-topo { padding: 16px 16px 8px; display: flex; flex-direction: column; gap: 12px; }
+.busca { display: flex; align-items: center; gap: 8px; height: 46px; padding: 0 12px; border: 1px solid #D9CBBE; border-radius: 10px; background: #fff; }
+.busca:focus-within { outline: 2px solid var(--gold); outline-offset: -1px; }
+.busca input { border: 0; padding: 0; outline: none; background: transparent; }
+.busca input:focus { outline: none; }
+.abas { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; background: #F1E9E0; border-radius: 10px; padding: 4px; }
+.abas button { height: 40px; border: 0; border-radius: 8px; cursor: pointer; font-size: 14px; background: transparent; color: var(--text-secondary); }
+.abas button[aria-pressed="true"] { background: #fff; color: var(--text); font-weight: 600; box-shadow: 0 1px 2px rgba(43,36,32,.12); }
+.lista-titulo { font-size: 12px; font-weight: 600; color: var(--text-secondary); text-transform: uppercase; letter-spacing: .04em; margin: 0; }
+.itens { flex: 1; overflow-y: auto; padding: 0 8px 8px; display: flex; flex-direction: column; gap: 4px; }
+.item { display: flex; align-items: stretch; border-radius: 10px; }
+.item.on { background: #F3E9DF; }
+.item .abre { flex: 1; min-width: 0; text-align: left; background: transparent; border: 0; padding: 10px 8px; cursor: pointer; color: var(--text); display: flex; flex-direction: column; gap: 2px; }
+.item .l1 { display: flex; justify-content: space-between; gap: 8px; }
+.item .l1 b { font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.item .l1 span, .item .tel { font-size: 13px; color: var(--text-secondary); white-space: nowrap; }
+.item .eta { font-size: 12.5px; color: #6E4A30; }
+.item .fecha { width: 44px; border: 0; background: transparent; border-radius: 8px; cursor: pointer; color: var(--text-secondary); font-size: 20px; }
+.item .fecha:hover { background: #fff; color: var(--text); }
+.item .reabre { align-self: center; height: 36px; margin-right: 6px; border: 1px solid #D9CBBE; background: #fff; border-radius: 8px; cursor: pointer; color: #6E4A30; font-size: 14px; font-weight: 600; padding: 0 10px; }
+.vazio-lista { margin: 16px 8px; font-size: 14px; color: var(--text-secondary); line-height: 1.5; }
+.lista-pe { padding: 12px 16px 16px; border-top: 1px solid var(--border); }
+.nova { width: 100%; height: 46px; border: 1px dashed #B99A80; background: transparent; border-radius: 10px; cursor: pointer; font-size: 15px; font-weight: 600; color: #6E4A30; }
+
+/* conversa */
+.mesa { display: flex; flex-direction: column; min-width: 0; min-height: 0; position: relative; background: #FAF7F3; }
+.cab { display: flex; align-items: center; gap: 8px; padding: 10px 16px; background: #fff; border-bottom: 1px solid var(--border); }
+.cab .volta { display: none; width: 44px; height: 44px; border: 0; background: transparent; cursor: pointer; font-size: 26px; color: var(--text); }
+.cab .quem { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.cab .quem b { font-size: 16px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cab .quem span { font-size: 13px; color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cab .salvo { font-size: 12px; color: var(--text-muted); white-space: nowrap; }
+.cab .salvo.erro { color: var(--danger); font-weight: 600; }
+.cab .btn-l { min-height: 40px; font-size: 14px; }
+.cab .reabrir { background: #8A5F40; border-color: #8A5F40; color: #fff; font-weight: 600; }
+.faixa { margin: 0; padding: 8px 16px; font-size: 13.5px; color: #6E4A30; background: #F3E9DF; }
+.chat { flex: 1; min-height: 0; overflow-y: auto; padding: 18px 16px 24px; }
+.chat-in { max-width: 760px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
+.msg { background: #fff; border: 1px solid var(--border); border-left: 3px solid var(--gold); padding: 12px 16px 12px; border-radius: 4px 14px 14px 4px; width: min(600px, 92%); align-self: flex-end; }
+.msg.ultima { border: 2px solid var(--gold); border-left-width: 4px; }
+.msg .tipo { font-size: 10.5px; letter-spacing: .18em; text-transform: uppercase; color: #8A5F40; font-weight: 600; margin: 0 0 8px; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.msg .txt { white-space: pre-wrap; font-size: 15.5px; line-height: 1.55; color: var(--text); overflow-wrap: anywhere; }
+.msg.audio { border-left-color: var(--text); background: #FCFBFA; }
+.msg.audio .tipo { color: var(--text); }
+.msg.audio .txt { font-family: var(--font-display); font-size: 16.5px; line-height: 1.6; }
+.msg.ia { border-left-color: var(--gold-soft); }
+.copiar { min-height: 36px; border: 1px solid #D9CBBE; background: #fff; color: #6E4A30; padding: 0 14px; border-radius: 8px; font: 600 14px/1.2 var(--font-body); letter-spacing: 0; text-transform: none; cursor: pointer; }
+.msg.ultima .copiar { background: #8A5F40; border-color: #8A5F40; color: #fff; }
+.copiar.ok, .msg.ultima .copiar.ok { background: #2E6B47; border-color: #2E6B47; color: #fff; }
+.cli { align-self: flex-start; max-width: min(80%, 600px); background: #EFE6DC; padding: 8px 14px; font-size: 14.5px; color: var(--text); border-radius: 14px 14px 14px 4px; }
+.cli small { display: block; font-size: 10.5px; letter-spacing: .16em; text-transform: uppercase; color: var(--text-secondary); margin-bottom: 2px; }
+.nota { font-size: 13.5px; color: var(--text-secondary); border-top: 1px dashed #D9D5D0; border-bottom: 1px dashed #D9D5D0; padding: 9px 2px; line-height: 1.5; }
+.nota b { color: var(--text); font-weight: 600; }
+.anot { background: #FBF6F2; border-left: 3px solid var(--gold-soft); padding: 9px 14px; font-size: 14px; color: var(--text); line-height: 1.5; }
+.anot small { display: block; font-size: 10.5px; letter-spacing: .16em; text-transform: uppercase; color: #8A5F40; font-weight: 600; margin-bottom: 2px; }
+.divisor { text-align: center; font-size: 11px; letter-spacing: .2em; text-transform: uppercase; color: #8A5F40; font-weight: 600; border-top: 1px solid var(--gold-soft); padding-top: 10px; margin-top: 6px; }
+.feito { align-self: flex-end; font-size: 12.5px; color: #2E6B47; }
+.comeco { background: #fff; border: 1px solid var(--border); border-radius: 14px; padding: 20px; }
+.comeco h2 { font-family: var(--font-display); font-weight: 500; font-size: 24px; margin: 0 0 6px; }
+.comeco > p { margin: 0 0 16px; color: var(--text-secondary); font-size: 14.5px; line-height: 1.5; }
+.perfis { display: grid; gap: 8px; margin-bottom: 14px; }
+.comeco .perfis { grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); }
+.perfil { text-align: left; background: #fff; border: 1px solid #D9CBBE; border-radius: 10px; padding: 11px 14px; cursor: pointer; color: var(--text); }
+.perfil b { display: block; font-weight: 600; font-size: 14.5px; }
+.perfil span { display: block; font-size: 12.5px; color: var(--text-secondary); margin-top: 2px; }
+.perfil:hover { border-color: #8A5F40; }
+.perfil[aria-pressed="true"] { border-color: #8A5F40; background: #FBF6F2; box-shadow: inset 3px 0 0 #8A5F40; }
+.igual { margin: 0 0 14px; padding: 10px 12px; background: #F3E9DF; border-radius: 8px; font-size: 14px; line-height: 1.45; }
+.igual button { margin-top: 8px; }
+
+/* rodapé da conversa */
+.pe { background: #fff; border-top: 1px solid var(--border); padding: 10px 16px 12px; }
+.pe .agora { margin: 0 0 8px; font-size: 13px; color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pe .agora b { color: var(--text); font-weight: 600; }
+.pe .botoes { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.pe .principal { flex: 1 1 240px; }
+.pe .nota-rapida { flex: 1 1 260px; display: flex; gap: 6px; }
+.pe .nota-rapida input { min-width: 0; padding: 8px 10px; font-size: 15px; }
+.so-cel { display: none !important; }
+
+/* painel que sobe (respostas, fora do roteiro, mais) */
+.veu { position: absolute; inset: 0; border: 0; background: rgba(43,36,32,.35); cursor: pointer; z-index: 5; }
+.folha { position: absolute; left: 0; right: 0; bottom: 0; max-height: 78%; overflow-y: auto; background: #fff; border-radius: 16px 16px 0 0; box-shadow: 0 -8px 24px rgba(43,36,32,.18); padding: 8px 16px 20px; z-index: 6; }
+.folha[hidden], .veu[hidden] { display: none; }
+.folha-cab { display: flex; justify-content: space-between; align-items: center; gap: 8px; position: sticky; top: -8px; background: #fff; padding: 8px 0 4px; z-index: 1; }
+.folha-cab b { font-family: var(--font-display); font-size: 19px; font-weight: 500; }
+.folha-cab .x { width: 44px; height: 44px; border: 0; background: transparent; cursor: pointer; font-size: 26px; color: var(--text-secondary); }
+.folha-in { max-width: 760px; margin: 0 auto; }
+.folha .q { margin: 0 0 10px; font-size: 14px; color: var(--text-secondary); }
+.ops { display: flex; flex-direction: column; gap: 8px; }
+.op { min-height: 48px; text-align: left; border: 1px solid #E0D3C6; background: #FAF7F3; border-radius: 10px; cursor: pointer; font-size: 15.5px; color: var(--text); padding: 10px 14px; }
+.op:hover { border-color: #8A5F40; background: #FBF6F2; }
+.op.sec { background: #fff; color: var(--text-secondary); }
+.linha { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 10px; }
+.linha input { flex: 1 1 160px; max-width: 260px; }
+.linha label { font-size: 13px; color: var(--text-secondary); }
+.grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px; margin-bottom: 4px; max-height: 260px; overflow-y: auto; }
+.grade label { display: flex; gap: 8px; align-items: center; border: 1px solid var(--border); border-radius: 8px; padding: 9px 10px; font-size: 14.5px; cursor: pointer; background: #fff; }
+.grade label:has(input:checked) { border-color: #8A5F40; background: #FBF6F2; }
+.grade input { accent-color: #8A5F40; width: 18px; height: 18px; }
+.controles { display: flex; gap: 16px; margin-top: 14px; flex-wrap: wrap; }
+.mais-lista { display: flex; flex-direction: column; gap: 10px; }
+
+/* painel de dados */
+.dados { background: #fff; border-left: 1px solid var(--border); overflow-y: auto; min-height: 0; display: none; }
+.app.com-dados .dados { display: block; }
+.dados-cab { display: flex; justify-content: space-between; align-items: center; padding: 12px 16px 4px; position: sticky; top: 0; background: #fff; z-index: 2; }
+.dados-cab b { font-family: var(--font-display); font-size: 19px; font-weight: 500; }
+.dados-cab .x { width: 44px; height: 44px; border: 0; background: transparent; cursor: pointer; font-size: 26px; color: var(--text-secondary); }
+.bloco { padding: 14px 16px 6px; border-bottom: 1px solid var(--border); }
+.bloco:last-child { border-bottom: 0; }
+.lembretes { margin: 0 0 14px; padding-left: 18px; font-size: 13px; color: var(--text-secondary); line-height: 1.55; }
+.lead-ok { font-size: 13px; color: #2E6B47; margin: -6px 0 14px; line-height: 1.45; }
+.lead-ok a { color: inherit; }
+.lead-livre { font-size: 13px; color: var(--text-secondary); margin: -6px 0 14px; line-height: 1.45; }
+.fundo-dados { display: none; }
+
+.aviso-topo { position: fixed; left: 50%; top: 70px; transform: translateX(-50%); background: #2B2420; color: #fff; font-size: 14px; padding: 10px 16px; border-radius: 999px; z-index: 20; max-width: 90%; text-align: center; pointer-events: none; }
+.aviso-topo[hidden] { display: none; }
+
+/* computador menor: o painel de dados abre por cima da conversa */
+@media (max-width: 1180px) {
+  .app.com-dados { grid-template-columns: 300px minmax(0, 1fr); }
+  .app.com-dados .dados { position: fixed; top: 0; right: 0; bottom: 0; width: min(380px, 92vw); z-index: 30; box-shadow: -8px 0 24px rgba(43,36,32,.18); }
+  .app.com-dados .fundo-dados { display: block; position: fixed; inset: 0; border: 0; background: rgba(43,36,32,.35); z-index: 29; cursor: pointer; }
+}
+/* celular: uma tela por vez */
+@media (max-width: 760px) {
+  .app, .app.com-dados { grid-template-columns: minmax(0, 1fr); }
+  .app.tela-conversa .lista { display: none; }
+  .app.tela-lista .mesa { display: none; }
+  body.tela-conversa > .sv-nav { display: none; }
+  .cab { padding: 6px 8px 6px 4px; gap: 4px; }
+  .cab .volta { display: block; }
+  .cab .salvo { display: none; }
+  .so-pc { display: none !important; }
+  .so-cel { display: inline-flex !important; }
+  .chat { padding: 14px 10px 18px; }
+  .msg { width: 94%; }
+  .pe { padding: 8px 10px 10px; }
+  .pe .principal { flex: 1 1 100%; }
+  .pe .botoes > .btn-l { flex: 1 1 0; }
+  .comeco { padding: 16px; }
+  .app.com-dados .dados { width: 100vw; }
+  .duo { grid-template-columns: 1fr; gap: 0; }
+}
+</style>
+</head>
+<body>
+<nav class="sv-nav">
+  <a class="sv-nav-brand" href="entrada.html"><img src="logo.png" alt="Atelier Tiago Spielvogel"></a>
+  <div class="sv-nav-links">
+    <a href="index.html">Painel de Encomendas</a>
+    <a href="tabela-precos.html">Tabela de Preços</a>
+    <a href="leads.html">Leads</a>
+    <a href="simulador.html" class="ativo">Simulador</a>
+    <a href="proposta/">Propostas</a>
+    <a href="termo.html">Termo e etiqueta</a>
+  </div>
+</nav>
+
+<div class="app tela-conversa" id="app">
+  <aside class="lista" aria-label="Conversas">
+    <div class="lista-topo">
+      <label class="busca"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#6B5D52" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-4-4"></path></svg><span class="sr">Buscar conversa</span><input type="search" id="busca" placeholder="Buscar por nome ou número" autocomplete="off"></label>
+      <div class="abas" id="abas">
+        <button type="button" id="abaAbertas" aria-pressed="true">Em andamento</button>
+        <button type="button" id="abaFechadas" aria-pressed="false">Fechadas</button>
+      </div>
+      <p class="lista-titulo" id="listaTitulo">Conversas em andamento</p>
+    </div>
+    <div class="itens" id="itens"></div>
+    <div class="lista-pe"><button class="nova" type="button" id="nova">+ Nova conversa</button></div>
+  </aside>
+
+  <section class="mesa" id="mesa">
+    <div class="cab">
+      <button class="volta" type="button" id="volta" aria-label="Voltar para as conversas">‹</button>
+      <div class="quem"><b id="cabNome"></b><span id="cabSub"></span></div>
+      <span class="salvo" id="salvo" role="status"></span>
+      <button class="btn-l" type="button" id="abreDados" aria-expanded="false">Dados</button>
+      <button class="btn-l" type="button" id="fecharConv">Fechar<span class="so-pc">&nbsp;conversa</span></button>
+      <button class="btn-l reabrir" type="button" id="reabrirConv" hidden>Reabrir</button>
+    </div>
+    <p class="faixa" id="faixa" hidden>Conversa fechada. Ela continua guardada e volta para Em andamento quando você reabrir.</p>
+    <div class="chat" id="chat" aria-live="polite"></div>
+    <div class="pe" id="pe"></div>
+    <button class="veu" type="button" id="veu" aria-label="Fechar painel" hidden></button>
+    <div class="folha" id="folha" role="dialog" aria-labelledby="folhaTitulo" hidden>
+      <div class="folha-cab"><b id="folhaTitulo"></b><button class="x" type="button" id="fechaFolha" aria-label="Fechar">×</button></div>
+      <div class="folha-in" id="folhaIn"></div>
+    </div>
+  </section>
+
+  <button class="fundo-dados" type="button" id="fundoDados" aria-label="Fechar os dados"></button>
+  <aside class="dados" id="dados" aria-label="Dados da conversa">
+    <div class="dados-cab"><b>Dados da conversa</b><button class="x" type="button" id="fechaDados" aria-label="Fechar os dados">×</button></div>
+    <div class="bloco">
+      <p class="rotulo">Como o cliente chegou</p>
+      <div class="perfis" id="perfis"></div>
+    </div>
+    <div class="bloco" id="dadosForm"></div>
+    <div class="bloco">
+      <p class="rotulo">Lembretes</p>
+      <ul class="lembretes">
+        <li>Uma pergunta por mensagem.</li>
+        <li>Pedras sempre nesta ordem: diamante natural, lab grown, moissanite.</li>
+        <li>Valor só aparece no caminho de "quanto custa", nunca no início.</li>
+        <li>Prazo com menos de 10 dias: confirmar com o Tiago antes de prometer.</li>
+        <li>Follow-ups ficam no CRM (Leads).</li>
+      </ul>
+    </div>
+  </aside>
+</div>
+
+<div class="aviso-topo" id="avisoTopo" role="status" hidden></div>
+
+<script>
+{
+/* ===== AJUSTES (pode editar aqui) ===== */
+const AJUSTES = {
+  site: 'ateliertiagospielvogel.com',
+  /* endereço do arquivo ia.php na Hostinger. Vazio = o botão copia o pedido pronto para colar no Claude. */
+  iaUrl: '',
+  /* valores de partida, usados só se a tabela do banco não carregar */
+  piso10k: 1690
+};
+const BASE_SITE = "Garantia e cuidados · Atelier Tiago Spielvogel\nAtendimento\nGarantia e cuidados\nCada joia do atelier é criada para acompanhar você por toda a vida, e o nosso cuidado continua muito depois da entrega.\nFicou alguma dúvida? Veja as \nperguntas frequentes\n ou fale com a gente pelo \nWhatsApp\n.\nSuporte para toda a vida\nToda joia do atelier tem suporte vitalício: limpeza, polimento e revisão das garras são sempre gratuitos.\nRecomendamos uma manutenção preventiva pelo menos uma vez ao ano. Ela mantém as garras firmes, preserva o brilho e protege a pedra no uso de todos os dias.\nGarantia\nA garantia legal, prevista no Código de Defesa do Consumidor, é de 90 dias a partir do recebimento e cobre defeitos de fabricação e do material.\nAlém dela, o atelier acompanha a sua joia muito depois desse prazo. Não estão cobertos danos causados por queda, impacto, contato com produtos químicos ou reparos feitos por outros profissionais.\nReposição de pedras\nSe uma pedra se soltar no primeiro mês após o recebimento, fazemos a reposição sem custo.\nDepois desse período, a garantia continua sob análise técnica, sem prazo fixo. Se as garras estiverem intactas e não houver sinal de mau uso, a reposição também é feita sem custo. Nos demais casos, preparamos um orçamento para você.\nAjuste de tamanho\nO primeiro ajuste de tamanho é gratuito durante um ano após o recebimento.\nE se o seu anel de noivado mudar de dedo por causa do casamento, o ajuste também é gratuito, mesmo depois desse prazo, quando as alianças forem feitas no atelier. Acompanhamos vocês do pedido até depois do sim.\nAjustes em meias alianças e alianças inteiras dependem do modelo e são avaliados caso a caso. Ainda não sabe o seu tamanho? Veja \ncomo medir o seu anel\n.\nOuro branco\nO ouro branco recebe um banho de ródio, que realça o brilho e deixa a joia mais clara. Com o uso, é natural que esse banho se desgaste, principalmente em anéis e alianças. Fazemos a reaplicação do ródio sob orçamento.\nComo enviar a sua joia para manutenção\nFale com a gente pelo WhatsApp.\nOrientamos como embalar e enviar a joia com segurança.\nO envio até o atelier fica por sua conta, e a devolução da joia até você fica por nossa conta, com rastreio e seguro.\nCuidados no dia a dia\nLimpe com uma flanela macia e seca, sem produtos químicos. Guarde cada joia separada, para que uma não risque a outra. Tenha cuidado redobrado em esportes, piscina e mar.\nPerguntas frequentes\nSaiba tudo sobre o atelier\nO atelier tem espaço físico?\nSim. Recebemos você com hora marcada no atelier, em Xaxim, Santa Catarina. Atendemos também todo o Brasil pelo WhatsApp, sempre com pessoas de verdade, que acompanham o seu projeto do início ao fim.\nQual é o prazo de produção?\nCada joia é feita sob medida, e o prazo varia de acordo com o modelo, a partir de 15 dias.\nÉ possível produzir com um prazo menor?\nSim. Conforme a agenda do atelier, conseguimos atender prazos especiais. Fale com a gente para conferirmos a disponibilidade para a sua data.\nO frete é cobrado?\nNão. O frete é por nossa conta, para todo o Brasil.\nO envio é seguro?\nSim. Toda joia segue com rastreio e seguro, e a responsabilidade é nossa até a joia chegar às suas mãos.\nA joia vem em embalagem de presente?\nSim. Toda joia vai na embalagem exclusiva do atelier, com o certificado de garantia e de autenticidade do ouro e um perfume especial que completa a experiência.\nDiamantes naturais acima de 30 pontos, lab grown a partir de 1 quilate e moissanites a partir de 3 mm acompanham também o certificado da pedra: GIA, IGI ou GRA.\nE você recebe um cashback de 15% para usar nas próximas compras durante um ano.\nAs joias são de ouro maciço?\nSim. O atelier trabalha somente com ouro maciço, nunca banhado, em 18K ou 10K, nas tonalidades amarela, branca ou rosé.\nPosso usar o meu próprio ouro na joia?\nSim. Trabalhamos de duas formas:\nAvaliação e cashback.\n Quando o seu ouro chega ao atelier, fazemos os testes, conferimos o peso e compramos o metal. O valor dele vira um cashback, usado no investimento da sua joia. A joia é feita com o ouro do atelier e acompanha o certificado de autenticidade e a garantia vitalícia do ouro.\nOuro por ouro.\n Usamos exatamente a quantidade de metal que você nos envia, nem mais nem menos. Como a joia é feita com o seu metal, ela não acompanha o certificado de autenticidade nem a garantia do teor do ouro.\nFale com a gente pelo \nWhatsApp\n para escolher a forma ideal para o seu projeto.\nComo sei o tamanho do meu anel?\nPreparamos um guia com duas formas simples de medir em casa: \ncomo medir o seu anel\n. E o primeiro ajuste de tamanho é gratuito durante um ano.\nNão encontrou a sua pergunta? \nFale com a gente pelo WhatsApp\n.\n\nCertificados das pedras · Atelier Tiago Spielvogel\nAtendimento\nCertificados das pedras\nO certificado é o documento que comprova o que a sua pedra é. Ele é emitido por um laboratório independente, que analisa a pedra e registra as características dela: o tipo, o tamanho, a cor e a pureza.\nAssim, você sabe exatamente o que está recebendo, e a pedra tem um registro para toda a vida.\nGIA\nDiamante natural acima de 30 pontos\nO Gemological Institute of America é o laboratório mais respeitado do mundo para diamantes. Foi o GIA que criou os 4Cs, a escala usada até hoje para classificar a qualidade de um diamante.\nIGI\nLab grown a partir de 1 quilate\nO International Gemological Institute é referência na certificação de diamantes criados em laboratório, com a mesma análise dos 4Cs usada nos diamantes naturais.\nGRA\nMoissanite a partir de 3 mm\nO certificado GRA comprova que a pedra é uma moissanite e registra o tamanho, a cor e a pureza dela. Cada certificado tem um número único e um QR Code para consulta.\nPasso a passo\nComo conferir o certificado\nEncontre o número do certificado.\n Ele aparece em destaque no documento que acompanha a sua joia.\nAbra a consulta do laboratório.\n No certificado GRA, basta apontar a câmera do celular para o QR Code. Nos certificados GIA e IGI, a consulta é feita pelo número, no site do laboratório.\nConfira os dados.\n As informações da consulta devem ser as mesmas do documento: tipo de pedra, tamanho, cor e pureza.\nAlém do certificado da pedra, toda joia do atelier acompanha o certificado de autenticidade do ouro e de garantia.\nQuer entender o certificado da sua pedra? \nFale com a gente pelo WhatsApp\n.\n\nComo medir o seu anel · Atelier Tiago Spielvogel\nAtendimento\nComo medir o seu anel\nNo Brasil, o tamanho do anel é chamado de aro. Você pode descobrir o seu em casa, de duas formas simples. Se quiser, também conferimos a medida com você antes de a joia ser feita.\n1\nCom um anel que você já usa\nEscolha um anel que fique confortável no dedo em que a nova joia será usada.\nColoque o anel sobre uma régua e meça o diâmetro de dentro, de uma borda interna à outra, sem contar o metal.\nProcure a medida na coluna de diâmetro da tabela abaixo.\n2\nCom um barbante ou uma tira de papel\nDê uma volta no dedo com o barbante, na base do dedo, sem apertar.\nMarque com uma caneta o ponto em que o barbante se encontra.\nEstique o barbante sobre uma régua e meça até a marca, em milímetros.\nProcure a medida na coluna de circunferência da tabela abaixo.\nTabela de aros\nPadrão brasileiro de numeração de anéis.\nMeça no fim do dia, quando os dedos estão um pouco mais inchados.\nEvite medir com os dedos frios, porque eles ficam mais finos.\nMeça duas ou três vezes para confirmar.\nSe ficar entre dois tamanhos, escolha o maior.\nO anel precisa passar pela junta do dedo, então confira se ele entra e sai sem forçar.\nO primeiro ajuste de tamanho é gratuito durante um ano. \nPrecisa de ajuda para medir?\nAro\nCircunferência\nDiâmetro\n10\n47 mm\n15 mm\n11\n48 mm\n15,25 mm\n12\n49,5 mm\n15,7 mm\n13\n51 mm\n16,2 mm\n14\n52 mm\n16,5 mm\n15\n53 mm\n16,75 mm\n16\n54 mm\n17,15 mm\n17\n55 mm\n17,5 mm\n18\n56 mm\n17,75 mm\n19\n57 mm\n18,1 mm\n20\n58 mm\n18,4 mm\n21\n59,4 mm\n18,95 mm\n22\n61 mm\n19,4 mm\n23\n61,6 mm\n19,6 mm\n24\n63 mm\n20 mm\n25\n64 mm\n20,35 mm\n26\n65 mm\n20,65 mm\n27\n66 mm\n21 mm\n28\n67 mm\n21,3 mm\n29\n68 mm\n21,65 mm\n30\n69 mm\n21,9 mm";
+
+/* ===== dados fixos ===== */
+const MODELOS = (window.SV_MODELOS || []).filter(m => !m.alianca);
+const CATALOGO = window.SV_CATALOGO || [];
+const ORDEM = ['natural', 'lab', 'moissanite'];
+const PEDRA = { natural: 'diamante natural', lab: 'diamante lab grown', moissanite: 'moissanite' };
+const PEDRA_CURTA = { natural: 'diamante natural', lab: 'lab grown', moissanite: 'moissanite' };
+const JOIAS = ['Anel de noivado', 'Alianças', 'Anel de formatura', 'Anel', 'Outra joia'];
+const OCASIOES_Q = ['Pedido de noivado', 'Casamento', 'Bodas', 'Presente', 'Celebração pessoal', 'Uso no dia a dia', 'Outra'];
+const OCASIOES = ['Pedido de noivado', 'Casamento', 'Bodas', 'Formatura', 'Presente', 'Celebração pessoal', 'Uso no dia a dia', 'Outra'];
+const PRAZOS = ['15 a 20 dias', '21 a 30 dias', '31 a 45 dias', '46 a 60 dias'];
+const INVEST = [['Menos de R$ 1.690', 1689], ['De R$ 1.690 a R$ 3.000', 3000], ['R$ 3.001 a R$ 5.000', 5000], ['R$ 5.001 a R$ 8.000', 8000], ['R$ 8.001 a R$ 12.000', 12000], ['R$ 12.001 a R$ 20.000', 20000], ['Mais de R$ 20.000', 1e9]];
+const INVEST_AL = [['Até R$ 3.500', 3500], ['R$ 3.501 a R$ 5.000', 5000], ['R$ 5.001 a R$ 10.000', 10000], ['R$ 10.001 a R$ 15.000', 15000], ['R$ 15.001 a R$ 20.000', 20000], ['Mais de R$ 20.000', 1e9]];
+const PERFIS = [
+  { id: 'site', nome: 'Site com modelo escolhido', sub: 'Chegou com modelo, pedra e ouro' },
+  { id: 'anuncio', nome: 'Anúncio', sub: '"Gostaria de mais informações"' },
+  { id: 'quest', nome: 'Questionário sem modelo', sub: 'Ocasião, prazo e investimento preenchidos' },
+  { id: 'landing', nome: 'Landing page', sub: 'Chegou pela página de campanha' },
+  { id: 'oi', nome: 'Só "oi"', sub: 'Mandou só um oi' },
+  { id: 'valor', nome: 'Quanto custa?', sub: 'Pediu o valor de um modelo' },
+  { id: 'valorSem', nome: 'Valor sem modelo', sub: 'Pediu valor sem dizer o anel' },
+  { id: 'tres', nome: 'Valor das três pedras', sub: 'Quer o valor com cada pedra' },
+  { id: 'varios', nome: 'Dois modelos ou mais', sub: 'Mandou mais de um anel' },
+  { id: 'catalogo', nome: 'Quer ver outros modelos', sub: 'Pediu o catálogo' },
+  { id: 'prata', nome: 'Prata', sub: 'Perguntou se fazem em prata' },
+  { id: 'workshop', nome: 'Workshop de Casais', sub: 'Quer fazer as alianças no atelier' },
+  { id: 'zero', nome: 'Projeto do zero', sub: 'Quer criar uma joia nova' }
+];
+
+/* ===== utilidades ===== */
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const ler = k => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
+const guardar = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* sem armazenamento: vale só até fechar a página */ } };
+const uid = () => Math.random().toString(36).slice(2, 9);
+const reais = v => 'R$ ' + Number(v).toLocaleString('pt-BR', { maximumFractionDigits: 0 });
+const lista = a => a.length < 2 ? (a[0] || '') : a.slice(0, -1).join(', ') + ' e ' + a[a.length - 1];
+const mod = id => MODELOS.find(m => m.id === id) || (window.SV_MODELOS || []).find(m => m.id === id);
+const anel = id => 'Anel ' + (mod(id) ? mod(id).nome : id);
+const W = t => '*Lohana Zanetti:*\n' + t;
+const lerNum = s => { s = String(s || '').replace(/[R$\s]/g, ''); if (s.includes(',')) s = s.replace(/\./g, '').replace(',', '.'); else s = s.replace(/\.(?=\d{3}\b)/g, ''); const v = parseFloat(s); return isFinite(v) ? v : 0; };
+
+/* ===== valores (mesma tabela do gerador de proposta) ===== */
+let VALORES = (ler('proposta-valores-v1') || []).filter(r => r && r.v);
+let valoresOk = VALORES.length > 0;
+function linhas(m) {
+  const base = CATALOGO.filter(c => c.m === m).map(c => ({ ...c }));
+  VALORES.filter(v => v.m === m).forEach(v => {
+    const i = base.findIndex(c => c.p === v.p && c.k === v.k && c.t === v.t && !c.v);
+    if (i >= 0) base[i].v = Number(v.v) || 0; else base.push({ ...v, v: Number(v.v) || 0 });
+  });
+  return base.filter(r => ORDEM.includes(r.p));
+}
+const pedrasDe = m => ORDEM.filter(p => linhas(m).some(r => r.p === p));
+const comValor = m => linhas(m).filter(r => r.v > 0);
+const minimo = (m, filtro) => { const r = comValor(m).filter(filtro || (() => true)).sort((a, b) => a.v - b.v)[0]; return r || null; };
+const piso10 = () => { const v = MODELOS.map(m => minimo(m.id, r => r.k === '10K')).filter(Boolean).map(r => r.v); return v.length ? Math.min(...v) : AJUSTES.piso10k; };
+function cabeNo(max) {
+  return MODELOS.map(m => ({ m, r: minimo(m.id) })).filter(x => x.r && x.r.v <= max).sort((a, b) => a.r.v - b.r.v);
+}
+
+
+/* ===== conversas =====
+   Todas as conversas ficam guardadas: no navegador e no banco do atelier (coleção simulador_conversas),
+   com ou sem lead no CRM. "Fechar" só tira da lista de Em andamento; a busca acha as fechadas também. */
+const CHAVE = 'sv-simulador-v3', CHAVE_ANTIGA = 'sv-simulador-v2';
+const novaConversa = () => ({ id: uid(), d: { entrada: '', nome: '', gen: 'm', para: 'ela', saud: 'auto', fmt: 'msg', modelo: 'sechs', ouro: 'branco', k: '18K', pedra: 'lab', joia: 'Anel de noivado', ocasiao: 'Pedido de noivado', prazo: '21 a 30 dias', invest: 3, transicao: true, questOk: false, ocasiaoQ: 'Pedido de noivado', dataJoiaQ: '' }, rot: 2, h: [], extras: [], telefone: '', fechada: false, criadaEm: new Date().toISOString() });
+const soDigitos = s => String(s || '').replace(/\D/g, '');
+/* número guardado sempre com 55 na frente quando tem DDD (10 ou 11 dígitos) */
+const normTel = s => { const d = soDigitos(s); return (d.length === 10 || d.length === 11) ? '55' + d : d; };
+const vaziaConv = x => !x.d.entrada && !String(x.d.nome || '').trim() && !x.leadId && !soDigitos(x.telefone) && !(x.extras || []).length && !x.fech && !(x.h || []).length;
+
+let estado = ler(CHAVE);
+if (!estado || !Array.isArray(estado.convs)) {
+  /* primeira vez no simulador novo: traz as conversas que estavam só neste navegador */
+  const velho = ler(CHAVE_ANTIGA);
+  estado = { cur: '', aba: 'abertas', convs: [], ocultasV2: [] };
+  if (velho && Array.isArray(velho.convs)) {
+    estado.convs = velho.convs.filter(c => c && c.id && c.d && !vaziaConv(c)).map(c => ({ ...c, telefone: normTel(c.telefone), fechada: false, atualizadoEm: c.atualizadoEm || new Date().toISOString() }));
+    estado.ocultasV2 = Array.isArray(velho.ocultas) ? velho.ocultas : [];
+    const v = velho.convs[velho.cur];
+    estado.cur = v && estado.convs.some(c => c.id === v.id) ? v.id : '';
+  }
+}
+estado.convs = estado.convs.filter(c => c && c.id && c.d);
+if (!estado.convs.some(c => c.id === estado.cur)) {
+  const aberta = ordenadas().find(c => !c.fechada);
+  if (aberta) estado.cur = aberta.id;
+  else { const c = novaConversa(); estado.convs.push(c); estado.cur = c.id; }
+}
+function ordenadas() { return [...estado.convs].sort((a, b) => String(b.atualizadoEm || b.criadaEm || '').localeCompare(String(a.atualizadoEm || a.criadaEm || ''))); }
+const conv = () => estado.convs.find(c => c.id === estado.cur) || estado.convs[0];
+const guardarLocal = () => guardar(CHAVE, estado);
+const salvar = (c) => { c = c || conv(); if (c) c.atualizadoEm = new Date().toISOString(); guardarLocal(); agendarSync(c); };
+
+/* ===== ligação com o CRM (leads_crm) e histórico no banco (simulador_conversas) ===== */
+let LEADS = [], colConv = null, bancoPronto = false, leadDaUrl = new URLSearchParams(location.search).get('lead');
+const hojeISO = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+const somarDiasISO = (iso, n) => { const [a, m, d] = iso.split('-').map(Number); const t = new Date(a, m - 1, d + n); return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`; };
+const dataBR = iso => { if (!iso) return ''; const [a, m, d] = iso.split('-'); return `${d}/${m}`; };
+const telBonito = d => { d = String(d || '').replace(/\D/g, ''); if (!d) return ''; const x = d.startsWith('55') ? d.slice(2) : d; return x.length >= 10 ? `(${x.slice(0, 2)}) ${x.slice(2, x.length - 4)}-${x.slice(-4)}` : d; };
+const rotuloLead = l => [l.nome || 'Sem nome', telBonito(l.telefone)].filter(Boolean).join(' · ');
+const leadDe = c => c.leadId ? LEADS.find(l => l.id === c.leadId) : null;
+/* mesmo número, com ou sem DDD e com ou sem 55 */
+function mesmoTel(a, b) {
+  a = soDigitos(a); b = soDigitos(b);
+  if (a.length < 8 || b.length < 8) return false;
+  const tira = x => x.startsWith('55') && x.length >= 12 ? x.slice(2) : x;
+  a = tira(a); b = tira(b);
+  return a === b || (a.length >= 10 && b.length >= 10 ? false : a.slice(-8) === b.slice(-8));
+}
+const convComTel = (tel, menos) => estado.convs.find(c => c.id !== menos && mesmoTel(c.telefone, tel));
+const leadComTel = tel => LEADS.find(l => mesmoTel(l.telefone, tel));
+
+function blocoLead(c) {
+  const l = leadDe(c);
+  if (c.leadId) {
+    return `${campo('Lead no CRM', `<input type="text" value="${esc(l ? rotuloLead(l) : (c.d.nome || 'Lead do CRM'))}" disabled>`)}
+      <p class="lead-ok">Ligada ao CRM pelo lead. <a href="leads.html" target="_blank" rel="noopener">Ver no CRM</a> · <button type="button" id="desligarLead" class="link" style="padding:0;font-size:13px;color:inherit">desligar</button></p>`;
+  }
+  return `${campo('Ligar a um lead do CRM (nome ou telefone)', `<input type="text" id="f-lead" list="lista-leads" placeholder="Comece a digitar o nome" autocomplete="off">`)}
+    <datalist id="lista-leads">${LEADS.map(x => `<option value="${esc(rotuloLead(x))}">`).join('')}</datalist>
+    <p class="lead-livre">A conversa já fica guardada mesmo sem lead. Ainda não está no CRM? Preencha o nome e o número e <button type="button" id="criarLead" class="link" style="padding:0;font-size:13px">crie o lead</button>.</p>`;
+}
+function ligarLead(c, l) {
+  c.leadId = l.id;
+  if (l.telefone) c.telefone = normTel(l.telefone);
+  if (!String(c.d.nome || '').trim()) c.d.nome = l.nome || '';
+}
+const etapaInicial = d => d.entrada === 'quest' || d.entrada === 'site' ? 'entendimento' : 'qualificacao';
+function criarLead(c) {
+  const nome = String(c.d.nome || '').trim(), telefone = normTel(c.telefone);
+  if (!nome) { const f = $('f-nome'); if (f) f.focus(); avisar('Preencha o nome do cliente primeiro.'); return; }
+  if (!bancoPronto) { avisar('Ainda conectando ao banco. Tente de novo em alguns segundos.'); return; }
+  const existe = telefone && leadComTel(telefone);
+  if (existe) { ligarLead(c, existe); salvar(c); tudoDeNovo(false); avisar('Esse número já era um lead. Liguei a conversa a ele.'); return; }
+  const id = 'lead-' + Date.now() + '-' + Math.floor(Math.random() * 1000);
+  const origem = c.d.entrada === 'quest' ? { origemCat: 'site', origemDet: 'Questionário preenchido', origem: 'Site · Questionário preenchido' }
+    : c.d.entrada === 'site' ? { origemCat: 'site', origemDet: 'Página de um modelo', origemModelo: (mod(c.d.modelo) || {}).nome || '', origem: 'Site · Página de um modelo' + ((mod(c.d.modelo) || {}).nome ? ': ' + mod(c.d.modelo).nome : '') }
+    : {};
+  const lead = { id, nome, telefone, dataEntrada: hojeISO(), etapa: etapaInicial(c.d), followUp: 0, followUps: [], contexto: '', retornoCombinado: '', atendimento: 'lohana', escalaFU: 8, observacoes: 'Criado pelo simulador.', ...origem };
+  if (['site', 'anuncio', 'valor', 'tres'].includes(c.d.entrada) && mod(c.d.modelo)) lead.modelo = mod(c.d.modelo).nome;
+  firebase.firestore().collection('leads_crm').doc(id).set(lead).then(() => {
+    LEADS.push({ id, nome, telefone }); ligarLead(c, { id, nome, telefone }); salvar(c); tudoDeNovo(false); avisar('Lead criado no CRM.');
+  }).catch(e => avisar('Não consegui criar o lead: ' + e.message));
+}
+
+/* guarda no banco: cada conversa no seu próprio documento, com o número para a busca */
+const syncTimers = {};
+let pendentes = 0, falhou = false;
+function docDe(c) {
+  const u = window.firebase && firebase.auth ? firebase.auth().currentUser : null;
+  return { leadId: c.leadId || '', telefone: soDigitos(c.telefone), nome: c.d.nome || '', fechada: !!c.fechada, conv: JSON.stringify(c), atualizadoEm: c.atualizadoEm || new Date().toISOString(), por: u ? u.email : '' };
+}
+function gravar(c) {
+  if (!colConv || !c || vaziaConv(c)) return Promise.resolve();
+  pendentes++; mostrarSalvo();
+  return colConv.doc(c.id).set(docDe(c))
+    .then(() => { falhou = false; })
+    .catch(e => { console.error('Conversa:', e); falhou = true; })
+    .finally(() => { pendentes--; mostrarSalvo(); });
+}
+function agendarSync(c) {
+  if (!c) return;
+  if (!colConv) { mostrarSalvo(); return; }
+  clearTimeout(syncTimers[c.id]);
+  syncTimers[c.id] = setTimeout(() => { delete syncTimers[c.id]; if (estado.convs.includes(c)) gravar(c); }, 600);
+}
+function gravarTudoQueFalta() {
+  Object.keys(syncTimers).forEach(id => { clearTimeout(syncTimers[id]); delete syncTimers[id]; const c = estado.convs.find(x => x.id === id); if (c) gravar(c); });
+}
+addEventListener('pagehide', gravarTudoQueFalta);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') gravarTudoQueFalta(); });
+
+/* traz as conversas salvas no banco (de outro aparelho, ou depois de limpar o navegador) */
+function receberConversas(snap) {
+  const primeira = !colConvCarregou;
+  colConvCarregou = true;
+  let mudou = false;
+  snap.docs.forEach(doc => {
+    let r; try { r = JSON.parse(doc.data().conv); } catch (e) { return; }
+    if (!r || !r.id || !r.d) return;
+    if (r.fechada === undefined) r.fechada = (estado.ocultasV2 || []).includes(r.id); /* fechadas no simulador antigo */
+    if (r.telefone) r.telefone = normTel(r.telefone);
+    const i = estado.convs.findIndex(x => x.id === r.id);
+    if (i < 0) { estado.convs.push(r); mudou = true; }
+    else if (String(r.atualizadoEm || '') > String(estado.convs[i].atualizadoEm || '')) { estado.convs[i] = r; mudou = true; }
+  });
+  /* uma conversa vazia sobrando some quando chegam as do banco */
+  const cur = conv();
+  if (primeira && mudou && cur && vaziaConv(cur) && estado.convs.length > 1 && !leadDaUrl) {
+    estado.convs = estado.convs.filter(x => x.id !== cur.id);
+    const aberta = ordenadas().find(c => !c.fechada);
+    estado.cur = aberta ? aberta.id : '';
+    if (!estado.cur) { const c = novaConversa(); estado.convs.push(c); estado.cur = c.id; }
+  }
+  /* na primeira carga, o que só estava neste navegador (ou está mais novo aqui) sobe para o banco */
+  if (primeira) {
+    const noBanco = {};
+    snap.docs.forEach(doc => { noBanco[doc.id] = String(doc.data().atualizadoEm || ''); });
+    estado.convs.forEach(c => { if (!vaziaConv(c) && (!(c.id in noBanco) || String(c.atualizadoEm || '') > noBanco[c.id])) gravar(c); });
+  }
+  abrirLeadDaUrl();
+  sincronizarPagamentos();
+  if (mudou) { guardarLocal(); tudoDeNovo(false); }
+}
+/* simulador.html?lead=ID (botão "Simulador" do CRM): abre a conversa daquele lead, ou começa uma nova ligada a ele */
+let urlTratada = false, colConvCarregou = false;
+function abrirLeadDaUrl() {
+  if (urlTratada || !leadDaUrl || !LEADS.length || !colConvCarregou) return;
+  urlTratada = true;
+  const l = LEADS.find(x => x.id === leadDaUrl); if (!l) return;
+  let c = ordenadas().find(x => x.leadId === l.id) || (l.telefone && ordenadas().find(x => !x.leadId && mesmoTel(x.telefone, l.telefone)));
+  if (!c) {
+    c = vaziaConv(conv()) ? conv() : novaConversa();
+    if (!estado.convs.includes(c)) estado.convs.push(c);
+  }
+  if (!c.leadId) ligarLead(c, l);
+  c.fechada = false;
+  estado.cur = c.id; telaConversa(); salvar(c); tudoDeNovo(false);
+}
+/* pagamento confirmado no CRM: a conversa ligada a esse lead também fecha o roteiro aqui, sem precisar marcar de novo */
+function sincronizarPagamentos() {
+  if (!LEADS.length || !colConv) return;
+  let mudou = false;
+  estado.convs.forEach(c => {
+    if (!c.leadId || c.semSyncPago) return;
+    const l = LEADS.find(x => x.id === c.leadId);
+    if (!l || !(l.pagamentoEm || ['em_producao', 'finalizadas'].includes(l.etapa))) return;
+    if ((c.fech || []).some(p => p.k === 'pago')) return;
+    c.fech = c.fech || [];
+    c.fech.push({ k: 'pago', em: l.pagamentoEm || hojeISO(), crm: true, enc: l.encomendaId ? 'pelo_crm' : '' });
+    c.atualizadoEm = new Date().toISOString();
+    gravar(c);
+    mudou = true;
+  });
+  if (mudou) { guardarLocal(); tudoDeNovo(false); }
+}
+/* muda a etapa do lead no CRM do mesmo jeito que o CRM faz (o histórico de follow-ups vai para o arquivo) */
+function moverEtapaLead(leadId, etapa, extra) {
+  if (!leadId || !window.firebase || !firebase.firestore) return;
+  const ref = firebase.firestore().collection('leads_crm').doc(leadId);
+  ref.get().then(doc => {
+    if (!doc.exists) return;
+    const l = doc.data();
+    const ordem = ['qualificacao', 'entendimento', 'inspiracoes', 'desenho_3d', 'cotacao_enviada', 'venda_semi', 'em_producao', 'finalizadas'];
+    if (ordem.indexOf(l.etapa) >= ordem.indexOf(etapa)) { if (extra) ref.set(extra, { merge: true }); return; }
+    const arquivo = (l.followUps || []).length ? [...(l.followUpsArquivo || []), { etapa: l.etapa, motivo: 'mudou de etapa', arquivadoEm: hojeISO(), itens: l.followUps }] : (l.followUpsArquivo || []);
+    return ref.set({ etapa, followUps: [], followUp: 0, contexto: '', followUpsArquivo: arquivo, escalaFU: 8, ...(extra || {}) }, { merge: true });
+  }).catch(e => console.error('Etapa do lead:', e));
+}
+
+/* ===== fechamento (pode ser aberto a qualquer momento da conversa) ===== */
+const nomeModeloConv = c => {
+  const l = leadDe(c);
+  if (l && l.modelo) return /^(anel|aliança|alianças|projeto)/i.test(l.modelo) ? l.modelo : 'Anel ' + l.modelo;
+  if (['site', 'anuncio', 'valor', 'tres'].includes(c.d.entrada) && mod(c.d.modelo)) return anel(c.d.modelo);
+  return '';
+};
+const DADOS_TERMO = 'Nome completo:\nCPF:\nWhatsApp:\nE-mail:\nEndereço:\nComplemento:\nBairro:\nCidade:\nUF:\nCEP:\nTamanho do dedo:\nForma de pagamento escolhida:';
+const FECH = {
+  inicio: { q: 'O cliente decidiu fechar?', ops: () => [{ k: 'fechou', r: 'Cliente quer fechar (venda fechada)' }] },
+  dados: { q: 'O cliente mandou os dados?', ops: () => [{ k: 'dados', r: 'Mandou os dados e enviei o termo', data: true }] },
+  termo: { q: 'E o termo?', ops: () => [{ k: 'assinou', r: 'Cliente assinou o termo' }, { k: 'muda', r: 'Pediu uma mudança no termo', fica: true, x: true }, { k: 'texto', r: 'Apontou um erro no texto do termo', fica: true }] },
+  assinou: { q: 'O Tiago assinou e o link foi enviado?', ops: () => [{ k: 'link', r: 'Tiago assinou e enviamos o link', parcelas: true }] },
+  link: { q: 'O pagamento foi confirmado?', ops: () => [{ k: 'pago', r: 'Pagamento confirmado' }] },
+  fim: { q: '', ops: () => [] },
+};
+function msgsFechamento(c, k, x) {
+  const n = nomeC(c.d), mdl = nomeModeloConv(c);
+  const doModelo = mdl ? `do seu ${mdl}` : 'da sua joia';
+  if (k === 'fechou') return [
+    { t: 'msg', txt: W(`Que alegria, ${n}! Vou te passar os dados que preciso para preencher o termo.`) },
+    { t: 'msg', txt: DADOS_TERMO },
+    { t: 'msg', txt: W('Assim que você preencher, faço o termo e te envio para assinatura digital.\n\nO tamanho do dedo pode deixar "a definir", sem problemas!') },
+  ];
+  if (k === 'dados') return [{ t: 'msg', txt: W(`Nosso prazo é de 30 dias, ${n}, então a data de envio da sua joia fica para ${x ? dataBR(x) : '[data]'}.\n\nAcabei de te enviar o termo pelo WhatsApp mesmo, via Autentique. Confere tudo com calma e, se estiver certo, é só assinar.`) }];
+  if (k === 'muda') return [
+    { t: 'msg', txt: W(`Vou ajustar o termo para ${x || '[mudança]'}.`) },
+    { t: 'msg', txt: W(`Acabei de enviar novamente, ${n}. Bloqueei o anterior e deixei só este, já com ${x || '[mudança]'}. Quando conseguir conferir, me avisa?`) },
+  ];
+  if (k === 'texto') return [{ t: 'msg', txt: W(`Tem razão, ${n}. Estamos tão acostumados a falar assim que passou despercebido. Vou ajustar agora, um momento.`) }];
+  if (k === 'assinou') return [{ t: 'msg', txt: W('Maravilha! O Tiago vai assinar aqui também e, em seguida, já te enviamos o link de pagamento. Te aviso!') }];
+  if (k === 'link') return [{ t: 'msg', txt: W(`${n}, o Tiago já assinou e acabamos de te enviar o link de pagamento. Ele já chega em ${x || '[X]'}x, então é só colocar os dados do cartão.`) }];
+  if (k === 'pago') return [
+    { t: 'msg', txt: W(`${n}, recebemos o seu pagamento! Muito obrigada pela confiança no nosso trabalho, de verdade 🤍\n\nEu e o Tiago ficamos muito felizes de fazer parte desse momento com você.`) },
+    { t: 'msg', txt: W(`Agora o seu projeto já entrou aqui no atelier! Nesses primeiros dias, o Tiago separa a pedra e organiza todos os materiais ${doModelo}. Depois vem a confecção, com os ajustes finais do projeto, a fundição e os acabamentos.\n\nVou te mandando notícias ao longo do caminho, combinado? Se tiver qualquer dúvida nesse meio tempo, é só me chamar por aqui 😊`) },
+  ];
+  return [];
+}
+const PROXIMO = { fechou: 'dados', dados: 'termo', assinou: 'assinou', link: 'link', pago: 'fim' };
+const RESPOSTA = { fechou: 'Quero fechar!', dados: '(manda os dados preenchidos)', muda: 'Quero mudar uma coisa no termo.', texto: 'Tem um erro no texto do termo.', assinou: 'Já assinei!', link: '', pago: '(manda o comprovante)' };
+const FEITO = { fechou: 'Venda fechada', dados: 'Termo enviado', assinou: 'Termo assinado pelo cliente', link: 'Link de pagamento enviado', pago: 'Pagamento confirmado' };
+function rodarFechamento(c) {
+  const saida = [{ t: 'div', txt: 'Fechamento' }];
+  let etapa = 'inicio';
+  for (const p of c.fech) {
+    if (RESPOSTA[p.k]) saida.push({ t: 'cli', txt: RESPOSTA[p.k] });
+    saida.push(...msgsFechamento(c, p.k, p.x));
+    if (FEITO[p.k]) saida.push({ t: 'feito', txt: `✓ ${FEITO[p.k]}${p.crm ? ' no CRM' : ''} · ${dataBR(p.em)}` });
+    if (PROXIMO[p.k]) etapa = PROXIMO[p.k];
+  }
+  const no = FECH[etapa];
+  let pe = '';
+  if (etapa === 'fim') {
+    const pago = c.fech.find(p => p.k === 'pago') || {};
+    const enc = pago.enc === 'erro' ? ' Não consegui criar a encomenda no painel. Abra o lead no CRM e use "Criar encomenda no painel".'
+      : pago.enc === 'criando' ? ' Criando a encomenda no painel...' : pago.crm ? ' O pagamento foi marcado no CRM e a encomenda foi junto para o painel.' : pago.enc && window.svEncomenda ? ' ' + svEncomenda.aviso({ situacao: pago.enc }) : '';
+    pe = `<p class="q">Fechamento concluído</p><p class="dica" style="margin:0">${c.leadId ? 'O lead foi para "Fechado, em produção" no CRM.' + enc : 'Esta conversa não está ligada a um lead do CRM, então a encomenda não entrou sozinha no painel.'}</p>`;
+  } else {
+    pe = `<p class="q">${esc(no.q)}</p>`;
+    const ops = no.ops();
+    if (c.leadId && (etapa === 'dados' || etapa === 'termo')) pe += `<p class="dica" style="margin:0 0 10px"><a href="termo.html?lead=${encodeURIComponent(c.leadId)}" target="_blank" rel="noopener">Abrir o gerador de termo deste cliente ›</a></p>`;
+    if (ops.some(o => o.data)) pe += `<div class="linha" style="margin:0 0 10px"><label style="font-size:13px;color:var(--text-secondary)">Data de envio da joia</label><input type="date" id="fData" value="${somarDiasISO(hojeISO(), 30)}" style="max-width:180px"></div>`;
+    if (ops.some(o => o.parcelas)) pe += `<div class="linha" style="margin:0 0 10px"><label style="font-size:13px;color:var(--text-secondary)">Parcelas do link</label><input type="number" id="fParc" min="1" max="12" value="12" style="max-width:90px"></div>`;
+    if (ops.some(o => o.x)) pe += `<div class="linha" style="margin:0 0 10px"><label style="font-size:13px;color:var(--text-secondary)">Mudança pedida</label><input type="text" id="fMuda" placeholder="Ex.: ouro amarelo" style="max-width:260px"></div>`;
+    pe += `<div class="ops">${ops.map(o => `<button class="op${o.fica ? ' sec' : ''}" type="button" data-fk="${o.k}">${esc(o.r)}</button>`).join('')}</div>`;
+    if (!c.leadId) pe += '<p class="dica" style="margin:10px 0 0">Ligue a conversa a um lead do CRM (em Dados) para as etapas mudarem sozinhas lá.</p>';
+  }
+  return { saida, pe };
+}
+function avancarFechamento(c, k) {
+  const passo = { k, em: hojeISO() };
+  if (k === 'dados') passo.x = ($('fData') || {}).value || '';
+  if (k === 'link') passo.x = ($('fParc') || {}).value || '';
+  if (k === 'muda') passo.x = (($('fMuda') || {}).value || '').trim();
+  c.fech.push(passo);
+  if (k === 'fechou') moverEtapaLead(c.leadId, 'venda_semi', { vendaFechadaEm: passo.em });
+  if (k === 'dados' && passo.x) moverEtapaLead(c.leadId, 'venda_semi', { dataEnvio: passo.x });
+  if (k === 'pago') {
+    moverEtapaLead(c.leadId, 'em_producao', { pagamentoEm: passo.em });
+    if (c.leadId && window.svEncomenda) {
+      passo.enc = 'criando';
+      svEncomenda.criarDoLead(c.leadId, 'simulador').then(r => { passo.enc = r.situacao; salvar(c); if (conv() === c) desenhar(false); })
+        .catch(e => { console.error('Encomenda:', e); passo.enc = 'erro'; salvar(c); if (conv() === c) desenhar(false); });
+    }
+  }
+  salvar(c); desenhar(true);
+}
+
+
+/* ===== textos que mudam com os dados (roteiro novo: "Fechando o furo da cotação") ===== */
+function saudacao(d) {
+  if (d.saud !== 'auto') return d.saud;
+  const h = new Date().getHours();
+  return h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite';
+}
+const nomeC = S => (S.nome || '').trim().split(/\s+/)[0] || '[nome]';
+const vc = S => ({ o: S.gen === 'f' ? 'a' : 'o' });
+const dela = S => S.para === 'ele' ? 'dele' : 'dela';
+const ehSim = oc => oc === 'Pedido de noivado' || oc === 'Casamento';
+const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+const SEMANA = ['domingo', 'segunda-feira', 'terça-feira', 'quarta-feira', 'quinta-feira', 'sexta-feira', 'sábado'];
+const isoData = iso => { const [a, m, d] = String(iso).split('-').map(Number); return new Date(a, m - 1, d); };
+const dataExtenso = iso => { if (!iso) return ''; const t = isoData(iso); return `${t.getDate()} de ${MESES[t.getMonth()]}`; };
+const diaSemana = iso => SEMANA[isoData(iso).getDay()];
+const diasEntre = (a, b) => Math.round((isoData(b) - isoData(a)) / 864e5);
+const ehDomingo = iso => isoData(iso).getDay() === 0;
+
+function saudar(S) {
+  return { t: 'msg', txt: W(`${saudacao(S)}, ${nomeC(S)}! Que alegria falar com você, aqui é a Lohana.\n\nSeja muito bem-vind${vc(S).o} ao *Atelier Tiago Spielvogel* ✨`) };
+}
+function celebrar(S) {
+  return { t: 'msg', txt: W(`Que notícia linda, ${nomeC(S)}! Aqui no atelier ficamos muito felizes em participar de momentos tão especiais. Fazer parte de um dos "sins" mais importantes da vida de alguém é um privilégio para nós 🤍`) };
+}
+/* os anéis da conversa: os escolhidos na grade ou o modelo que veio com o cliente */
+const msDe = S => S.sel.length ? S.sel : (S.temModelo && mod(S.modelo) ? [S.modelo] : []);
+const nomeAnel = id => mod(id) ? mod(id).nome : id;
+function doQue(S) {
+  if (S.entrada === 'workshop') return 'das alianças';
+  const ms = msDe(S);
+  if (ms.length === 1) return 'do ' + anel(ms[0]);
+  if (ms.length > 1) return 'dos anéis ' + lista(ms.map(nomeAnel));
+  return 'do seu anel';
+}
+const seuAnel = S => { const ms = msDe(S); return ms.length === 1 ? 'seu ' + anel(ms[0]) : 'seu anel'; };
+function perguntaData(S) {
+  if (S.entrada === 'workshop') return { t: 'msg', txt: W(`${nomeC(S)}, aqui no atelier cada proposta é montada com muito cuidado, e o prazo é uma das partes mais importantes dela. Cada joia leva em média 30 dias de bancada, e é a data de vocês que organiza o lugar de vocês na agenda do Tiago.\n\nPara quando vocês precisam das alianças?`) };
+  return { t: 'msg', txt: W(`${nomeC(S)}, aqui no atelier cada proposta é montada com muito cuidado, e o prazo é uma das partes mais importantes dela. Cada joia leva em média 30 dias de bancada, e é a sua data que organiza o seu lugar na agenda do Tiago.\n\nPara quando você precisa do ${seuAnel(S)}?`) };
+}
+const perguntaOc = 'Esse anel é para alguma ocasião especial?';
+function perguntaModelos(S) {
+  const oc = S.ocasiao, noiv = S.para === 'ele' ? 'do seu futuro noivo' : 'da sua futura noiva';
+  if (S.joia === 'Anel de formatura' || oc === 'Formatura') return 'Qual desses você se imagina usando no dia da sua formatura?';
+  return ({
+    'Pedido de noivado': `Qual desses modelos você já consegue imaginar na mão ${noiv}?`,
+    'Casamento': 'Qual desses modelos você imagina no dedo de vocês, no dia do casamento?',
+    'Bodas': 'Qual deles combina mais com a história de vocês?',
+    'Presente': `Qual desses você consegue imaginar na mão ${dela(S)} quando abrir o presente?`,
+    'Celebração pessoal': 'Qual desses faz você se imaginar usando essa conquista no dedo?'
+  })[oc] || 'Qual deles você já se imagina usando todos os dias?';
+}
+/* uma frase de cada modelo escolhido */
+function fraseModelo(id) {
+  const m = mod(id); if (!m) return '';
+  if (id === 'sechs') return 'O nosso Anel Sechs é a joia mais emblemática do atelier.';
+  const h = (m.hist || '').trim();
+  if (/^Uma variação/.test(h)) return `O nosso ${anel(id)} é ${h.charAt(0).toLowerCase() + h.slice(1)}`;
+  if (m.quer) return `O nosso ${anel(id)} quer dizer "${m.quer}". ${h}`;
+  return h;
+}
+function msgEscolha(S) {
+  const ms = S.sel;
+  const abre = ms.length > 1 ? `Que escolhas lindas, ${nomeC(S)}!` : `Que escolha linda, ${nomeC(S)}!`;
+  return W(`${abre}\n\n${ms.map(fraseModelo).filter(Boolean).join('\n\n')}${S.ocSabida ? '' : '\n\n' + perguntaOc}`);
+}
+/* as pedras que os anéis escolhidos têm */
+const pedrasDaConversa = S => { const ms = msDe(S); return ORDEM.filter(p => ms.some(id => pedrasDe(id).includes(p))); };
+function explicarPedras(S) {
+  const ps = pedrasDaConversa(S);
+  const n = ps.length === 3 ? 'três' : 'duas';
+  const t = {
+    natural: '*Diamante natural:* formado na natureza ao longo de bilhões de anos. É o mais raro e tradicional, com o valor simbólico de algo único, e é a opção de maior investimento.',
+    lab: '*Diamante lab grown:* é diamante de verdade, com a mesma composição, dureza e brilho do natural, só que criado em laboratório. Visualmente é idêntico ao natural, com um investimento bem menor.',
+    moissanite: `*Moissanite:* é outra pedra, muito resistente para o uso diário e com um brilho ainda mais intenso, com reflexos coloridos quando bate a luz. É a opção mais acessível das ${n}.`
+  };
+  return W(`Vou te contar rapidinho sobre cada uma 😊\n\n${ps.map(p => t[p]).join('\n\n')}\n\nNão precisa ter certeza agora. Com essas ${n} em mente, qual delas você imagina para o seu pedido?`);
+}
+function msgAnuncioPedras(S) {
+  const ps = pedrasDe(S.modelo), outras = ps.filter(p => p !== S.pedra);
+  return W(`O do anúncio foi feito em ouro ${S.ouro} com ${PEDRA[S.pedra]}, ${outras.length ? `mas o Tiago também faz o ${nomeAnel(S.modelo)} com ${lista(outras.map(p => PEDRA[p]))}.` : 'e o Tiago também pode fazê-lo em outras tonalidades de ouro.'}\n\nA pedra influencia diretamente o investimento da joia, e a diferença entre uma e outra é relativamente grande.`);
+}
+function pedidoProposta(S) {
+  const ms = msDe(S);
+  const doM = ms.length === 1 ? 'do ' + anel(ms[0]) : ms.length ? 'dos anéis ' + lista(ms.map(nomeAnel)) : 'do seu anel';
+  let com = '';
+  const ps = S.pedras.length ? S.pedras : [];
+  if (ps.length === 1 && ms.every(id => pedrasDe(id).includes(ps[0]))) com = `${ms.length === 1 && S.k === '10K' ? ' em ouro 10K' : ''} com ${PEDRA[ps[0]]}`;
+  else if (ps.length > 1 && ms.length === 1) com = ` com as opções em ${lista(ps.map(p => PEDRA_CURTA[p]))}`;
+  else if (ms.length > 1) com = ' com as opções de pedra de cada um';
+  return { doM, com, ms, ps };
+}
+function falta(S) {
+  const { ms, ps } = pedidoProposta(S);
+  const sem = ps.length === 1 ? ms.filter(id => !pedrasDe(id).includes(ps[0])) : [];
+  return sem.length ? { t: 'nota', txt: `<b>Atenção:</b> ${lista(sem.map(anel))} não sai em ${PEDRA_CURTA[ps[0]]}. A proposta desse modelo vai com as pedras que ele tem.` } : null;
+}
+const audio = t => t.replace(/^\*Lohana Zanetti:\*\n+/, '').replace(/\*/g, '');
+function formato(S, txt) { return S.fmt === 'audio' ? { t: 'audio', txt: audio(txt) } : { t: 'msg', txt }; }
+const min18 = () => { const v = MODELOS.map(m => minimo(m.id, r => r.k === '18K')).filter(Boolean).map(r => r.v); return v.length ? Math.min(...v) : 3190; };
+
+/* ===== resposta ao valor informado (cruza com a tabela) ===== */
+function analisarValor(S, X) {
+  const id = S.modelo;
+  if (!valoresOk) return { caso: 'sem', txt: '' };
+  if (S.temModelo) {
+    const cabe = comValor(id).filter(r => r.v <= X && r.k === S.k).sort((a, b) => b.v - a.v)[0] || comValor(id).filter(r => r.v <= X).sort((a, b) => b.v - a.v)[0];
+    if (cabe) return { caso: 'cabe', r: cabe };
+    const vars = [id, ...MODELOS.filter(m => m.variante === id).map(m => m.id)];
+    const v10 = vars.map(m => minimo(m, r => r.k === '10K')).filter(r => r && r.v <= X).sort((a, b) => a.v - b.v)[0];
+    if (v10) return { caso: 'variante', r: v10 };
+  }
+  const outros = cabeNo(X).filter(x => x.m.id !== id && !x.m.variante).slice(0, 4);
+  if (outros.length) return { caso: 'outros', lista: outros };
+  return { caso: 'abaixo' };
+}
+function textoValor(S, a) {
+  const n = nomeC(S);
+  if (a.caso === 'cabe') return W(`Perfeito, ${n}! O seu investimento se encaixa no ${anel(S.modelo)} com ${PEDRA[a.r.p]}${a.r.k === '10K' ? ', em ouro 10K' : ''}, então vou preparar a sua proposta personalizada com essa opção.${S.ocSabida ? '' : '\n\n' + perguntaOc}`);
+  if (a.caso === 'variante') {
+    const mesmo = a.r.m === S.modelo;
+    return W(`${n}, vou ser sincera com você: com esse investimento, o ${anel(S.modelo)} em ouro 18K ainda não fica dentro do que você imagina. Mas ${mesmo ? 'ele também pode ser feito em ouro 10K' : `temos uma variação dele, o ${anel(a.r.m)}, em ouro 10K`}, a partir de ${reais(a.r.v)}, um caminho mais acessível que mantém a essência do modelo.\n\nQuer que eu prepare a sua proposta com essa opção?`);
+  }
+  const como = lista(a.lista.map(x => `o ${anel(x.m.id)}, a partir de ${reais(x.r.v)}`));
+  if (a.caso === 'outros') return W(S.temModelo ? `${n}, vou ser sincera com você: o ${anel(S.modelo)} não tem uma versão dentro desse investimento. Mas o Tiago tem outros modelos autorais que ficam dentro do que você imagina, como ${como}.\n\nPosso te mostrar esses modelos?` : `Que bom, ${n}! Dentro desse investimento, o Tiago tem modelos autorais em ouro que ficam dentro do que você imagina, como ${como}.\n\nPosso te mostrar esses modelos?`);
+  return W(`${n}, vou ser sincera com você: com esse investimento ainda não conseguimos criar uma joia em ouro. Os nossos modelos em ouro 10K partem de ${reais(piso10())}.\n\nSe quiser, posso te mostrar alguns deles?`);
+}
+
+/* ===== efeitos no CRM (só rodam no clique, nunca ao redesenhar) ===== */
+function atualizarLead(leadId, extra) {
+  if (!leadId || !window.firebase || !firebase.firestore) return;
+  firebase.firestore().collection('leads_crm').doc(leadId).set(extra, { merge: true }).catch(e => console.error('Lead:', e));
+}
+
+/* ===== retorno: horário da proposta e dia para conversar ===== */
+function apertado(S) {
+  if (S.dataJoia) return diasEntre(S.base, somarDiasISO(S.dataJoia, -30)) <= 7;
+  return S.entrada === 'quest' && (S.prazo === '15 a 20 dias' || S.prazo === '21 a 30 dias');
+}
+function diasParaConversar(S) {
+  if (apertado(S)) { const d2 = [2, 3, 4].map(n => somarDiasISO(S.base, n)).find(x => !ehDomingo(x)); return [somarDiasISO(S.base, 1), d2]; }
+  return [2, 3, 4, 5].map(n => somarDiasISO(S.base, n)).filter(x => !ehDomingo(x)).slice(0, 2);
+}
+const rotuloDia = (S, iso) => diasEntre(S.base, iso) === 1 ? 'amanhã' : diaSemana(iso);
+
+/* ===== o roteiro: cada passo tem as mensagens (m) e as respostas possíveis do cliente (ops) ===== */
+const semResp = { k: 'sem', r: 'Não respondeu', fica: () => [{ t: 'nota', txt: 'Sem resposta: as mensagens de follow-up já estão prontas no <b>CRM (Leads)</b>.' }], sec: true };
+const pesq = { k: 'pesq', r: 'Diz que ainda está pesquisando', fica: S => [{ t: 'msg', txt: W(`Que bom, ${nomeC(S)}! Vai ser um prazer te apresentar o trabalho do Tiago enquanto você pesquisa, sem compromisso nenhum.`) }], sec: true };
+const selOp = go => ({ k: 'sel', r: 'Escolheu os anéis', multi: true, set: (S, x) => { S.sel = (x || []).slice(0, 4); }, go });
+/* depois da ocasião: noivado e casamento celebram; dia a dia ou sem ocasião vão para a segunda chance */
+const depoisOc = S => ehSim(S.ocasiao) ? 'dataSim' : (!S.ocasiao || S.ocasiao === 'Uso no dia a dia') ? 'segunda' : 'data';
+const ocOps = () => [...OCASIOES.map(o => ({ k: 'oc-' + o, r: o, set: S => { S.ocasiao = o; S.ocSabida = true; }, go: depoisOc })), { k: 'oc-nao', r: 'Sem ocasião especial', set: S => { S.ocasiao = ''; S.ocSabida = true; }, go: depoisOc }];
+function proximoAposData(S) {
+  if (S.entrada === 'workshop') return 'horario';
+  if (msDe(S).length && S.pedras.length) return 'horario';
+  if (msDe(S).length) return 'pedra';
+  return 'mostrar';
+}
+const opData = { k: 'data', r: 'Deu a data', input: 'data', set: (S, x) => { S.dataJoia = x || ''; }, go: proximoAposData };
+const dataOps = () => [opData, { k: 'semdata', r: 'Ainda não tem data', set: S => { if (S.entrada === 'site' && S.transicao) S.semDataSite = true; }, go: S => S.semDataSite ? 'horario' : 'segunda' }, semResp];
+const voltarAoCaminho = S => !S.ocSabida ? 'oc' : (S.dataJoia || S.entrada === 'quest' || S.semDataSite) ? 'horario' : depoisOc(S);
+const pedraOps = S => {
+  const ps = pedrasDaConversa(S);
+  return [...ps.map(p => ({ k: 'p-' + p, r: 'Escolheu ' + PEDRA_CURTA[p], set: S2 => { S2.pedras = [p]; }, go: 'horario' })),
+    ...(ps.length > 1 ? [{ k: 'todas', r: 'Quer as opções de todas as pedras', set: S2 => { S2.pedras = pedrasDaConversa(S2); }, go: 'horario' }] : []),
+    { k: 'valor', r: 'Contou quanto quer investir', input: true, go: 'valorRes' }, semResp];
+};
+const opEnviar = { k: 'enviar', r: 'Proposta pronta, enviar', eu: true, go: 'proposta',
+  efeito: (c, S) => moverEtapaLead(c.leadId, 'cotacao_enviada', { propostaEm: hojeISO(), retornoCombinado: S.diaConversa || hojeISO() }) };
+const opMes = { k: 'mes', r: 'Aceitou ser chamado daqui a um mês', go: 'semDataFim', efeito: c => atualizarLead(c.leadId, { retornoCombinado: somarDiasISO(hojeISO(), 30) }) };
+
+const N = {
+  /* entradas */
+  site: {
+    m: S => [saudar(S), ...(S.questOk && ehSim(S.ocasiao) ? [celebrar(S)] : []),
+      { t: 'msg', txt: W(`Que escolha linda, o nosso ${anel(S.modelo)} em ${PEDRA[S.pedra]} e ouro ${S.ouro}${S.k === '10K' ? ' 10K' : ''}! Com o que você me enviou, já começo a preparar a sua proposta personalizada.${S.questOk ? '' : '\n\nPara ela ficar do jeito certo, esse anel é para alguma ocasião especial?'}`) },
+      ...(S.questOk ? [{ t: 'nota', txt: `Ocasião e prazo vieram do questionário${S.dataJoia ? ` (joia para ${dataExtenso(S.dataJoia)})` : ''}. Agora é combinar o horário da proposta.` }] : [])],
+    q: S => S.questOk ? 'Até que horas a proposta fica pronta?' : 'Qual ocasião o cliente contou?',
+    ops: S => S.questOk ? N.horario.ops(S) : [...ocOps(), semResp]
+  },
+  anuncio: {
+    m: S => [saudar(S), { t: 'msg', txt: W(`Que bom que o nosso ${anel(S.modelo)} chamou a sua atenção! Ele é ${S.modelo === 'sechs' ? 'a joia mais emblemática do atelier' : 'uma joia autoral do atelier'}, e cada um é criado do zero pelo Tiago para a história de quem vai usar.\n\nAntes de falarmos de pedra e valor, gosto de entender o seu projeto. ${perguntaOc}`) }],
+    q: 'Qual ocasião o cliente contou?', ops: () => [...ocOps(), semResp]
+  },
+  quest: {
+    m: S => {
+      const lim = (S.joia === 'Alianças' && S.ocasiao === 'Casamento' ? INVEST_AL : INVEST)[S.invest] || INVEST[3];
+      const sug = cabeNo(lim[1]);
+      return [saudar(S), ...(ehSim(S.ocasiao) ? [celebrar(S)] : []),
+        { t: 'msg', txt: W('Olhando o seu projeto, o Tiago tem alguns modelos que combinam muito com o que você busca. Posso te mostrar?') },
+        { t: 'nota', txt: !valoresOk ? '<b>Tabela de valores não carregada:</b> não consigo sugerir os modelos pelo investimento agora.' : sug.length ? `<b>Modelos que cabem em ${esc(lim[0])}:</b> ${sug.map(x => `${esc(x.m.nome)} (a partir de ${reais(x.r.v)})`).join(', ')}.` : `<b>Nenhum modelo cabe em ${esc(lim[0])}.</b> Os modelos em ouro 10K partem de ${reais(piso10())}.` }];
+    },
+    q: 'Como o cliente respondeu?', ops: () => [{ k: 'sim', r: 'Sim, pode mostrar', go: 'outros' }, pesq, semResp]
+  },
+  landing: {
+    m: S => [saudar(S), { t: 'msg', txt: W('Vai ser um prazer te ajudar nessa escolha! Aqui no atelier cada joia nasce de um projeto, e ele começa pela história por trás dela.\n\nQue momento importante é esse que você está planejando?') }],
+    q: 'Qual ocasião o cliente contou?', ops: () => [...ocOps(), semResp]
+  },
+  oi: {
+    m: S => [saudar(S), { t: 'msg', txt: W('Aqui cada joia é um projeto criado sob medida pelo Tiago, exclusivamente em ouro.\n\nVocê chegou até nós por algum anel em especial?') }],
+    q: 'Quais anéis o cliente contou? (até 4)', ops: () => [selOp('escolhidos'), { k: 'nenhum', r: 'Não tem um anel em mente', go: 'ocPerg' }, semResp]
+  },
+  valor: {
+    m: S => [saudar(S), formato(S, W(`Claro, ${nomeC(S)}! Aqui no atelier cada joia é um projeto criado sob medida pelo Tiago, então não trabalhamos com tabela de preços.\n\nO valor nasce das suas escolhas, principalmente a pedra, o tamanho dela e o ouro, 18K ou 10K. Um ${anel(S.modelo)} com moissanite e um com diamante natural têm investimentos bem diferentes, e um número solto agora não corresponderia ao seu anel.\n\nComeçamos então pelo seu projeto. São poucas perguntas, e com elas preparo uma proposta personalizada para você.\n\nPara começar, ${perguntaOc.charAt(0).toLowerCase() + perguntaOc.slice(1)}`))],
+    q: 'Qual ocasião o cliente contou?', ops: () => [...ocOps(), semResp]
+  },
+  valorSem: {
+    m: S => [saudar(S), formato(S, W(`Claro, ${nomeC(S)}! Aqui no atelier cada joia é um projeto criado sob medida pelo Tiago, então não trabalhamos com tabela de preços.\n\nO valor nasce das suas escolhas, principalmente a pedra, o tamanho dela e o ouro, 18K ou 10K. Um mesmo anel com moissanite e com diamante natural tem investimentos bem diferentes, e um número solto agora não corresponderia ao seu anel.\n\nComeçamos então pelo seu projeto. São poucas perguntas, e com elas preparo uma proposta personalizada para você.\n\nPara começar, qual anel do site mais chamou a sua atenção?`))],
+    q: 'Quais anéis o cliente escolheu? (até 4)', ops: () => [selOp('escolhidos'), { k: 'site', r: 'Quer ver os modelos', go: 'outros' }, semResp]
+  },
+  tres: {
+    m: S => [saudar(S), { t: 'msg', txt: W(`Consigo sim, ${nomeC(S)}! E para a proposta trazer o valor real do seu anel, e não um número solto, preciso entender duas coisinhas do seu projeto.\n\nPara começar, ${perguntaOc.charAt(0).toLowerCase() + perguntaOc.slice(1)}`) }],
+    q: 'Qual ocasião o cliente contou?', ops: () => [...ocOps(), semResp]
+  },
+  varios: {
+    m: S => [saudar(S), { t: 'nota', txt: 'Marque os anéis que o cliente mandou. A mensagem sai com uma frase curta de cada um.' }],
+    q: 'Quais anéis o cliente mandou? (até 4)', ops: () => [selOp('escolhidos'), semResp]
+  },
+  catalogo: {
+    m: S => [saudar(S), formato(S, W(`No nosso site você encontra os modelos criados pelo Tiago 😊\n\n${AJUSTES.site}\n\nSe gostar de algum, pode me mandar um print ou o nome do anel. Antes de avançarmos, eu te mostro fotos e vídeos reais do modelo.\n\nQual anel mais chamou a sua atenção?`))],
+    q: 'Quais anéis o cliente escolheu? (até 4)', ops: () => [selOp('escolhidos'), pesq, semResp]
+  },
+  prata: {
+    m: S => [saudar(S), { t: 'msg', txt: W('Aqui no atelier trabalhamos exclusivamente com ouro, 18K ou 10K. É uma escolha do Tiago, para que cada joia dure a vida toda.\n\nVocê pensou na prata pela tonalidade ou pelo investimento?') }],
+    q: 'Por que pensou na prata?', ops: () => [{ k: 'tom', r: 'Pela tonalidade', go: 'prataTom' }, { k: 'inv', r: 'Pelo investimento', go: 'prataInv' }, semResp]
+  },
+  prataTom: {
+    m: () => [{ t: 'msg', txt: W('Entendi! Se o que te encanta é a tonalidade clara, o ouro branco tem exatamente esse tom, com o brilho e a durabilidade do ouro. Todos os modelos do Tiago podem ser feitos em ouro branco.\n\nVocê já viu algum modelo nosso que chamou a sua atenção?') }],
+    q: 'Como o cliente respondeu?', ops: () => [selOp('escolhidos'), { k: 'outros', r: 'Quer ver os modelos', go: 'outros' }, semResp]
+  },
+  prataInv: {
+    m: () => [{ t: 'msg', txt: W('Entendi, obrigada por me contar! Se você se sentir à vontade, me conta uma média de quanto pensa em investir nessa joia. Assim eu já te mostro os caminhos que ficam dentro do que você imagina.') }],
+    q: 'Como o cliente respondeu?', ops: () => [{ k: 'valor', r: 'Contou quanto quer investir', go: 'valorRes', input: true }, semResp]
+  },
+  workshop: {
+    m: S => [saudar(S), { t: 'msg', txt: W('Que alegria saber que vocês querem criar as próprias alianças com o Tiago! Fazer parte de um dos "sins" mais importantes da vida de alguém é um privilégio para nós 🤍\n\nNo Workshop de Casais, vocês passam um dia dedicado só a vocês aqui no atelier, em Xaxim, e participam de cada etapa na bancada, com a orientação do Tiago.\n\nEssas alianças são para o casamento de vocês?') }],
+    q: 'Como o casal respondeu?',
+    ops: () => [{ k: 'cas', r: 'Sim, para o casamento', set: S => { S.ocasiao = 'Casamento'; S.ocSabida = true; }, go: 'wsCidade' }, { k: 'outra', r: 'Não, é para outra ocasião', set: S => { S.ocasiao = 'Outra'; S.ocSabida = true; }, go: 'wsCidade' }, semResp]
+  },
+  wsCidade: {
+    m: () => [{ t: 'msg', txt: W('Como o workshop acontece aqui no atelier, vocês vêm até Xaxim no dia combinado. De qual cidade vocês viriam?') }],
+    q: 'De onde o casal viria?',
+    ops: () => [{ k: 'vem', r: 'Podem vir até Xaxim', go: 'wsVem' }, { k: 'naovem', r: 'Não conseguem vir', go: 'wsNaoVem' }, semResp]
+  },
+  wsVem: { m: S => [{ t: 'nota', txt: 'Antes da proposta, confirme com o Tiago o valor, a duração, os dias livres na agenda e o prazo de entrega das alianças do workshop.' }, perguntaData(S)], q: 'Para quando o casal precisa?', ops: () => dataOps() },
+  wsNaoVem: { m: S => [{ t: 'nota', txt: 'Sem o workshop, segue o caminho normal das alianças feitas pelo Tiago.' }, perguntaData(S)], q: 'Para quando o casal precisa?', ops: () => dataOps() },
+  zero: {
+    m: S => [saudar(S), { t: 'msg', txt: W(`Que projeto especial, ${nomeC(S)}! Criar uma joia do zero é um dos trabalhos que o Tiago mais gosta de fazer, e para isso ele mesmo conversa com você por videochamada, para entender cada detalhe da sua ideia.\n\nQual dia e horário ficam melhores para você?`) }],
+    q: 'Como o cliente respondeu?',
+    ops: () => [{ k: 'marcou', r: 'Combinou o dia da videochamada', go: 'zeroFim', efeito: c => atualizarLead(c.leadId, { atendimento: 'transferido' }) }, semResp]
+  },
+  zeroFim: { m: S => [{ t: 'nota', txt: S.temLead ? 'Passe o dia e o horário para o Tiago. No CRM, o lead ficou como "Lohana → Tiago".' : 'Passe o dia e o horário para o Tiago. Ligue a conversa a um lead do CRM para ele aparecer como "Lohana → Tiago".' }], ops: () => [] },
+
+  /* ocasião e data */
+  oc: { m: S => [{ t: 'msg', txt: W(`Perfeito, ${nomeC(S)}! ${perguntaOc}`) }], q: 'Qual ocasião o cliente contou?', ops: () => [...ocOps(), semResp] },
+  ocPerg: { m: S => [{ t: 'msg', txt: W(`Sem problema, ${nomeC(S)}! ${perguntaOc}`) }], q: 'Qual ocasião o cliente contou?', ops: () => [...ocOps(), semResp] },
+  dataSim: { m: S => [celebrar(S), perguntaData(S)], q: 'Para quando o cliente precisa?', ops: () => dataOps() },
+  data: { m: S => [perguntaData(S)], q: 'Para quando o cliente precisa?', ops: () => dataOps() },
+  segunda: {
+    m: S => [{ t: 'msg', txt: W(!S.ocasiao || S.ocasiao === 'Uso no dia a dia' || S.ocasiao === 'Celebração pessoal'
+      ? 'Que bom que você quer se presentear! Como cada joia é feita do zero, o projeto anda melhor quando existe uma data no horizonte, mesmo que seja daqui a alguns meses.\n\nTem alguma data que você gostaria de marcar com essa joia, como um aniversário ou uma conquista?'
+      : `Entendo, ${nomeC(S)}! Como cada joia é feita do zero, o projeto anda melhor quando existe uma data no horizonte, mesmo que seja daqui a alguns meses.\n\nTem alguma data aproximada que você gostaria de marcar para essa joia?`) }],
+    q: 'O cliente tem uma data?', ops: () => [opData, { k: 'semdata', r: 'Continua sem data', go: 'semData' }, semResp]
+  },
+  semData: {
+    m: S => [{ t: 'msg', txt: W(`Entendo, ${nomeC(S)}! As nossas propostas valem por 10 dias, porque as condições de pagamento e os valores mudam ao longo do tempo. Sem uma data definida, ela venceria antes de você decidir.\n\nQuando tiver uma data em mente, me chama que eu monto a sua proposta na hora. Posso te chamar daqui a um mês para saber como estão os planos?`) }],
+    q: 'Como o cliente respondeu?', ops: () => [opMes, { k: 'insiste', r: 'Insistiu em saber o valor', go: 'semDataValor' }, opData, semResp]
+  },
+  semDataValor: {
+    m: () => [{ t: 'msg', txt: W(`Claro! Para você ter uma referência, os anéis do atelier partem de ${reais(piso10())} em ouro 10K e de ${reais(min18())} em ouro 18K, e o valor final depende da pedra e do tamanho dela.\n\nPosso te chamar daqui a um mês para saber como estão os planos?`) },
+      ...(valoresOk ? [] : [{ t: 'nota', txt: 'Tabela de valores não carregada: os valores acima são os de partida guardados no simulador. Confira antes de enviar.' }])],
+    q: 'Como o cliente respondeu?', ops: () => [opMes, opData, semResp]
+  },
+  semDataFim: { m: S => [{ t: 'nota', txt: S.temLead ? `Retorno combinado para ${dataBR(somarDiasISO(S.base, 30))}. No CRM, o lead entra na trilha "Sem data" e o primeiro follow-up sai nesse dia.` : `Retorno combinado para ${dataBR(somarDiasISO(S.base, 30))}. Ligue a conversa a um lead do CRM para o follow-up sair nesse dia.` }], ops: () => [] },
+
+  /* modelos e pedras */
+  mostrar: { m: () => [{ t: 'msg', txt: W('Olhando o seu projeto, o Tiago tem alguns modelos que combinam muito com o que você busca. Posso te mostrar?') }], q: 'Como o cliente respondeu?', ops: () => [{ k: 'sim', r: 'Sim, pode mostrar', go: 'outros' }, pesq, semResp] },
+  outros: { m: () => [], q: 'Como você vai mostrar os modelos?', ops: () => [{ k: 'vid', r: 'Enviar os vídeos', go: 'outrosVid', eu: true }, { k: 'site', r: 'Enviar o link do site', go: 'outrosSite', eu: true }] },
+  outrosVid: {
+    m: S => [{ t: 'nota', txt: 'Envie os vídeos dos modelos no WhatsApp e, depois deles, esta mensagem:' }, { t: 'msg', txt: W(S.ocSabida ? perguntaModelos(S) : 'Separei alguns modelos autorais do Tiago para você. Qual deles mais chamou a sua atenção?') }],
+    q: 'Quais anéis o cliente escolheu? (até 4)', ops: () => [selOp('escolhidos'), semResp]
+  },
+  outrosSite: {
+    m: S => [formato(S, W(`No nosso site você encontra os modelos criados pelo Tiago 😊\n\n${AJUSTES.site}\n\nSe gostar de algum, pode me mandar um print ou o nome do anel. Antes de avançarmos, eu te mostro fotos e vídeos reais do modelo.\n\nQual anel mais chamou a sua atenção?`))],
+    q: 'Quais anéis o cliente escolheu? (até 4)', ops: () => [selOp('escolhidos'), semResp]
+  },
+  escolhidos: {
+    m: S => S.sel.length ? [{ t: 'msg', txt: msgEscolha(S) }, ...(S.ocSabida ? N.pedra.m(S) : [])] : [{ t: 'nota', txt: 'Nenhum anel marcado.' }],
+    q: S => S.ocSabida ? N.pedra.q(S) : 'Qual ocasião o cliente contou?',
+    ops: S => S.ocSabida ? N.pedra.ops(S) : [...ocOps(), semResp]
+  },
+  pedra: {
+    m: S => {
+      const ps = pedrasDaConversa(S);
+      if (!ps.length) return [{ t: 'nota', txt: 'Esse modelo não sai com diamante nem moissanite. Combine a pedra com o Tiago antes da proposta.' }];
+      return [...(S.entrada === 'anuncio' ? [{ t: 'msg', txt: msgAnuncioPedras(S) }] : []), formato(S, explicarPedras(S)), falta(S)].filter(Boolean);
+    },
+    q: S => pedrasDaConversa(S).length ? 'Qual pedra o cliente prefere?' : 'Quando a pedra estiver combinada:',
+    ops: S => pedrasDaConversa(S).length ? pedraOps(S) : [{ k: 'seguir', r: 'Seguir para o horário da proposta', eu: true, go: 'horario' }]
+  },
+  valorRes: {
+    m: S => { const a = analisarValor(S, S.valorX);
+      if (a.caso === 'sem') return [{ t: 'nota', txt: '<b>Tabela de valores não carregada.</b> Entre com a conta do atelier e recarregue a página para o simulador comparar o valor.' }];
+      S.caso = a; if (a.caso === 'cabe') S.pedras = [a.r.p];
+      return [{ t: 'nota', txt: `Valor informado: <b>${reais(S.valorX)}</b>.` }, formato(S, textoValor(S, a))]; },
+    q: S => S.caso && S.caso.caso === 'cabe' && !S.ocSabida ? 'Qual ocasião o cliente contou?' : 'Como o cliente respondeu?',
+    ops: S => {
+      const c = S.caso ? S.caso.caso : '';
+      if (c === 'cabe') return S.ocSabida ? [{ k: 'seguir', r: 'Seguir para o horário da proposta', eu: true, go: voltarAoCaminho }] : [...ocOps(), semResp];
+      if (c === 'variante') return [{ k: 'var', r: 'Gostou dessa opção', set: S2 => { S2.modelo = S2.caso.r.m; S2.sel = [S2.caso.r.m]; S2.k = '10K'; S2.pedras = [S2.caso.r.p]; }, go: voltarAoCaminho }, { k: 'outros', r: 'Quer ver outros modelos', go: 'outros' }, semResp];
+      if (c === 'sem') return [semResp];
+      return [{ k: 'outros', r: 'Sim, quer ver os modelos', go: 'outros' }, semResp];
+    }
+  },
+
+  /* horário da proposta, conversa e envio */
+  horario: {
+    m: S => S.entrada === 'site' && S.transicao && !S.dataJoia && !S.questOk && S.ocSabida ? [{ t: 'nota', txt: 'Pediu cotação pelo site: mesmo sem data, a proposta segue, e o dia da conversa fica combinado.' }] : [],
+    q: 'Até que horas a proposta fica pronta?',
+    ops: () => [{ k: 'hora', r: 'Combinar este horário', eu: true, input: 'hora', set: (S, x) => { S.hora = (x && x.h) || ''; if (x && x.d) S.base = x.d; }, go: 'retorno' }]
+  },
+  retorno: {
+    m: S => [{ t: 'msg', txt: W(`${nomeC(S)}, já estou cuidando da sua proposta personalizada ${doQue(S)}, e ela chega para você até as ${S.hora || '[horário]'}.\n\nDepois que ela chegar, quero conversar com você sobre ela, para esclarecer tudo o que você precisar e você me contar o que achou. Conseguimos conversar ainda hoje?`) }],
+    q: 'Conseguem conversar hoje?',
+    ops: () => [{ k: 'hoje', r: 'Sim, conversamos hoje', go: 'simHoje' }, { k: 'naohoje', r: 'Não, ou vai analisar com calma', go: 'naoHoje' }, semResp]
+  },
+  simHoje: {
+    m: S => [{ t: 'msg', txt: W(`Perfeito, ${nomeC(S)}! Então já coloquei a sua proposta como prioridade aqui, e estou preparando agora mesmo.\n\nAssim que ela chegar, a gente conversa com calma sobre cada detalhe 🤍`) }],
+    q: 'Quando a proposta estiver pronta:', ops: () => [opEnviar]
+  },
+  naoHoje: {
+    m: S => {
+      const n = nomeC(S), [d1, d2] = diasParaConversar(S), hora = S.hora || '[horário]';
+      if (apertado(S)) {
+        const ate = S.dataJoia ? dataExtenso(S.dataJoia) : '[data]', inicio = S.dataJoia ? dataExtenso(somarDiasISO(S.dataJoia, -30)) : '[data menos 30 dias]';
+        const quem = S.entrada === 'workshop' ? 'vocês precisam das alianças' : 'você precisa do anel';
+        const jaPassou = S.dataJoia && diasEntre(S.base, somarDiasISO(S.dataJoia, -30)) <= 0;
+        return [{ t: 'msg', txt: W(`Combinado, ${n}! A sua proposta chega até as ${hora}, como combinamos.\n\nComo ${quem} até ${ate}, o Tiago precisa começar o seu projeto ${jaPassou ? 'já nos próximos dias' : 'até ' + inicio}. Conseguimos conversar amanhã ou ${diaSemana(d2)}?`) },
+          ...(S.dataJoia ? [] : [{ t: 'nota', txt: 'Preencha a data da joia em Dados para a mensagem sair com as datas certas.' }]),
+          ...(jaPassou ? [{ t: 'nota', txt: '<b>Prazo menor que 30 dias:</b> confirme com o Tiago se dá tempo antes de enviar a proposta.' }] : [])];
+      }
+      return [{ t: 'msg', txt: W(`Combinado, ${n}, fica tudo certo assim! A sua proposta chega até as ${hora}, para você olhar no seu tempo.\n\nAs condições dela valem até ${dataExtenso(somarDiasISO(S.base, 10))}. Qual dia fica melhor para conversarmos antes disso, ${diaSemana(d1)} ou ${diaSemana(d2)}?`) }];
+    },
+    q: 'Qual dia o cliente escolheu?',
+    ops: S => diasParaConversar(S).map((d, i) => ({ k: 'd' + (i + 1), r: `Escolheu ${rotuloDia(S, d)} (${dataBR(d)})`, set: S2 => { S2.diaConversa = d; }, go: 'aguarda' })).concat([semResp])
+  },
+  aguarda: { m: S => [{ t: 'nota', txt: `Conversa combinada para ${rotuloDia(S, S.diaConversa)}, ${dataBR(S.diaConversa)}. Envie a proposta no horário combinado.` }], q: 'Quando a proposta estiver pronta:', ops: () => [opEnviar] },
+  proposta: {
+    m: S => {
+      const n = nomeC(S);
+      const txt = S.entrada === 'workshop' ? `${n}, preparei a proposta personalizada das alianças de vocês, para vocês analisarem com calma.\n\nTem algo na proposta que vocês gostariam de ajustar?`
+        : (p => `${n}, preparei a sua proposta personalizada ${p.doM}${p.com}, para você analisar com calma.\n\nTem algo na proposta que você gostaria de ajustar?`)(pedidoProposta(S));
+      return [{ t: 'msg', txt: W(txt) }, { t: 'nota', txt: 'Envie junto o PDF do <b>gerador de proposta</b>.' + (S.temLead ? ` No CRM, o lead foi para "Cotação enviada", com a conversa marcada para ${dataBR(S.diaConversa || S.base)}.` : ' Esta conversa não está ligada a um lead do CRM, então a etapa não mudou lá.') }];
+    },
+    ops: () => []
+  }
+};
+
+/* conversas do roteiro antigo: as respostas viram uma nota e o roteiro novo começa do início */
+function migrarRoteiro(c) {
+  if (c.rot === 2) return;
+  c.rot = 2;
+  const d = c.d || {};
+  if (d.transicao === undefined) d.transicao = true;
+  if (d.questOk === undefined) d.questOk = false;
+  if (!d.ocasiaoQ) d.ocasiaoQ = 'Pedido de noivado';
+  if (d.dataJoiaQ === undefined) d.dataJoiaQ = '';
+  if ((c.h || []).length) {
+    const diz = p => p.k.startsWith('oc-') ? 'ocasião: ' + p.k.slice(3) : p.k.startsWith('p-') ? 'escolheu ' + (PEDRA_CURTA[p.k.slice(2)] || p.k.slice(2))
+      : p.k.startsWith('pz-') ? ({ 'pz-ok': 'prazo tranquilo', 'pz-ap': 'prazo apertado', 'pz-10': 'menos de 10 dias', 'pz-sem': 'sem prazo' })[p.k] || 'prazo'
+      : p.k === 'sel' ? 'gostou de ' + lista((p.x || []).map(nomeAnel)) : p.k === 'valor' ? 'quer investir ' + reais(p.x || 0) : p.k;
+    c.extras = c.extras || [];
+    c.extras.unshift({ t: 'anot', txt: 'Respostas marcadas no roteiro antigo: ' + c.h.map(diz).join('; ') + '.', data: dataBR(hojeISO()) });
+    c.h = [];
+    setTimeout(() => { guardarLocal(); agendarSync(c); }, 0);
+  }
+}
+
+/* roda a conversa do início, aplicando cada resposta guardada */
+function rodar(c) {
+  migrarRoteiro(c);
+  const d = c.d;
+  const S = { ...d, sel: [], pedras: [], ocasiao: '', ocSabida: false, dataJoia: '', base: hojeISO(), temLead: !!c.leadId,
+    temModelo: ['site', 'anuncio', 'valor', 'tres'].includes(d.entrada) };
+  if (d.entrada === 'site') S.pedras = [S.pedra];
+  if (d.entrada === 'tres') S.pedras = pedrasDe(S.modelo);
+  if (d.entrada === 'quest') { S.ocasiao = d.ocasiao === 'Outra' ? '' : d.ocasiao; S.ocSabida = true; S.dataJoia = d.dataJoiaQ || ''; }
+  if (d.entrada === 'site' && d.questOk) { S.ocasiao = d.ocasiaoQ; S.ocSabida = true; S.dataJoia = d.dataJoiaQ || ''; }
+  const saida = [];
+  let id = d.entrada;
+  if (!id || !N[id]) return { saida, ops: [], S, id: '' };
+  const emitir = n => { try { saida.push(...N[n].m(S)); } catch (e) { console.error(e); saida.push({ t: 'nota', txt: 'Não consegui montar esta mensagem com os dados atuais.' }); } };
+  emitir(id);
+  const validos = [];
+  for (const passo of c.h) {
+    const op = (N[id].ops(S) || []).find(o => o.k === passo.k);
+    if (!op) break;
+    validos.push(passo);
+    if (!op.eu) saida.push({ t: 'cli', txt: op.multi ? 'Gostou de: ' + lista((passo.x || []).map(nomeAnel)) : op.input === 'data' ? 'Precisa para ' + dataExtenso(passo.x) : op.input ? 'Quer investir ' + reais(passo.x || 0) : op.r });
+    if (op.input === true) S.valorX = Number(passo.x) || 0;
+    if (op.set) op.set(S, passo.x);
+    if (op.fica) { saida.push(...op.fica(S)); continue; }
+    id = typeof op.go === 'function' ? op.go(S) : op.go;
+    if (N[id]) emitir(id); else break;
+  }
+  if (validos.length !== c.h.length) c.h = validos;
+  const q = typeof N[id].q === 'function' ? N[id].q(S) : N[id].q;
+  return { saida, ops: N[id].ops(S) || [], S, id, q };
+}
+
+/* ===== tela ===== */
+function campo(rot, html) { return `<label class="f"><span>${rot}</span>${html}</label>`; }
+function sel(id, opts, val) { return `<select id="${id}">${opts.map(o => { const [v, t] = Array.isArray(o) ? o : [o, o]; return `<option value="${esc(v)}"${String(v) === String(val) ? ' selected' : ''}>${esc(t)}</option>`; }).join('')}</select>`; }
+const nomePerfil = c => c.d.entrada ? ((PERFIS.find(p => p.id === c.d.entrada) || {}).nome || '') : '';
+const nomeConv = c => String(c.d.nome || '').trim() || (c.telefone ? 'Cliente sem nome' : 'Nova conversa');
+const semAcento = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+const ehCelular = () => matchMedia('(max-width: 760px)').matches;
+const botoesPerfis = c => PERFIS.map(p => `<button class="perfil" type="button" data-p="${p.id}" aria-pressed="${c.d.entrada === p.id}"><b>${esc(p.nome)}</b><span>${esc(p.sub)}</span></button>`).join('');
+function quando(iso) {
+  if (!iso) return '';
+  const d = new Date(iso); if (isNaN(d)) return '';
+  const hoje = new Date(), ontem = new Date(); ontem.setDate(hoje.getDate() - 1);
+  const igual = (a, b) => a.toDateString() === b.toDateString();
+  if (igual(d, hoje)) return d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+  if (igual(d, ontem)) return 'Ontem';
+  return d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
+}
+function etapaTexto(c) {
+  if (c.fech && c.fech.length) { const ult = [...c.fech].reverse().find(p => FEITO[p.k]); return ult ? FEITO[ult.k] : 'No fechamento'; }
+  if (c.fech) return 'No fechamento';
+  if (!c.d.entrada) return 'Começando';
+  const r = rodar(c);
+  return nomePerfil(c) + (r.ops.length ? '' : ' · fim do roteiro');
+}
+
+/* aviso de número repetido: abre a conversa que já existe ou liga ao lead do CRM */
+function avisoIgual(c) {
+  const tel = soDigitos(c.telefone); if (tel.length < 8) return '';
+  const outra = convComTel(tel, c.id);
+  if (outra) return `<div class="igual">Já existe uma conversa com esse número: <b>${esc(nomeConv(outra))}</b>${outra.fechada ? ' (fechada)' : ''}.<br><button class="btn-l" type="button" data-abrir="${esc(outra.id)}">Abrir essa conversa</button></div>`;
+  const l = !c.leadId && leadComTel(tel);
+  if (l) return `<div class="igual">Esse número é do lead <b>${esc(l.nome || 'sem nome')}</b> no CRM.<br><button class="btn-l" type="button" data-ligar="${esc(l.id)}">Ligar a este lead</button></div>`;
+  return '';
+}
+
+function desenharLado() {
+  const c = conv(), d = c.d;
+  $('perfis').innerHTML = botoesPerfis(c);
+  let h = '<p class="rotulo">Cliente</p>';
+  h += campo('Nome do cliente', `<input type="text" id="f-nome" value="${esc(d.nome)}" autocomplete="off">`);
+  h += campo('Número (WhatsApp)', `<input type="tel" id="f-numero" value="${esc(telBonito(c.telefone))}" placeholder="(49) 99999-9999" autocomplete="off"${c.leadId && c.telefone ? ' disabled' : ''}>`);
+  h += `<div id="igualLado">${avisoIgual(c)}</div>`;
+  h += blocoLead(c);
+  h += `<div class="duo">${campo('Cliente', sel('f-gen', [['m', 'Ele'], ['f', 'Ela']], d.gen))}${campo('A joia é para', sel('f-para', [['ela', 'Ela'], ['ele', 'Ele']], d.para))}</div>`;
+  h += `<div class="duo">${campo('Saudação', sel('f-saud', [['auto', 'Pelo horário'], 'Bom dia', 'Boa tarde', 'Boa noite'], d.saud))}${campo('Formato', sel('f-fmt', [['msg', 'Mensagem'], ['audio', 'Áudio']], d.fmt))}</div>`;
+  if (['site', 'anuncio', 'valor', 'tres'].includes(d.entrada)) {
+    const rot = { site: 'O que veio do site', anuncio: 'O anel do anúncio', valor: 'O anel que o cliente viu', tres: 'O anel que o cliente viu' }[d.entrada];
+    const ps = pedrasDe(d.modelo);
+    if (!ps.includes(d.pedra)) d.pedra = ps[ps.length - 1] || 'moissanite';
+    h += `<p class="rotulo" style="margin-top:6px">${rot}</p>`;
+    h += campo('Modelo', sel('f-modelo', MODELOS.map(m => [m.id, m.nome]), d.modelo));
+    h += `<div class="duo">${campo('Tonalidade', sel('f-ouro', [['amarelo', 'Ouro amarelo'], ['branco', 'Ouro branco'], ['rosé', 'Ouro rosé']], d.ouro))}${campo('Ouro', sel('f-k', [['18K', '18K'], ['10K', '10K']], d.k))}</div>`;
+    if (d.entrada !== 'tres') h += campo('Pedra', sel('f-pedra', ps.map(p => [p, PEDRA[p].charAt(0).toUpperCase() + PEDRA[p].slice(1)]), d.pedra));
+    if (d.entrada === 'anuncio') h += '<p class="dica">Hoje o anúncio é o Sechs em ouro branco com lab grown.</p>';
+    if (d.entrada === 'site') {
+      h += `<label class="check"><input type="checkbox" id="f-trans"${d.transicao !== false ? ' checked' : ''}> Pediu cotação pelo site</label>`;
+      h += `<label class="check"><input type="checkbox" id="f-questok"${d.questOk ? ' checked' : ''}> Já respondeu ocasião e prazo no questionário</label>`;
+      if (d.questOk) h += `<div class="duo">${campo('Ocasião', sel('f-ocq', OCASIOES, d.ocasiaoQ || 'Pedido de noivado'))}${campo('Data da joia', `<input type="date" id="f-dataq" value="${esc(d.dataJoiaQ || '')}">`)}</div>`;
+    }
+  }
+  if (d.entrada === 'quest') {
+    h += '<p class="rotulo" style="margin-top:6px">Respostas do questionário</p>';
+    h += campo('Joia', sel('f-joia', JOIAS, d.joia));
+    h += campo('Ocasião', sel('f-ocasiao', OCASIOES_Q, d.ocasiao));
+    h += `<div class="duo">${campo('Prazo', sel('f-prazo', PRAZOS, d.prazo))}${campo('Data da joia (se contou)', `<input type="date" id="f-dataq" value="${esc(d.dataJoiaQ || '')}">`)}</div>`;
+    const lst = d.joia === 'Alianças' && d.ocasiao === 'Casamento' ? INVEST_AL : INVEST;
+    if (d.invest >= lst.length) d.invest = lst.length - 1;
+    h += campo('Investimento', sel('f-invest', lst.map((x, i) => [i, x[0]]), d.invest));
+  }
+  h += `<p class="aviso" id="avisoValores"${valoresOk ? ' hidden' : ''}>Tabela de valores ainda não carregada. Sem ela, o simulador não compara o investimento com os modelos.</p>`;
+  $('dadosForm').innerHTML = h;
+}
+function desenharIgual() {
+  const c = conv(), h = avisoIgual(c);
+  ['igualLado', 'igualNovo'].forEach(id => { const el = $(id); if (el) el.innerHTML = h; });
+}
+
+/* lista à esquerda: busca por nome ou número (abertas e fechadas), ou as abas */
+function desenharLista() {
+  const q = $('busca').value.trim(), qn = semAcento(q), qd = soDigitos(q);
+  const todas = ordenadas().filter(c => !vaziaConv(c));
+  const abertas = todas.filter(c => !c.fechada), fechadas = todas.filter(c => c.fechada);
+  $('abaAbertas').textContent = `Em andamento (${abertas.length})`;
+  $('abaFechadas').textContent = `Fechadas (${fechadas.length})`;
+  $('abaAbertas').setAttribute('aria-pressed', String(estado.aba !== 'fechadas'));
+  $('abaFechadas').setAttribute('aria-pressed', String(estado.aba === 'fechadas'));
+  $('abas').hidden = !!q;
+  const bate = (nome, tel) => (qn && semAcento(nome).includes(qn)) || (qd.length >= 3 && soDigitos(tel).includes(qd.replace(/^55(?=\d{10,11}$)/, '')));
+  const lista = q ? todas.filter(c => bate(c.d.nome, c.telefone)) : (estado.aba === 'fechadas' ? fechadas : abertas);
+  $('listaTitulo').textContent = q ? 'Resultados em abertas e fechadas' : estado.aba === 'fechadas' ? 'Conversas fechadas, guardadas' : 'Conversas em andamento';
+  let h = lista.map(c => `<div class="item${c.id === estado.cur ? ' on' : ''}"><button class="abre" type="button" data-c="${esc(c.id)}" aria-current="${c.id === estado.cur}"><span class="l1"><b>${esc(nomeConv(c))}</b><span>${esc(quando(c.atualizadoEm || c.criadaEm))}</span></span>${c.telefone ? `<span class="tel">${esc(telBonito(c.telefone))}</span>` : ''}<span class="eta">${q && c.fechada ? 'Fechada · ' : ''}${esc(etapaTexto(c))}${c.leadId ? ' · no CRM' : ''}</span></button>${c.fechada ? `<button class="reabre" type="button" data-r="${esc(c.id)}">Reabrir</button>` : `<button class="fecha" type="button" data-x="${esc(c.id)}" aria-label="Fechar a conversa de ${esc(nomeConv(c))}" title="Fechar (fica guardada)">×</button>`}</div>`).join('');
+  if (q) {
+    const comConv = new Set(estado.convs.map(c => c.leadId).filter(Boolean));
+    const leads = LEADS.filter(l => !comConv.has(l.id) && !estado.convs.some(c => mesmoTel(c.telefone, l.telefone)) && bate(l.nome, l.telefone)).slice(0, 8);
+    if (leads.length) h += '<p class="lista-titulo" style="margin:10px 8px 2px">No CRM, ainda sem conversa aqui</p>' + leads.map(l => `<div class="item"><button class="abre" type="button" data-lead="${esc(l.id)}"><span class="l1"><b>${esc(l.nome || 'Sem nome')}</b></span>${l.telefone ? `<span class="tel">${esc(telBonito(l.telefone))}</span>` : ''}<span class="eta">Começar conversa com este lead</span></button></div>`).join('');
+  }
+  if (!h) h = `<p class="vazio-lista">${q ? 'Nenhuma conversa com esse nome ou número.' : estado.aba === 'fechadas' ? 'Nenhuma conversa fechada ainda. Quando você fechar uma, ela fica guardada aqui.' : 'Nenhuma conversa em andamento. Toque em Nova conversa para começar.'}</p>`;
+  $('itens').innerHTML = h;
+}
+
+let statusBanco = 'conectando';
+function mostrarSalvo() {
+  const el = $('salvo'); if (!el) return;
+  el.classList.toggle('erro', falhou);
+  el.textContent = falhou ? 'Não salvou no banco' : !colConv ? (statusBanco === 'conectando' ? 'Conectando...' : 'Só neste aparelho') : pendentes || Object.keys(syncTimers).length ? 'Salvando...' : 'Salvo';
+}
+function desenharTopo() {
+  const c = conv();
+  $('cabNome').textContent = nomeConv(c);
+  $('cabSub').textContent = [telBonito(c.telefone) || 'Sem número', nomePerfil(c)].filter(Boolean).join(' · ');
+  $('fecharConv').hidden = !!c.fechada;
+  $('reabrirConv').hidden = !c.fechada;
+  $('faixa').hidden = !c.fechada;
+  $('abreDados').setAttribute('aria-expanded', String($('app').classList.contains('com-dados')));
+  mostrarSalvo();
+}
+
+function cartao(m, i, ultima) {
+  if (m.t === 'cli') return `<div class="cli"><small>Cliente</small>${esc(m.txt)}</div>`;
+  if (m.t === 'nota') return `<div class="nota">${m.txt}</div>`;
+  if (m.t === 'anot') return `<div class="anot"><small>Nota · ${esc(m.data || '')}</small>${esc(m.txt)}</div>`;
+  if (m.t === 'div') return `<div class="divisor">${esc(m.txt)}</div>`;
+  if (m.t === 'feito') return `<div class="feito">${esc(m.txt)}</div>`;
+  const tipo = m.t === 'audio' ? 'Áudio para gravar' : m.t === 'ia' ? 'Resposta sugerida' : 'Mensagem';
+  const vis = esc(m.txt).replace(/\*([^*\n]+)\*/g, '<b>$1</b>');
+  return `<div class="msg ${m.t}${i === ultima ? ' ultima' : ''}"><p class="tipo"><span>${tipo}</span><button class="copiar" type="button" data-copiar="${i}">Copiar</button></p><div class="txt">${vis}</div></div>`;
+}
+
+/* conteúdo do painel "Como o cliente respondeu?" (o mesmo roteiro e o mesmo fechamento de antes) */
+function conteudoResposta(c, fech) {
+  let pe = '';
+  if (fech) {
+    pe += fech.pe.replace('<p class="q">', '<p class="q" hidden>');
+    pe += '<div class="controles"><button class="link" type="button" id="voltar">Voltar um passo</button><button class="link" type="button" id="sairFech">Voltar ao roteiro</button></div>';
+    return pe;
+  }
+  const ops = atual.ops;
+  if (ops.length) {
+    const multi = ops.find(o => o.multi);
+    if (multi) pe += `<div class="grade" id="grade">${MODELOS.map(m => `<label><input type="checkbox" value="${m.id}">${esc(m.nome)}</label>`).join('')}</div><div class="linha" style="margin-bottom:10px"><button class="btn-p" type="button" data-k="${multi.k}">Confirmar os anéis escolhidos</button></div>`;
+    pe += `<div class="ops">${ops.filter(o => !o.multi && !o.input).map(o => `<button class="op${o.sec ? ' sec' : ''}" type="button" data-k="${esc(o.k)}">${esc(o.r)}</button>`).join('')}</div>`;
+    ops.filter(o => o.input).forEach(o => { pe += campoEntrada(o); });
+  } else pe += '<p class="q">Fim do roteiro. Daqui em diante, os follow-ups ficam no CRM (Leads). Para outra pergunta, use "Fora do roteiro".</p><button class="btn-p" type="button" id="abrirFech" style="width:100%">Ir para o fechamento</button>';
+  pe += '<div class="controles"><button class="link" type="button" id="voltar">Voltar uma resposta</button><button class="link" type="button" id="recomecar">Recomeçar esta conversa</button></div>';
+  return pe;
+}
+
+/* campos de valor, data da joia e horário da proposta */
+const horaSugerida = () => { const t = new Date(Date.now() + 3600e3); let h = t.getHours(), m = t.getMinutes(); if (m > 30) { m = 0; h = (h + 1) % 24; } else if (m > 0) m = 30; return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`; };
+function campoEntrada(o) {
+  if (o.input === 'data') return `<div class="linha"><input type="date" id="dataIn" min="${hojeISO()}" aria-label="Data da joia"><button class="btn-p" type="button" data-k="${esc(o.k)}">${esc(o.r)}</button></div>`;
+  if (o.input === 'hora') return `<div class="linha"><input type="time" id="horaIn" value="${horaSugerida()}" aria-label="Horário da proposta" style="max-width:140px"><button class="btn-p" type="button" data-k="${esc(o.k)}">${esc(o.r)}</button></div>`;
+  return `<div class="linha"><input type="text" id="valorIn" inputmode="decimal" placeholder="Valor, ex.: 5.000"><button class="btn-p" type="button" data-k="${esc(o.k)}">${esc(o.r)}</button></div>`;
+}
+let atual = null, folha = '', fechAtual = null;
+function desenhar(rolar) {
+  const c = conv();
+  atual = rodar(c);
+  const fech = c.fech && !c.fechOculto ? rodarFechamento(c) : null;
+  fechAtual = fech;
+  const tudo = atual.saida.concat((c.extras || []).map(e => ({ t: e.t || 'ia', txt: e.txt, data: e.data })), fech ? fech.saida : []);
+  atual.tudo = tudo;
+  let ultima = -1; tudo.forEach((m, i) => { if (['msg', 'audio', 'ia'].includes(m.t)) ultima = i; });
+  if (c.d.entrada || c.fech) $('chat').innerHTML = `<div class="chat-in">${tudo.map((m, i) => cartao(m, i, ultima)).join('')}</div>`;
+  else $('chat').innerHTML = `<div class="chat-in"><div class="comeco"><h2>Nova conversa</h2><p>Preencha o nome e o número e escolha como o cliente chegou. O número ajuda a achar a conversa depois.</p>
+    <div class="duo">${campo('Nome do cliente', `<input type="text" id="n-nome" value="${esc(c.d.nome)}" autocomplete="off">`)}${campo('Número (WhatsApp)', `<input type="tel" id="n-numero" value="${esc(telBonito(c.telefone))}" placeholder="(49) 99999-9999" autocomplete="off"${c.leadId && c.telefone ? ' disabled' : ''}>`)}</div>
+    <div id="igualNovo">${avisoIgual(c)}</div>
+    <p class="rotulo">Como o cliente chegou</p><div class="perfis">${botoesPerfis(c)}</div>
+    <button class="link" type="button" id="abrirFech">A conversa já começou fora daqui? Ir direto para o fechamento</button></div></div>`;
+
+  /* rodapé: o botão principal abre as respostas num painel, e os balões ficam à vista */
+  let pe = '';
+  if (c.fechada) pe = '';
+  else if (fech) {
+    const fim = !FECH[proximaEtapa(c)];
+    const pergunta = fim ? 'Fechamento concluído' : (FECH[proximaEtapa(c)] || {}).q || '';
+    pe = `<p class="agora">Fechamento · <b>${esc(pergunta)}</b></p><div class="botoes"><button class="btn-p principal" type="button" id="abreResp">${fim ? 'Ver o fechamento' : 'Próximo passo do fechamento'}</button><button class="btn-l" type="button" id="abreLivre">Fora do roteiro</button>${notaRapida()}<button class="btn-l so-cel" type="button" id="abreMais">Mais</button></div>`;
+  } else if (c.d.entrada) {
+    const temOps = atual.ops.length;
+    const qEsp = atual.q && atual.q !== 'Como o cliente respondeu?' ? atual.q : '';
+    pe = `${temOps ? (qEsp ? `<p class="agora">Agora · <b>${esc(qEsp)}</b></p>` : '') : '<p class="agora">Fim do roteiro. Os follow-ups ficam no CRM.</p>'}<div class="botoes">${temOps ? '<button class="btn-p principal" type="button" id="abreResp">Como o cliente respondeu?</button>' : '<button class="btn-p principal" type="button" id="abrirFech">Fechamento</button>'}<button class="btn-l" type="button" id="abreLivre">Fora do roteiro</button>${temOps ? '<button class="btn-l so-pc" type="button" id="abrirFech">Fechamento</button>' : ''}${notaRapida()}<button class="btn-l so-cel" type="button" id="abreMais">Mais</button></div>`;
+  }
+  $('pe').innerHTML = pe;
+  $('pe').hidden = !pe;
+  if (folha === 'resp') { if (!pe) fecharFolha(); else $('folhaIn').innerHTML = respostaHTML(); }
+  desenharTopo();
+  desenharLista();
+  if (rolar) requestAnimationFrame(() => { const ch = $('chat'); ch.scrollTo({ top: ch.scrollHeight, behavior: 'smooth' }); });
+}
+const notaRapida = () => '<span class="nota-rapida so-pc"><input type="text" id="notaIn" placeholder="Nota rápida: o que foi falado fora daqui" aria-label="Nota rápida"><button class="btn-l" type="button" id="notaBtn">Anotar</button></span>';
+function proximaEtapa(c) { let e = 'inicio'; (c.fech || []).forEach(p => { if (PROXIMO[p.k]) e = PROXIMO[p.k]; }); return e; }
+function respostaHTML() {
+  const c = conv();
+  return (fechAtual ? `<p class="q">${esc(FECH[proximaEtapa(c)] ? FECH[proximaEtapa(c)].q : 'Fechamento concluído')}</p>` : `<p class="q">${esc(atual.ops.length ? (atual.q || 'Como o cliente respondeu?') : '')}</p>`) + conteudoResposta(c, fechAtual);
+}
+const tudoDeNovo = rolar => { desenharLado(); desenhar(rolar); };
+
+/* painéis */
+function abrirFolha(tipo) {
+  folha = tipo;
+  const c = conv();
+  let titulo = '', h = '';
+  if (tipo === 'resp') { titulo = fechAtual ? 'Fechamento' : 'Como o cliente respondeu?'; h = respostaHTML(); }
+  else if (tipo === 'livre') {
+    titulo = 'Pergunta fora do roteiro';
+    h = `<p class="q">Cole a pergunta ou a objeção do cliente. A resposta segue o jeito de atender do atelier e o que está no site.</p>
+      ${campo('O que o cliente escreveu', '<textarea id="livre" placeholder="Ex.: vocês entregam em Portugal?"></textarea>')}
+      ${campo('Responder em', '<select id="livreFmt"><option value="msg">Mensagem escrita</option><option value="audio">Áudio (texto para gravar)</option></select>')}
+      <button class="btn-p" id="livreBtn" type="button" style="width:100%">Gerar resposta</button>
+      <p class="dica" id="livreInfo" style="margin-top:10px"></p>`;
+  } else if (tipo === 'mais') {
+    titulo = 'Mais';
+    h = `<div class="mais-lista">
+      ${!c.fech || c.fechOculto ? '<button class="btn-l" type="button" id="abrirFech">Fechamento</button>' : ''}
+      ${campo('Nota rápida', '<input type="text" id="notaIn2" placeholder="O que foi falado fora daqui">')}
+      <button class="btn-l" type="button" id="notaBtn2">Anotar</button>
+      <div class="controles"><button class="link" type="button" id="voltar">${fechAtual ? 'Voltar um passo' : 'Voltar uma resposta'}</button>${fechAtual ? '' : '<button class="link" type="button" id="recomecar">Recomeçar esta conversa</button>'}</div></div>`;
+  }
+  $('folhaTitulo').textContent = titulo;
+  $('folhaIn').innerHTML = h;
+  $('folha').hidden = false; $('veu').hidden = false;
+  $('folha').scrollTop = 0;
+  const foco = tipo === 'livre' ? $('livre') : $('folha').querySelector('button.op, button.btn-p, input, button');
+  if (foco && !ehCelular()) foco.focus();
+}
+function fecharFolha() { folha = ''; $('folha').hidden = true; $('veu').hidden = true; $('folhaIn').innerHTML = ''; }
+function abrirDados(abrir) {
+  const app = $('app');
+  const quer = abrir === undefined ? !app.classList.contains('com-dados') : abrir;
+  app.classList.toggle('com-dados', quer);
+  if (!ehCelular() && matchMedia('(min-width: 1181px)').matches) guardar('sv-simulador-dados', quer);
+  $('abreDados').setAttribute('aria-expanded', String(quer));
+}
+function telaConversa() { $('app').classList.add('tela-conversa'); $('app').classList.remove('tela-lista'); document.body.classList.add('tela-conversa'); }
+function telaLista() { $('app').classList.add('tela-lista'); $('app').classList.remove('tela-conversa'); document.body.classList.remove('tela-conversa'); fecharFolha(); }
+let avisoTimer = null;
+function avisar(txt) { const el = $('avisoTopo'); el.textContent = txt; el.hidden = false; clearTimeout(avisoTimer); avisoTimer = setTimeout(() => { el.hidden = true; }, 2600); }
+
+function abrirConversa(id) {
+  if (!estado.convs.some(c => c.id === id)) return;
+  const antes = conv();
+  /* uma conversa nova que ficou vazia some sozinha */
+  if (antes && antes.id !== id && vaziaConv(antes)) estado.convs = estado.convs.filter(c => c.id !== antes.id);
+  estado.cur = id; fecharFolha(); guardarLocal(); tudoDeNovo(true); telaConversa();
+}
+function fecharConversa(id) {
+  const c = estado.convs.find(x => x.id === id); if (!c) return;
+  if (vaziaConv(c)) estado.convs = estado.convs.filter(x => x.id !== id);
+  else { c.fechada = true; salvar(c); }
+  if (estado.cur === id) {
+    const prox = ordenadas().find(x => !x.fechada);
+    if (prox) estado.cur = prox.id; else { const n = novaConversa(); estado.convs.push(n); estado.cur = n.id; }
+    fecharFolha();
+    if (ehCelular()) telaLista();
+  }
+  guardarLocal(); tudoDeNovo(false);
+  if (!vaziaConv(c)) avisar('Conversa fechada. Ela fica guardada em Fechadas.');
+}
+function reabrirConversa(id) {
+  const c = estado.convs.find(x => x.id === id); if (!c) return;
+  c.fechada = false; salvar(c);
+  estado.aba = 'abertas'; $('busca').value = '';
+  abrirConversa(id);
+  avisar('Conversa reaberta.');
+}
+function novaConversaNaTela() {
+  const atualC = conv();
+  if (vaziaConv(atualC)) { telaConversa(); tudoDeNovo(false); const f = $('n-nome'); if (f) f.focus(); return; }
+  const c = novaConversa(); estado.convs.push(c); estado.cur = c.id;
+  $('busca').value = ''; estado.aba = 'abertas';
+  fecharFolha(); guardarLocal(); tudoDeNovo(false); telaConversa();
+  const f = $('n-nome'); if (f) f.focus();
+}
+function mudarNumero(valor) {
+  const c = conv(); if (c.leadId && c.telefone) return;
+  c.telefone = normTel(valor);
+  salvar(c); desenharTopo(); desenharLista(); desenharIgual();
+  ['f-numero', 'n-numero'].forEach(id => { const el = $(id); if (el && document.activeElement !== el) el.value = telBonito(c.telefone); });
+}
+
+/* ===== eventos ===== */
+document.addEventListener('click', e => {
+  const t = e.target.closest('button'); if (!t) return;
+  const c = conv();
+  if (t.id === 'veu' || t.id === 'fechaFolha') { fecharFolha(); return; }
+  if (t.id === 'abreResp') { abrirFolha('resp'); return; }
+  if (t.id === 'abreLivre') { abrirFolha('livre'); return; }
+  if (t.id === 'abreMais') { abrirFolha('mais'); return; }
+  if (t.id === 'abreDados') { abrirDados(); return; }
+  if (t.id === 'fechaDados' || t.id === 'fundoDados') { abrirDados(false); return; }
+  if (t.id === 'volta') { telaLista(); return; }
+  if (t.id === 'abaAbertas' || t.id === 'abaFechadas') { estado.aba = t.id === 'abaFechadas' ? 'fechadas' : 'abertas'; guardarLocal(); desenharLista(); return; }
+  if (t.id === 'nova') { novaConversaNaTela(); return; }
+  if (t.id === 'fecharConv') { fecharConversa(c.id); return; }
+  if (t.id === 'reabrirConv') { reabrirConversa(c.id); return; }
+  if (t.dataset.c !== undefined) { abrirConversa(t.dataset.c); return; }
+  if (t.dataset.x !== undefined) { fecharConversa(t.dataset.x); return; }
+  if (t.dataset.r !== undefined) { reabrirConversa(t.dataset.r); return; }
+  if (t.dataset.abrir !== undefined) {
+    const alvo = estado.convs.find(x => x.id === t.dataset.abrir); if (!alvo) return;
+    /* a conversa nova só tinha o número: some, e abre a antiga */
+    const soNumero = !c.d.entrada && !(c.h || []).length && !(c.extras || []).length && !c.fech && !c.leadId;
+    if (soNumero && !String(c.d.nome || '').trim()) estado.convs = estado.convs.filter(x => x.id !== c.id);
+    if (alvo.fechada) { alvo.fechada = false; salvar(alvo); }
+    abrirConversa(alvo.id); return;
+  }
+  if (t.dataset.ligar !== undefined) { const l = LEADS.find(x => x.id === t.dataset.ligar); if (l) { ligarLead(c, l); salvar(c); tudoDeNovo(false); avisar('Conversa ligada ao lead do CRM.'); } return; }
+  if (t.dataset.lead !== undefined) {
+    const l = LEADS.find(x => x.id === t.dataset.lead); if (!l) return;
+    const n = vaziaConv(c) ? c : novaConversa();
+    if (n !== c) estado.convs.push(n);
+    ligarLead(n, l); estado.cur = n.id; $('busca').value = ''; estado.aba = 'abertas';
+    salvar(n); tudoDeNovo(false); telaConversa(); return;
+  }
+  if (t.dataset.p) {
+    if (c.d.entrada !== t.dataset.p) { c.d.entrada = t.dataset.p; c.h = []; c.extras = c.extras ? c.extras.filter(x => x.t === 'anot') : []; if (t.dataset.p === 'anuncio') { c.d.modelo = 'sechs'; c.d.ouro = 'branco'; c.d.pedra = 'lab'; c.d.k = '18K'; } c.rot = 2; }
+    salvar(c); tudoDeNovo(true);
+    /* site, questionário, anúncio e "quanto custa" pedem os dados do anel: o painel abre sozinho */
+    if (['site', 'quest', 'anuncio', 'valor', 'tres'].includes(c.d.entrada)) abrirDados(true);
+    else if ($('app').classList.contains('com-dados') && !matchMedia('(min-width: 1181px)').matches) abrirDados(false);
+    return;
+  }
+  if (t.dataset.k) {
+    const op = atual.ops.find(o => o.k === t.dataset.k); if (!op) return;
+    const passo = { k: op.k };
+    if (op.multi) { passo.x = [...document.querySelectorAll('#grade input:checked')].map(i => i.value).slice(0, 4); if (!passo.x.length) { alertaGrade(); return; } }
+    if (op.input === 'data') { passo.x = ($('dataIn') || {}).value || ''; if (!passo.x) { $('dataIn').focus(); return; } }
+    else if (op.input === 'hora') { const h = ($('horaIn') || {}).value || ''; if (!h) { $('horaIn').focus(); return; } passo.x = { h: h.replace(':', 'h').replace(/h00$/, 'h'), d: hojeISO() }; }
+    else if (op.input) { passo.x = lerNum($('valorIn').value); if (!passo.x) { $('valorIn').focus(); return; } }
+    c.h.push(passo); fecharFolha(); salvar(c); desenhar(true);
+    if (op.efeito) { try { op.efeito(c, atual.S, passo); } catch (err) { console.error('Efeito:', err); } }
+    return;
+  }
+  if (t.dataset.copiar !== undefined) {
+    const m = atual.tudo[Number(t.dataset.copiar)]; if (!m) return;
+    copiar(m.txt).then(ok => { t.textContent = ok ? 'Copiado' : 'Copie manualmente'; t.classList.toggle('ok', ok); setTimeout(() => { t.textContent = 'Copiar'; t.classList.remove('ok'); }, 1600); });
+    return;
+  }
+  if (t.dataset.fk) { avancarFechamento(c, t.dataset.fk); fecharFolha(); return; }
+  if (t.id === 'abrirFech') { c.fech = c.fech || []; delete c.fechOculto; salvar(c); desenhar(true); abrirFolha('resp'); return; }
+  if (t.id === 'sairFech') { if (!c.fech.length) delete c.fech; else c.fechOculto = true; fecharFolha(); salvar(c); desenhar(false); return; }
+  if (t.id === 'notaBtn' || t.id === 'notaBtn2') { const inp = $(t.id === 'notaBtn2' ? 'notaIn2' : 'notaIn'); const v = inp.value.trim(); if (!v) { inp.focus(); return; } c.extras = c.extras || []; c.extras.push({ t: 'anot', txt: v, data: dataBR(hojeISO()) }); fecharFolha(); salvar(c); desenhar(true); return; }
+  if (t.id === 'criarLead') { criarLead(c); return; }
+  if (t.id === 'desligarLead') { delete c.leadId; salvar(c); tudoDeNovo(false); return; }
+  if (t.id === 'voltar') {
+    if (c.fech && !c.fechOculto) { if (c.fech.length) { const tirado = c.fech.pop(); if (tirado.crm) c.semSyncPago = true; } else delete c.fech; }
+    else if (c.extras && c.extras.length) c.extras.pop(); else c.h.pop();
+    salvar(c); desenhar(false); if (folha === 'mais') fecharFolha(); return;
+  }
+  if (t.id === 'recomecar') { if (!confirm('Recomeçar esta conversa do início? As respostas marcadas saem, os dados do cliente ficam.')) return; c.h = []; c.extras = []; delete c.fech; delete c.fechOculto; fecharFolha(); salvar(c); desenhar(false); return; }
+  if (t.id === 'livreBtn') { responderLivre(); return; }
+});
+function alertaGrade() { const g = $('grade'); if (g) { g.style.outline = '2px solid var(--danger)'; setTimeout(() => { g.style.outline = ''; }, 1200); } }
+const MAPA = { 'f-nome': 'nome', 'n-nome': 'nome', 'f-gen': 'gen', 'f-para': 'para', 'f-saud': 'saud', 'f-fmt': 'fmt', 'f-modelo': 'modelo', 'f-ouro': 'ouro', 'f-k': 'k', 'f-pedra': 'pedra', 'f-joia': 'joia', 'f-ocasiao': 'ocasiao', 'f-prazo': 'prazo', 'f-invest': 'invest', 'f-trans': 'transicao', 'f-questok': 'questOk', 'f-ocq': 'ocasiaoQ', 'f-dataq': 'dataJoiaQ' };
+document.addEventListener('change', e => {
+  const id = e.target.id;
+  if (id === 'f-numero' || id === 'n-numero') { mudarNumero(e.target.value); return; }
+  if (id === 'n-nome') { desenharLado(); return; }
+  if (e.target.type === 'checkbox' && MAPA[id]) { const c = conv(); c.d[MAPA[id]] = e.target.checked; salvar(c); desenharLado(); desenhar(false); return; }
+  if (id !== 'f-lead') return;
+  const c = conv(), txt = e.target.value.trim();
+  const l = LEADS.find(x => rotuloLead(x) === txt);
+  if (!l) return;
+  ligarLead(c, l); salvar(c); tudoDeNovo(false);
+});
+document.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && (e.target.id === 'notaIn' || e.target.id === 'notaIn2')) { e.preventDefault(); $(e.target.id === 'notaIn2' ? 'notaBtn2' : 'notaBtn').click(); }
+  if (e.key === 'Enter' && (e.target.id === 'f-numero' || e.target.id === 'n-numero')) { e.preventDefault(); mudarNumero(e.target.value); }
+  if (e.key === 'Escape') { if (folha) fecharFolha(); else if ($('app').classList.contains('com-dados')) abrirDados(false); }
+});
+document.addEventListener('input', e => {
+  if (e.target.id === 'busca') { desenharLista(); return; }
+  const k = MAPA[e.target.id]; if (!k || e.target.type === 'checkbox') return;
+  const c = conv();
+  c.d[k] = k === 'invest' ? Number(e.target.value) : e.target.value;
+  salvar(c);
+  if (k === 'nome') { desenharTopo(); desenharLista(); if (c.d.entrada) desenhar(false); return; }
+  if (['modelo', 'joia', 'ocasiao'].includes(k)) desenharLado();
+  desenhar(false);
+});
+async function copiar(txt) {
+  try { await navigator.clipboard.writeText(txt); return true; }
+  catch (e) {
+    const a = document.createElement('textarea'); a.value = txt; a.style.position = 'fixed'; a.style.opacity = '0'; document.body.appendChild(a); a.select();
+    let ok = false; try { ok = document.execCommand('copy'); } catch (e2) { ok = false; } a.remove(); return ok;
+  }
+}
+
+/* ===== pergunta fora do roteiro (inteligência artificial) ===== */
+function contexto(c) {
+  const d = c.d, r = atual || rodar(c);
+  const conversa = r.saida.filter(m => m.t !== 'nota').map(m => (m.t === 'cli' ? 'Cliente: ' : 'Lohana: ') + m.txt.replace(/^\*Lohana Zanetti:\*\n\n/, '')).join('\n\n');
+  const linhasValor = valoresOk && d.modelo ? comValor(d.modelo).map(x => `${x.m} · ${PEDRA_CURTA[x.p] || x.p} · ${x.k} · ${x.t}: a partir de ${reais(x.v)}`).join('\n') : '';
+  return { nome: d.nome || '', entrada: (PERFIS.find(p => p.id === d.entrada) || {}).nome || '', modelo: d.modelo ? (mod(d.modelo) || {}).nome : '', conversa, valores: linhasValor };
+}
+const REGRAS = `Você escreve como a Lohana Zanetti, do Atelier Tiago Spielvogel (anéis em ouro, sob medida, pelo artesão Tiago Spielvogel, em Xaxim, SC).
+Regras de escrita:
+- Tom de joalheria fina: amigável, caloroso e elegante, mesmo quando o cliente irrita.
+- Mensagem escrita começa com *Lohana Zanetti:* e uma linha em branco. Áudio: texto falado, natural, sem negrito.
+- Uma pergunta por mensagem; termine sempre com uma pergunta concreta.
+- Sempre o nome do modelo ("o nosso Anel Sechs"). Escreva "joia" (nunca "peça"), "atelier" (nunca "ateliê"), "moissanite" (nunca "moissanita"), "proposta personalizada".
+- Pedras sempre nesta ordem: diamante natural, lab grown, moissanite; ao perguntar a pedra, nomeie as pedras.
+- Nunca use: "tá", abreviações, travessão, "passando aqui", "faixa" para investimento, "mais sentido para você", "não é sobre X, é sobre Y", joia "reservada".
+- Não pergunte quanto o cliente quer investir, a não ser que ele toque no assunto de valor.
+- O atelier trabalha só com ouro (18k ou 10k), amarelo, branco ou rosé; a tonalidade não muda o valor, a pedra sim.
+- Responda só com base nos fatos abaixo e no contexto. Se a resposta não estiver nos fatos, diga com carinho que vai confirmar com o Tiago e volta em seguida.`;
+function montarPedido(pergunta, fmt) {
+  const ctx = contexto(conv());
+  return `${REGRAS}
+
+FATOS DO SITE DO ATELIER:
+${BASE_SITE}
+
+CONTEXTO DESTA CONVERSA:
+Cliente: ${ctx.nome || 'sem nome'} · Como chegou: ${ctx.entrada} · Modelo: ${ctx.modelo || 'ainda não definido'}
+${ctx.valores ? 'Valores de partida deste modelo:\n' + ctx.valores + '\n' : ''}Conversa até aqui:
+${ctx.conversa || '(ainda sem mensagens)'}
+
+O CLIENTE ESCREVEU:
+${pergunta}
+
+Escreva a resposta da Lohana em ${fmt === 'audio' ? 'texto de áudio para ela gravar (falado, até 40 segundos)' : 'mensagem escrita de WhatsApp'}. Entregue só o texto, pronto para copiar.`;
+}
+async function responderLivre() {
+  const pergunta = $('livre').value.trim(), fmt = $('livreFmt').value, info = $('livreInfo');
+  if (!pergunta) { $('livre').focus(); return; }
+  const pedido = montarPedido(pergunta, fmt);
+  if (!AJUSTES.iaUrl) {
+    const ok = await copiar(pedido);
+    info.textContent = ok ? 'Pedido copiado com as regras, os fatos do site e a conversa. Cole no app do Claude e copie a resposta de lá.' : 'Não consegui copiar. Tente de novo.';
+    return;
+  }
+  info.textContent = 'Escrevendo a resposta...';
+  try {
+    const token = await firebase.auth().currentUser.getIdToken();
+    const r = await fetch(AJUSTES.iaUrl, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token, pedido }) });
+    const j = await r.json();
+    if (!r.ok || !j.texto) throw new Error(j.erro || 'erro');
+    const c = conv(); c.extras = c.extras || [];
+    c.extras.push({ t: fmt === 'audio' ? 'audio' : 'ia', txt: j.texto });
+    salvar(); desenhar(true); info.textContent = 'Resposta pronta no fim da conversa.'; $('livre').value = '';
+  } catch (e) {
+    console.error(e);
+    const ok = await copiar(pedido);
+    info.textContent = 'A resposta automática não funcionou agora' + (ok ? ', então copiei o pedido para você colar no app do Claude.' : '.');
+  }
+}
+
+/* ===== banco do atelier: a mesma tabela de valores do gerador de proposta ===== */
+const firebaseConfig = {
+  apiKey: "AIzaSyBY2aOX2FSTdjdOH9Nqyi4lAVkfsLws9ek",
+  authDomain: "spielvogel-painel.firebaseapp.com",
+  projectId: "spielvogel-painel",
+  storageBucket: "spielvogel-painel.firebasestorage.app",
+  messagingSenderId: "368754911719",
+  appId: "1:368754911719:web:c452ad8cca48410de33542"
+};
+window.__svIniciarBanco = function () {
+  if (window.firebase && firebase.initializeApp && !firebase.apps.length) firebase.initializeApp(firebaseConfig);
+  if (!window.svAcesso) { statusBanco = 'local'; mostrarSalvo(); return; }
+  svAcesso.liberado(() => {
+    if (!firebase.firestore) { statusBanco = 'local'; mostrarSalvo(); return; }
+    bancoPronto = true;
+    colConv = firebase.firestore().collection('simulador_conversas');
+    mostrarSalvo();
+    firebase.firestore().collection('leads_crm').onSnapshot(snap => {
+      LEADS = snap.docs.map(d => ({ id: d.id, nome: d.data().nome || '', telefone: d.data().telefone || '', modelo: d.data().modelo || '', etapa: d.data().etapa || '', pagamentoEm: d.data().pagamentoEm || '', encomendaId: d.data().encomendaId || '' })).sort((a, b) => a.nome.localeCompare(b.nome));
+      abrirLeadDaUrl();
+      sincronizarPagamentos();
+      if (!$('dados').contains(document.activeElement)) desenharLado();
+      desenharLista();
+    }, e => console.error('Leads:', e));
+    colConv.onSnapshot(receberConversas, e => { console.error('Conversas:', e); falhou = true; mostrarSalvo(); });
+    firebase.firestore().collection('proposta_valores').doc('tabela').onSnapshot(snap => {
+      const itens = snap.exists && Array.isArray(snap.data().itens) ? snap.data().itens.filter(r => r && r.v) : [];
+      if (!itens.length) return;
+      VALORES = itens; valoresOk = true;
+      if (!$('dados').contains(document.activeElement)) desenharLado();
+      desenhar(false);
+    }, e => console.error('Valores:', e));
+  });
+};
+
+if (ler('sv-simulador-dados') !== false && matchMedia('(min-width: 1181px)').matches) $('app').classList.add('com-dados');
+if (ehCelular() && !leadDaUrl) telaLista(); else telaConversa();
+tudoDeNovo(false);
+}
+</script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="encomendas-auto.js"></script>
+<script>window.__svIniciarBanco && window.__svIniciarBanco();</script>
+</body>
+</html>
